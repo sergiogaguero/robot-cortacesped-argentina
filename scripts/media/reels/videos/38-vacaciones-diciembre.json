@@ -1,0 +1,101 @@
+{
+ "title": "Te vas de vacaciones, el pasto no",
+ "scenes": [
+  {
+   "dur": 2.4,
+   "at": 0.05,
+   "bg": {
+    "clip": "pasto-alto",
+    "from": 0
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "Vacaciones"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Te vas <em>dos semanas…</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.6,
+   "bg": {
+    "clip": "pasto-alto",
+    "from": 14
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "…y el pasto <em>no se toma vacaciones.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "clip": "quinta",
+    "from": 1
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "title",
+     "size": "m",
+     "text": "El robot corta solo <em>mientras no estás.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.2,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "ticks",
+     "items": [
+      "Programás días y horarios desde la app",
+      "Vuelve solo a la base a cargarse",
+      "Volvés y el jardín está cortado"
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Consultá disponibilidad <em>por WhatsApp.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust"
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/38-vacaciones-diciembre.mp3"
+}

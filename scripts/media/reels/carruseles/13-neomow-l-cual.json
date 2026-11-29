@@ -1,0 +1,174 @@
+{
+ "title": "¿Neomow L SE, L o L Pro?",
+ "format": "carousel",
+ "size": [
+  1080,
+  1350
+ ],
+ "scenes": [
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "pill",
+     "text": "Hookii Neomow L"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "¿L SE, L o <em>L Pro?</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "photo",
+     "src": "src/assets/products/neomow-l-pro.jpg",
+     "height": 560
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Te lo explicamos. Deslizá 👉"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "1",
+     "text": "Hasta 800 m²"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Neomow <em>L SE</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Para jardines medianos. Pasa por pasillos desde 65 cm."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "2",
+     "text": "Hasta 1200 m²"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Neomow <em>L</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Para casas con parque grande. Hasta 20 zonas desde la app."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "3",
+     "text": "Hasta 2000 m²"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Neomow <em>L Pro</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Para parques y quintas chicas. Hasta 40 zonas."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Las tres <em>tienen:</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "ticks",
+     "items": [
+      "LiDAR 3D 360° + visión con IA",
+      "Sin cable perimetral ni antena",
+      "Pendientes de hasta 27°",
+      "Altura de corte automática, de 20 a 80 mm"
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "m",
+     "text": "¿Cuál va con <em>tu jardín?</em>"
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "lead",
+     "text": "Mandanos los m² y te recomendamos una."
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "wa"
+    }
+   ]
+  }
+ ]
+}

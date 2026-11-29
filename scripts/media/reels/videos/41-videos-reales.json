@@ -1,0 +1,119 @@
+{
+ "title": "Videos reales, sin efectos",
+ "scenes": [
+  {
+   "dur": 2.4,
+   "at": 0.05,
+   "bg": {
+    "clip": "gato",
+    "from": 2
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "Videos reales"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Sin efectos. <em>Así trabajan.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "campo-pendiente",
+    "from": 5
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "En <em>pendiente</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "sale-base",
+    "from": 0
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Sale solo <em>de la base</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "noche",
+    "from": 8
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "También <em>de noche</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "quinta",
+    "from": 4
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "En <em>terrenos grandes</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "¿Cuál va con tu jardín? <em>Escribinos.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust"
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/41-videos-reales.mp3"
+}

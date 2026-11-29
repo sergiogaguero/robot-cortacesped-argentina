@@ -1,0 +1,45 @@
+{
+ "title": "¿Cuántos m² tenés?",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "pill",
+     "text": "Respondé esta historia"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "¿Cuántos m² de césped <em>tenés?</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "space",
+     "h": 140
+    },
+    {
+     "type": "chips",
+     "items": [
+      "1 · Menos de 600",
+      "2 · De 600 a 1200",
+      "3 · De 1200 a 2000",
+      "4 · Más de 2000"
+     ]
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Mandanos el número y te decimos qué robot va."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/46-encuesta-m2.mp3"
+}

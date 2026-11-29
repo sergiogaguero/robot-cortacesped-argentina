@@ -1038,7 +1038,7 @@
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "129 de 129 publicaciones salieron en Instagram, sin fallas. La campaña octubre–noviembre terminó el 29/11 con el carrusel “Checklist de fiestas”. No hay nada más programado."
+      "detail": "129 de 129 publicaciones salieron en Instagram, sin fallas. Campaña octubre–noviembre terminada; nueva campaña del 1 al 14 de diciembre programada (20 publicaciones)."
     },
     {
       "cls": "warn",
@@ -1123,6 +1123,10 @@
     {
       "date": "24 nov",
       "text": "Música nueva de Meta Sound Collection (5 temas). Reels “Fiestas” (24/11) y “Regalo de fin de año” (27/11) con música nueva; las historias “Consultá disponibilidad” (25/11) y “Regalo” (28/11) pasan a video de 7 s con música."
+    },
+    {
+      "date": "29 nov",
+      "text": "Campaña 1–14 de diciembre: 6 reels con su historia (Neomow L en tres versiones, vacaciones, calor, feriado del 8/12, videos reales, Navidad), 6 historias en video con música (3 encuestas, tip de verano, cómo pedirlo, pileta) y 2 carruseles (¿L SE, L o L Pro?, checklist antes de las vacaciones). Toda con la música de Meta Sound Collection."
     }
   ]
 }

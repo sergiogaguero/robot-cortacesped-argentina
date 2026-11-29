@@ -1,0 +1,45 @@
+{
+ "title": "¿Cuándo te vas?",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "pill",
+     "text": "Respondé esta historia"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "¿Cuándo te vas <em>de vacaciones?</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "space",
+     "h": 140
+    },
+    {
+     "type": "chips",
+     "items": [
+      "1 · En diciembre",
+      "2 · En enero",
+      "3 · En febrero",
+      "4 · No me voy"
+     ]
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Si te vas, el robot sigue cortando."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/51-encuesta-vacaciones.mp3"
+}

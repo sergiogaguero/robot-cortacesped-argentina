@@ -1,0 +1,82 @@
+{
+ "title": "Con 35° no da para cortar el pasto",
+ "scenes": [
+  {
+   "dur": 2.6,
+   "at": 0.05,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "counter",
+     "to": 35,
+     "suffix": "°",
+     "label": "y vos con la cortadora al sol"
+    }
+   ]
+  },
+  {
+   "dur": 2.8,
+   "bg": {
+    "clip": "noche",
+    "from": 2
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Él corta <em>cuando baja el sol.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.4,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "ticks",
+     "items": [
+      "Elegís el horario desde la app",
+      "Silencioso: no molesta a los vecinos",
+      "Corta poquito y seguido: el pasto aguanta mejor el calor"
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Consultá disponibilidad <em>por WhatsApp.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust"
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/39-calor-diciembre.mp3"
+}

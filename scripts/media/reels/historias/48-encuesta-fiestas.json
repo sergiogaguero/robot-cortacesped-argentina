@@ -1,0 +1,44 @@
+{
+ "title": "¿Dónde pasás las fiestas?",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "pill",
+     "text": "Respondé esta historia"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "¿Dónde pasás <em>las fiestas?</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "space",
+     "h": 140
+    },
+    {
+     "type": "chips",
+     "items": [
+      "1 · En casa, con el jardín lleno",
+      "2 · Afuera: la casa queda sola",
+      "3 · Todavía no sé"
+     ]
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Mandanos el número 👇"
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/48-encuesta-fiestas.mp3"
+}

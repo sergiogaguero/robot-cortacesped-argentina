@@ -1,0 +1,58 @@
+{
+ "title": "Cómo lo pedís",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "eyebrow",
+     "text": "Cómo lo pedís"
+    },
+    {
+     "type": "title",
+     "size": "m",
+     "text": "En tres pasos"
+    }
+   ],
+   "center": [
+    {
+     "type": "space",
+     "h": 60
+    },
+    {
+     "type": "step",
+     "n": "1",
+     "text": "Escribinos por WhatsApp"
+    },
+    {
+     "type": "space",
+     "h": 30
+    },
+    {
+     "type": "step",
+     "n": "2",
+     "text": "Te ayudamos a elegir el modelo"
+    },
+    {
+     "type": "space",
+     "h": 30
+    },
+    {
+     "type": "step",
+     "n": "3",
+     "text": "Te lo enviamos a todo el país"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "wa"
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/49-como-pedir.mp3"
+}

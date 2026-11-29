@@ -1,0 +1,32 @@
+{
+ "title": "Tip: altura en verano",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "clip": "arboles",
+    "from": 6
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "eyebrow",
+     "text": "Tip de verano"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Con calor, <em>subí la altura de corte.</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "El pasto más alto le da sombra al suelo y aguanta mejor la falta de agua."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/47-tip-altura-verano.mp3"
+}

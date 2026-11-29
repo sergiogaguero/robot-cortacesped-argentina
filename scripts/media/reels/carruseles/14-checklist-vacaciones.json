@@ -1,0 +1,171 @@
+{
+ "title": "Antes de irte de vacaciones",
+ "format": "carousel",
+ "size": [
+  1080,
+  1350
+ ],
+ "scenes": [
+  {
+   "dur": 3,
+   "bg": {
+    "clip": "quinta",
+    "from": 2
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "pill",
+     "text": "Checklist"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Antes de irte <em>de vacaciones</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Para que el robot trabaje tranquilo. Deslizá 👉"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "1",
+     "text": "Horarios"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Programá <em>los horarios</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Elegí días y horas desde la app."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "2",
+     "text": "Césped"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Despejá <em>el césped</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Juguetes, mangueras y ramas: mejor afuera."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "3",
+     "text": "Cuchillas"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Revisá <em>las cuchillas</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Si están gastadas, cambialas antes de irte."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "4",
+     "text": "Base"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Mirá <em>la base</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Que tenga espacio libre adelante para entrar y salir."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "m",
+     "text": "¿Todavía no <em>tenés robot?</em>"
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "lead",
+     "text": "Escribinos y te ayudamos a elegir."
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "wa"
+    }
+   ]
+  }
+ ]
+}

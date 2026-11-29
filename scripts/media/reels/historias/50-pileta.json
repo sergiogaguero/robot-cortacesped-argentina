@@ -1,0 +1,28 @@
+{
+ "title": "Vos en la pileta",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "clip": "pies-arriba",
+    "from": 1
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Vos en la pileta. <em>Él en el pasto.</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Consultá disponibilidad por WhatsApp."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/50-pileta.mp3"
+}

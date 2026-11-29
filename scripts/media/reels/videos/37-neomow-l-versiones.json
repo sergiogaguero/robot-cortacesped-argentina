@@ -1,0 +1,131 @@
+{
+ "title": "Neomow L en tres versiones",
+ "scenes": [
+  {
+   "dur": 2.4,
+   "at": 0.05,
+   "bg": {
+    "clip": "campo-pendiente",
+    "from": 2
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "Hookii Neomow L"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Ahora en <em>tres versiones.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "photo",
+     "src": "src/assets/products/neomow-l-pro.jpg",
+     "height": 620
+    },
+    {
+     "type": "space",
+     "h": 30
+    },
+    {
+     "type": "title",
+     "size": "m",
+     "text": "LiDAR 3D + IA, <em>sin cable perimetral.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.4,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "title",
+     "size": "m",
+     "text": "¿Cuánto césped <em>tenés?</em>"
+    },
+    {
+     "type": "space",
+     "h": 40
+    },
+    {
+     "type": "bars",
+     "items": [
+      {
+       "label": "L SE",
+       "value": 800,
+       "display": "800 m²"
+      },
+      {
+       "label": "L",
+       "value": 1200,
+       "display": "1200 m²"
+      },
+      {
+       "label": "L Pro",
+       "value": 2000,
+       "display": "2000 m²",
+       "hi": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 2.8,
+   "bg": {
+    "clip": "campo-pendiente",
+    "from": 9
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "title",
+     "size": "m",
+     "text": "Las tres suben pendientes <em>de hasta 27°.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Te decimos cuál te conviene <em>por WhatsApp.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust"
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/37-neomow-l-versiones.mp3"
+}
