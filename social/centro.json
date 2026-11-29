@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-11-29T00:08:56Z",
+  "syncedAt": "2026-11-29T15:08:48Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1024,13 +1024,21 @@
     "2026-11-28-historia-41-regalo#fb": {
       "error": "1308202005717410/video_stories: (#3) Application does not have the granular permission to make this API call.",
       "intento": "2026-11-28T19:39:14.568Z"
+    },
+    "2026-11-29-carrusel-12-checklist-fiestas": {
+      "mediaId": "17917333515285726",
+      "publicado": "2026-11-29T14:13:52.904Z"
+    },
+    "2026-11-29-carrusel-12-checklist-fiestas#fb": {
+      "error": "1308202005717410/photos: (#200) Permissions error",
+      "intento": "2026-11-29T14:39:16.037Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "128 publicaciones salieron en Instagram. Campaña octubre–noviembre al día: el 28/11 salió la historia “Regalo” (video con música). Queda solo el carrusel del 29/11."
+      "detail": "129 de 129 publicaciones salieron en Instagram, sin fallas. La campaña octubre–noviembre terminó el 29/11 con el carrusel “Checklist de fiestas”. No hay nada más programado."
     },
     {
       "cls": "warn",
