@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-11-28T15:08:31Z",
+  "syncedAt": "2026-11-29T00:08:56Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1023,7 +1023,7 @@
     },
     "2026-11-28-historia-41-regalo#fb": {
       "error": "1308202005717410/video_stories: (#3) Application does not have the granular permission to make this API call.",
-      "intento": "2026-11-28T14:39:24.590Z"
+      "intento": "2026-11-28T19:39:14.568Z"
     }
   },
   "health": [
