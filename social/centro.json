@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-01T15:08:41Z",
+  "syncedAt": "2026-12-02T00:08:26Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1032,13 +1032,29 @@
     "2026-11-29-carrusel-12-checklist-fiestas#fb": {
       "error": "1308202005717410/photos: (#200) Permissions error",
       "intento": "2026-11-29T19:39:32.390Z"
+    },
+    "2026-12-01-reel-37-neomow-l-versiones": {
+      "mediaId": "18035652257859593",
+      "publicado": "2026-12-01T23:18:08.913Z"
+    },
+    "2026-12-01-reel-37-neomow-l-versiones#fb": {
+      "error": "1308202005717410/video_reels: (#200) Subject does not have permission to post videos on this target, due to lack of pages_manage_posts permission.",
+      "intento": "2026-12-01T23:40:38.094Z"
+    },
+    "2026-12-01-historia-reel-37-neomow-l-versiones": {
+      "mediaId": "18106586693642348",
+      "publicado": "2026-12-01T23:41:26.453Z"
+    },
+    "2026-12-01-historia-reel-37-neomow-l-versiones#fb": {
+      "error": "1308202005717410/video_stories: (#3) Application does not have the granular permission to make this API call.",
+      "intento": "2026-12-01T23:41:26.688Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "129 de 129 publicaciones salieron en Instagram, sin fallas. Campaña octubre–noviembre terminada; nueva campaña del 1 al 14 de diciembre programada (20 publicaciones)."
+      "detail": "131 publicaciones salieron en Instagram, sin fallas. Arrancó la campaña de diciembre: el 1/12 salió el reel “Neomow L, ahora en tres versiones” con su historia."
     },
     {
       "cls": "warn",
