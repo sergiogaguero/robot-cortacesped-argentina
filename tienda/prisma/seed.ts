@@ -14,6 +14,8 @@ import { defaultSettings } from "../src/lib/settings-schema";
 
 const db = new PrismaClient();
 const args = new Set(process.argv.slice(2));
+// SEED_DEMO=true equivale a --demo (lo usa el deploy de un ambiente de prueba)
+if (process.env.SEED_DEMO === "true") args.add("--demo");
 const DATA = join(__dirname, "seed-data");
 
 type SourceProduct = {

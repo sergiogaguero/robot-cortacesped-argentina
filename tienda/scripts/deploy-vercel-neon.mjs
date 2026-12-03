@@ -15,6 +15,7 @@
  *   --name <nombre>        nombre del proyecto en Vercel y Neon (default: robots-cortacesped-tienda)
  *   --domain <dominio>     dominio propio a agregar al proyecto de Vercel
  *   --admin-email <email>  email del administrador inicial (default: admin@robotscortacesped.com.ar)
+ *   --demo                 ambiente de PRUEBA: carga datos y usuarios de ejemplo (contraseña Demo1234)
  *   --yes                  no pedir confirmación
  *
  * Variables opcionales: VERCEL_TEAM_ID (deploy en un equipo de Vercel en vez de la cuenta personal),
@@ -33,10 +34,11 @@ const opt = (name, def) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : def;
 };
-const NAME = opt("name", "robots-cortacesped-tienda");
+const NAME = opt("name", process.argv.includes("--demo") ? "robots-cortacesped-tienda-demo" : "robots-cortacesped-tienda");
 const DOMAIN = opt("domain", "");
 const ADMIN_EMAIL = opt("admin-email", "admin@robotscortacesped.com.ar");
 const YES = argv.includes("--yes");
+const DEMO = argv.includes("--demo");
 
 const { VERCEL_TOKEN, NEON_API_KEY, VERCEL_TEAM_ID, NEON_ORG_ID } = process.env;
 const NEON_REGION = process.env.NEON_REGION || "aws-sa-east-1";
@@ -135,6 +137,7 @@ const vars = {
   APP_URL,
   ...(has("AUTH_SECRET") ? {} : { AUTH_SECRET: randomBytes(48).toString("base64url") }),
   ...(adminPassword ? { SEED_ADMIN_EMAIL: ADMIN_EMAIL, SEED_ADMIN_PASSWORD: adminPassword } : {}),
+  ...(DEMO ? { SEED_DEMO: "true" } : {}),
 };
 for (const k of ["RESEND_API_KEY", "SMTP_URL", "EMAIL_FROM", "MP_ACCESS_TOKEN", "MP_WEBHOOK_SECRET", "META_ACCESS_TOKEN", "META_APP_SECRET", "META_VERIFY_TOKEN", "META_CAPI_TOKEN", "SEED_SELLER_EMAIL", "SEED_SELLER_PASSWORD"]) {
   if (process.env[k]) vars[k] = process.env[k];
@@ -165,3 +168,4 @@ if (DOMAIN) {
 console.log(`\n✔ Listo: ${APP_URL}`);
 console.log(`  Panel: ${APP_URL}/ingresar`);
 if (adminPassword) console.log(`  Admin inicial: ${ADMIN_EMAIL} / ${adminPassword}  ← guardala y cambiala al ingresar`);
+if (DEMO) console.log("  Ambiente de prueba: admin@demo.com, vendedor1@demo.com, vendedor2@demo.com, cliente@demo.com — contraseña Demo1234");
