@@ -32,7 +32,7 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
         <div className="flex h-full flex-col">
           <Link href="/panel" className="flex items-center gap-3 px-5 py-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.branding.logoUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+            <img src={s.branding.logoUrl} alt="" className="h-8 w-auto max-w-[96px] object-contain" />
             <span className="text-sm font-bold leading-tight text-fg">{s.store.name}</span>
           </Link>
           <PanelNav sections={sections} />

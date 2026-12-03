@@ -13,7 +13,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <Card className="w-full max-w-sm p-8">
         <Link href="/" className="mb-6 flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={s.branding.logoUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
+          <img src={s.branding.logoUrl} alt="" className="h-10 w-auto max-w-[120px] object-contain" />
           <span className="font-bold text-fg">{s.store.name}</span>
         </Link>
         <h1 className="mb-1 text-xl font-bold text-fg">Ingresar</h1>

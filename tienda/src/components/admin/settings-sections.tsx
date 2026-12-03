@@ -1,0 +1,423 @@
+/**
+ * Contenido de cada pestaña de Admin → Configuración (componentes de servidor).
+ * Cada formulario guarda solo su sección mediante su server action.
+ */
+import { Alert, Badge, Card, CardBody, CardHeader, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
+import {
+  saveCheckoutSettings,
+  saveCurrencySettings,
+  saveFeatureSettings,
+  saveIntegrationSettings,
+  saveNotificationSettings,
+  saveStoreSettings,
+  sendTestEmail,
+} from "@/lib/admin/settings-actions";
+import { formatDate, PAYMENT_METHOD_LABEL, ROLE_LABEL } from "@/lib/format";
+import { formatMoney } from "@/lib/pricing";
+import type { RateInfo } from "@/lib/exchange";
+import { PAYMENT_METHODS, type Settings } from "@/lib/settings-schema";
+import { ActionForm } from "./action-form";
+import { CopyField } from "./copy-button";
+import { EnvChip } from "./env-chip";
+
+const REPO_DOCS = "https://github.com/sergiogaguero/robot-cortacesped-argentina/blob/master/tienda/docs";
+
+// ─────────────────────────── General ───────────────────────────
+
+export function GeneralTab({ s }: { s: Settings["store"] }) {
+  return (
+    <Card>
+      <CardHeader title="Datos de la tienda" description="Aparecen en el encabezado, el pie, los emails y los datos legales." />
+      <CardBody>
+        <ActionForm action={saveStoreSettings}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Nombre de la tienda" htmlFor="name">
+              <Input id="name" name="name" defaultValue={s.name} required maxLength={80} />
+            </Field>
+            <Field label="Razón social" htmlFor="legalName" hint="Se muestra en el pie y en los legales.">
+              <Input id="legalName" name="legalName" defaultValue={s.legalName} />
+            </Field>
+            <Field label="CUIT" htmlFor="cuit">
+              <Input id="cuit" name="cuit" defaultValue={s.cuit} placeholder="30-12345678-9" />
+            </Field>
+            <Field label="Email de contacto" htmlFor="email">
+              <Input id="email" name="email" type="email" defaultValue={s.email} />
+            </Field>
+            <Field label="Teléfono" htmlFor="phone">
+              <Input id="phone" name="phone" defaultValue={s.phone} />
+            </Field>
+            <Field label="WhatsApp" htmlFor="whatsapp" hint="Formato internacional sin + ni espacios, ej. 5492494028837.">
+              <Input id="whatsapp" name="whatsapp" defaultValue={s.whatsapp} inputMode="numeric" />
+            </Field>
+            <Field label="Dirección" htmlFor="address" className="sm:col-span-2">
+              <Input id="address" name="address" defaultValue={s.address} />
+            </Field>
+            <Field label="Instagram" htmlFor="instagram">
+              <Input id="instagram" name="instagram" type="url" defaultValue={s.instagram} placeholder="https://www.instagram.com/…" />
+            </Field>
+            <Field label="Facebook" htmlFor="facebook">
+              <Input id="facebook" name="facebook" type="url" defaultValue={s.facebook} placeholder="https://www.facebook.com/…" />
+            </Field>
+            <Field label="Sitio principal" htmlFor="mainSiteUrl" hint="Web institucional, si es distinta de la tienda.">
+              <Input id="mainSiteUrl" name="mainSiteUrl" type="url" defaultValue={s.mainSiteUrl} />
+            </Field>
+            <Field label="Emails para avisos" htmlFor="notifyEmails" hint="Reciben un aviso por cada pedido o lead nuevo. Separalos con comas." className="sm:col-span-2">
+              <Textarea id="notifyEmails" name="notifyEmails" defaultValue={s.notifyEmails.join(", ")} rows={2} placeholder="ventas@tu-dominio.com.ar, dueño@tu-dominio.com.ar" />
+            </Field>
+          </div>
+        </ActionForm>
+      </CardBody>
+    </Card>
+  );
+}
+
+// ─────────────────────────── Moneda ───────────────────────────
+
+export function CurrencyTab({ s, rate }: { s: Settings["currency"]; rate: RateInfo }) {
+  const sourceLabel = rate.source.startsWith("dolarapi")
+    ? `DolarApi (${rate.source.split(":")[1]})`
+    : rate.source.startsWith("bluelytics")
+      ? `Bluelytics (${rate.source.split(":")[1]})`
+      : rate.source;
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardBody className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-muted">Cotización vigente (con recargo)</p>
+            <p className="text-2xl font-bold tabular-nums text-fg">US$ 1 = {formatMoney(rate.rate, "ARS")}</p>
+            <p className="text-xs text-muted">
+              Fuente: {sourceLabel} · actualizada {formatDate(rate.fetchedAt, true)}
+              {s.markupPct > 0 && ` · incluye ${s.markupPct} % de recargo`}
+            </p>
+          </div>
+          {rate.stale && <Badge tone="warning">Desactualizada: no se pudo consultar la fuente</Badge>}
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Moneda y precios" description="Los precios se cargan en la moneda base. Si es dólares, la tienda puede mostrar también el equivalente en pesos." />
+        <CardBody>
+          <ActionForm action={saveCurrencySettings}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Moneda base" htmlFor="base" hint="Cambiarla no convierte los precios cargados.">
+                <Select id="base" name="base" defaultValue={s.base}>
+                  <option value="USD">Dólares (US$)</option>
+                  <option value="ARS">Pesos ($)</option>
+                </Select>
+              </Field>
+              <Field label="Fuente de la cotización" htmlFor="rateSource" hint="Oficial y blue se consultan a DolarApi (con Bluelytics de respaldo) y se guardan 1 hora.">
+                <Select id="rateSource" name="rateSource" defaultValue={s.rateSource}>
+                  <option value="oficial">Dólar oficial (venta)</option>
+                  <option value="blue">Dólar blue (venta)</option>
+                  <option value="manual">Manual</option>
+                </Select>
+              </Field>
+              <Field label="Cotización manual ($ por US$)" htmlFor="manualRate" hint="Se usa con la fuente Manual y como respaldo si no hay conexión.">
+                <Input id="manualRate" name="manualRate" type="number" step="0.01" min="1" defaultValue={s.manualRate} required />
+              </Field>
+              <Field label="Recargo sobre la cotización (%)" htmlFor="markupPct" hint="Para cubrir variaciones del tipo de cambio. 0 = sin recargo.">
+                <Input id="markupPct" name="markupPct" type="number" step="0.1" min="0" max="100" defaultValue={s.markupPct} />
+              </Field>
+            </div>
+            <Checkbox name="showARS" defaultChecked={s.showARS} label="Mostrar el precio en pesos" hint="Solo aplica si la moneda base es dólares." />
+          </ActionForm>
+        </CardBody>
+      </Card>
+    </div>
+  );
+}
+
+// ─────────────────────────── Checkout ───────────────────────────
+
+export function CheckoutTab({ s, mpEnabled }: { s: Settings["checkout"]; mpEnabled: boolean }) {
+  return (
+    <Card>
+      <CardHeader title="Checkout y pagos" description="Qué ve el comprador al enviar la solicitud de compra." />
+      <CardBody>
+        <ActionForm action={saveCheckoutSettings}>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-fg">Medios de pago que se ofrecen</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {PAYMENT_METHODS.map((m) => (
+                <Checkbox
+                  key={m}
+                  name="paymentMethods"
+                  value={m}
+                  defaultChecked={s.paymentMethods.includes(m)}
+                  label={PAYMENT_METHOD_LABEL[m] ?? m}
+                  hint={m === "MERCADOPAGO" && !mpEnabled ? "El cobro online requiere activar Mercado Pago en Funcionalidades." : undefined}
+                />
+              ))}
+            </div>
+          </fieldset>
+          <Field label="Instrucciones de pago" htmlFor="transferInstructions" hint="Se muestran al confirmar y en el email (ej. alias / CBU, o “te contactamos”).">
+            <Textarea id="transferInstructions" name="transferInstructions" defaultValue={s.transferInstructions} rows={3} />
+          </Field>
+          <Field label="Mensaje de agradecimiento" htmlFor="thankYouMessage">
+            <Textarea id="thankYouMessage" name="thankYouMessage" defaultValue={s.thankYouMessage} rows={2} />
+          </Field>
+          <Field label="Link a términos y condiciones" htmlFor="termsUrl" hint="Ruta interna (/legales/terminos) o URL completa.">
+            <Input id="termsUrl" name="termsUrl" defaultValue={s.termsUrl} />
+          </Field>
+          <Checkbox name="requirePhone" defaultChecked={s.requirePhone} label="Teléfono obligatorio" hint="Recomendado: la mayoría de las ventas se cierran por WhatsApp." />
+        </ActionForm>
+      </CardBody>
+    </Card>
+  );
+}
+
+// ─────────────────────────── Funcionalidades Argentina ───────────────────────────
+
+function Feature({ name, title, enabled, children, hint, warning }: { name: string; title: string; enabled: boolean; children?: React.ReactNode; hint: React.ReactNode; warning?: React.ReactNode }) {
+  return (
+    <div className="rounded-[var(--radius-sm)] border border-line p-4">
+      <div className="flex items-start justify-between gap-3">
+        <Checkbox name={`${name}.enabled`} defaultChecked={enabled} label={title} hint={hint} />
+        <Badge tone={enabled ? "success" : "neutral"} className="shrink-0">
+          {enabled ? "Activa" : "Apagada"}
+        </Badge>
+      </div>
+      {warning && <Alert tone="warning" className="mt-3">{warning}</Alert>}
+      {children && <div className="mt-3 grid gap-3 border-t border-line pt-3 sm:grid-cols-3">{children}</div>}
+    </div>
+  );
+}
+
+export function FeaturesTab({ f, mpToken }: { f: Settings["features"]; mpToken: boolean }) {
+  return (
+    <Card>
+      <CardHeader
+        title="Funcionalidades para e-commerce en Argentina"
+        description="Todas arrancan apagadas y las podés prender cuando quieras. El estado de cada una se guarda al tocar “Guardar cambios”."
+      />
+      <CardBody>
+        <ActionForm action={saveFeatureSettings}>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Precios y cobro</h3>
+          <Feature name="installments" title="Cuotas" enabled={f.installments.enabled} hint="Muestra “N cuotas de $X” junto al precio.">
+            <Field label="Cantidad de cuotas" htmlFor="installments.count">
+              <Input id="installments.count" name="installments.count" type="number" min={2} max={24} defaultValue={f.installments.count} />
+            </Field>
+            <Field label="Recargo total (%)" htmlFor="installments.surchargePct" hint="0 = sin interés.">
+              <Input id="installments.surchargePct" name="installments.surchargePct" type="number" min={0} step="0.1" defaultValue={f.installments.surchargePct} />
+            </Field>
+            <Field label="Texto" htmlFor="installments.label" hint="Se muestra solo si no hay recargo.">
+              <Input id="installments.label" name="installments.label" defaultValue={f.installments.label} />
+            </Field>
+          </Feature>
+          <Feature name="transferDiscount" title="Descuento por transferencia / efectivo" enabled={f.transferDiscount.enabled} hint="Muestra el precio con descuento y lo aplica al elegir esos medios de pago.">
+            <Field label="Descuento (%)" htmlFor="transferDiscount.pct">
+              <Input id="transferDiscount.pct" name="transferDiscount.pct" type="number" min={0} max={50} step="0.5" defaultValue={f.transferDiscount.pct} />
+            </Field>
+          </Feature>
+          <Feature
+            name="mercadopago"
+            title="Mercado Pago (Checkout Pro)"
+            enabled={f.mercadopago.enabled}
+            hint="El comprador puede pagar online al enviar el pedido. Ver Integraciones para el webhook."
+            warning={!mpToken ? "Falta la variable de entorno MP_ACCESS_TOKEN: aunque la actives, no se va a ofrecer el pago online." : undefined}
+          />
+
+          <h3 className="pt-2 text-sm font-semibold uppercase tracking-wide text-muted">Normativa y datos fiscales</h3>
+          <Feature
+            name="taxTransparency"
+            title="Transparencia fiscal (Ley 27.743)"
+            enabled={f.taxTransparency.enabled}
+            hint="Muestra el precio sin impuestos nacionales (IVA) debajo del precio final, como exige el Régimen de Transparencia Fiscal al Consumidor."
+          >
+            <Field label="Alícuota de IVA (%)" htmlFor="taxTransparency.ivaPct">
+              <Input id="taxTransparency.ivaPct" name="taxTransparency.ivaPct" type="number" min={0} max={30} step="0.5" defaultValue={f.taxTransparency.ivaPct} />
+            </Field>
+          </Feature>
+          <Feature name="invoicing" title="Facturación A / B" enabled={f.invoicing.enabled} hint="Pide DNI o CUIT en el checkout para emitir la factura.">
+            <div className="sm:col-span-3">
+              <Checkbox name="invoicing.askTaxCondition" defaultChecked={f.invoicing.askTaxCondition} label="Preguntar condición frente al IVA" hint="Responsable Inscripto → Factura A; Consumidor Final / Monotributo → Factura B." />
+            </div>
+          </Feature>
+          <Feature
+            name="regretButton"
+            title="Botón de arrepentimiento (Res. 424/2020)"
+            enabled={f.regretButton.enabled}
+            hint="Agrega el link “Botón de arrepentimiento” en el pie para revocar una compra dentro de los 10 días. Obligatorio para ventas online."
+          />
+          <Feature name="consumerDefense" title="Defensa del Consumidor (Res. 38/2017)" enabled={f.consumerDefense.enabled} hint="Muestra en el pie el link al formulario de reclamos de Defensa del Consumidor.">
+            <Field label="URL" htmlFor="consumerDefense.url" className="sm:col-span-3">
+              <Input id="consumerDefense.url" name="consumerDefense.url" type="url" defaultValue={f.consumerDefense.url} />
+            </Field>
+          </Feature>
+          <Feature name="dataFiscal" title="Data Fiscal (ARCA, ex AFIP)" enabled={f.dataFiscal.enabled} hint="Muestra el QR de Data Fiscal en el pie. El link y la imagen se obtienen en ARCA.">
+            <Field label="Link de Data Fiscal" htmlFor="dataFiscal.url" className="sm:col-span-3">
+              <Input id="dataFiscal.url" name="dataFiscal.url" type="url" defaultValue={f.dataFiscal.url} placeholder="https://qr.afip.gob.ar/?qr=…" />
+            </Field>
+            <Field label="Imagen del QR (opcional)" htmlFor="dataFiscal.imageUrl" className="sm:col-span-3">
+              <Input id="dataFiscal.imageUrl" name="dataFiscal.imageUrl" defaultValue={f.dataFiscal.imageUrl} placeholder="https://www.afip.gob.ar/images/f960/DATAWEB.jpg" />
+            </Field>
+          </Feature>
+
+          <h3 className="pt-2 text-sm font-semibold uppercase tracking-wide text-muted">Entrega</h3>
+          <Feature name="shipping" title="Envío a domicilio" enabled={f.shipping.enabled} hint="Calcula el costo de envío según la provincia. Las zonas y precios se cargan en Admin → Envíos." />
+          <Feature name="pickup" title="Retiro / entrega a coordinar" enabled={f.pickup.enabled} hint="Ofrece retirar el pedido o coordinar la entrega sin costo calculado.">
+            <Field label="Dirección o aclaración" htmlFor="pickup.address" className="sm:col-span-3">
+              <Input id="pickup.address" name="pickup.address" defaultValue={f.pickup.address} />
+            </Field>
+          </Feature>
+
+          <h3 className="pt-2 text-sm font-semibold uppercase tracking-wide text-muted">Tienda</h3>
+          <Feature name="coupons" title="Cupones de descuento" enabled={f.coupons.enabled} hint="Muestra el campo “Tengo un cupón” en el checkout. Los cupones se cargan en Admin → Cupones." />
+          <Feature name="customerAccounts" title="Cuentas de cliente" enabled={f.customerAccounts.enabled} hint="Permite que los compradores se registren y vean el historial de sus pedidos." />
+          <Feature name="stockTracking" title="Control de stock" enabled={f.stockTracking.enabled} hint="Descuenta unidades con cada venta. Apagado, solo se usa “en stock / sin stock”." />
+        </ActionForm>
+      </CardBody>
+    </Card>
+  );
+}
+
+// ─────────────────────────── Integraciones ───────────────────────────
+
+export type EnvStatus = { metaAccessToken: boolean; metaAppSecret: boolean; metaVerifyToken: boolean; metaCapiToken: boolean; mpAccessToken: boolean; mpWebhookSecret: boolean };
+
+export function IntegrationsTab({
+  s,
+  env,
+  appUrl,
+  staff,
+  mpFeature,
+}: {
+  s: Settings["integrations"];
+  env: EnvStatus;
+  appUrl: string;
+  staff: { id: string; name: string; role: string }[];
+  mpFeature: boolean;
+}) {
+  return (
+    <ActionForm action={saveIntegrationSettings}>
+      <Card>
+        <CardHeader
+          title="Meta Lead Ads (Facebook / Instagram)"
+          description="Los formularios de anuncios entran solos como leads al CRM."
+          actions={
+            <a href={`${REPO_DOCS}/META-LEADS.md`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline">
+              Guía de configuración (docs/META-LEADS.md)
+            </a>
+          }
+        />
+        <CardBody className="space-y-4">
+          <Checkbox name="metaLeads.enabled" defaultChecked={s.metaLeads.enabled} label="Recibir leads de Meta" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="ID de la página de Facebook" htmlFor="metaLeads.pageId" hint="Solo se aceptan leads de esta página. Vacío = cualquiera.">
+              <Input id="metaLeads.pageId" name="metaLeads.pageId" defaultValue={s.metaLeads.pageId} inputMode="numeric" />
+            </Field>
+            <Field label="Asignar automáticamente a" htmlFor="metaLeads.autoAssignToId">
+              <Select id="metaLeads.autoAssignToId" name="metaLeads.autoAssignToId" defaultValue={s.metaLeads.autoAssignToId}>
+                <option value="">Nadie (quedan sin asignar)</option>
+                {staff.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} ({ROLE_LABEL[u.role]})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <Field label="URL del webhook (cargala en la app de Meta)">
+            <CopyField value={`${appUrl}/api/integrations/meta/webhook`} />
+          </Field>
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-fg">Variables de entorno</p>
+            <div className="flex flex-wrap gap-2">
+              <EnvChip name="META_ACCESS_TOKEN" present={env.metaAccessToken} />
+              <EnvChip name="META_APP_SECRET" present={env.metaAppSecret} />
+              <EnvChip name="META_VERIFY_TOKEN" present={env.metaVerifyToken} />
+            </div>
+            <p className="mt-1.5 text-xs text-muted">Por seguridad los valores nunca se muestran. Se cargan en el hosting (Vercel → Settings → Environment Variables).</p>
+          </div>
+          {s.metaLeads.enabled && !(env.metaAccessToken && env.metaAppSecret && env.metaVerifyToken) && (
+            <Alert tone="warning">La integración está activa pero faltan variables de entorno: los leads no van a poder ingresar.</Alert>
+          )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Píxel de Meta y Conversions API" description="Mide visitas y solicitudes de compra para optimizar los anuncios." />
+        <CardBody className="space-y-4">
+          <Checkbox name="metaPixel.enabled" defaultChecked={s.metaPixel.enabled} label="Activar el píxel en la tienda" />
+          <Field label="ID del píxel / dataset" htmlFor="metaPixel.pixelId">
+            <Input id="metaPixel.pixelId" name="metaPixel.pixelId" defaultValue={s.metaPixel.pixelId} inputMode="numeric" className="sm:max-w-xs" />
+          </Field>
+          <Checkbox
+            name="metaPixel.capiEnabled"
+            defaultChecked={s.metaPixel.capiEnabled}
+            label="Enviar también por Conversions API (servidor)"
+            hint="Más preciso que solo el píxel (no lo bloquean los navegadores). Requiere META_CAPI_TOKEN."
+          />
+          <div className="flex flex-wrap gap-2">
+            <EnvChip name="META_CAPI_TOKEN" present={env.metaCapiToken} optional={!s.metaPixel.capiEnabled} />
+          </div>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Google Analytics 4" />
+        <CardBody className="space-y-4">
+          <Checkbox name="ga4.enabled" defaultChecked={s.ga4.enabled} label="Activar Google Analytics" />
+          <Field label="ID de medición" htmlFor="ga4.measurementId" hint="Lo encontrás en GA4 → Administrar → Flujos de datos.">
+            <Input id="ga4.measurementId" name="ga4.measurementId" defaultValue={s.ga4.measurementId} placeholder="G-XXXXXXXXXX" className="font-mono sm:max-w-xs" />
+          </Field>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Mercado Pago" description="El cobro online se activa en Funcionalidades; acá ves si está todo listo." />
+        <CardBody className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={mpFeature ? "success" : "neutral"}>{mpFeature ? "Funcionalidad activa" : "Funcionalidad apagada"}</Badge>
+            <EnvChip name="MP_ACCESS_TOKEN" present={env.mpAccessToken} optional={!mpFeature} />
+            <EnvChip name="MP_WEBHOOK_SECRET" present={env.mpWebhookSecret} optional />
+          </div>
+          <Field label="URL de notificaciones (webhook) para Mercado Pago" hint="Cargala en Tus integraciones → Webhooks, evento “Pagos”.">
+            <CopyField value={`${appUrl}/api/payments/mercadopago/webhook`} />
+          </Field>
+        </CardBody>
+      </Card>
+    </ActionForm>
+  );
+}
+
+// ─────────────────────────── Notificaciones ───────────────────────────
+
+export function NotificationsTab({ s, provider, adminEmail, notifyEmails }: { s: Settings["notifications"]; provider: "resend" | "smtp" | "none"; adminEmail: string; notifyEmails: string[] }) {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader title="Avisos por email" />
+        <CardBody>
+          <ActionForm action={saveNotificationSettings}>
+            <Checkbox
+              name="notifyTeam"
+              defaultChecked={s.notifyTeam}
+              label="Avisar al equipo por cada pedido o lead nuevo"
+              hint={notifyEmails.length ? `Se envía a: ${notifyEmails.join(", ")}` : "No hay emails cargados: agregalos en la pestaña General."}
+            />
+            <Checkbox name="confirmToCustomer" defaultChecked={s.confirmToCustomer} label="Enviar confirmación al comprador" hint="Email con el resumen del pedido y los próximos pasos." />
+          </ActionForm>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Proveedor de email" description="Se configura con variables de entorno en el hosting." />
+        <CardBody className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <Badge tone={provider === "resend" ? "success" : "neutral"}>Resend {provider === "resend" ? "· en uso" : ""}</Badge>
+            <Badge tone={provider === "smtp" ? "success" : "neutral"}>SMTP {provider === "smtp" ? "· en uso" : ""}</Badge>
+          </div>
+          {provider === "none" ? (
+            <Alert tone="warning">
+              No hay proveedor configurado: los emails no se envían (los pedidos y leads se ven igual en el panel). Cargá RESEND_API_KEY o SMTP_URL.
+            </Alert>
+          ) : (
+            <ActionForm action={sendTestEmail} submitLabel="Enviar email de prueba" pendingLabel="Enviando…" submitVariant="outline">
+              <p className="text-sm text-muted">Se envía a tu email: {adminEmail}</p>
+            </ActionForm>
+          )}
+        </CardBody>
+      </Card>
+    </div>
+  );
+}

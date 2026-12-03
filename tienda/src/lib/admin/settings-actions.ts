@@ -1,0 +1,203 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { audit } from "@/lib/audit";
+import { requireAdmin } from "@/lib/auth";
+import { emailEnabled, emailLayout, sendMail } from "@/lib/email";
+import { env } from "@/lib/env";
+import { saveUpload } from "@/lib/media";
+import { getSettings, saveSettings } from "@/lib/settings";
+import { PAYMENT_METHODS, settingsSchema, type Settings } from "@/lib/settings-schema";
+import { db } from "@/lib/db";
+import { checked, fail, list, num, ok, text, zodMessage, type ActionState } from "./form";
+
+/** Etiquetas de campos para los mensajes de error. */
+const LABELS: Record<string, string> = {
+  name: "Nombre de la tienda",
+  email: "Email",
+  notifyEmails: "Emails para avisos",
+  theme: "Tema",
+  primaryColor: "Color principal",
+  manualRate: "Cotización manual",
+  markupPct: "Recargo sobre la cotización",
+  paymentMethods: "Medios de pago",
+  "installments.count": "Cantidad de cuotas",
+  "installments.surchargePct": "Recargo de cuotas",
+  "transferDiscount.pct": "Descuento por transferencia",
+  "taxTransparency.ivaPct": "Alícuota de IVA",
+};
+
+/**
+ * Valida una sección con su esquema zod y la guarda sobre la configuración actual.
+ * Cada pestaña de Admin → Configuración guarda solo su sección.
+ */
+async function saveSection<K extends keyof Settings>(key: K, value: unknown, successMsg = "Cambios guardados"): Promise<ActionState> {
+  const user = await requireAdmin();
+  const parsed = settingsSchema.shape[key].safeParse(value);
+  if (!parsed.success) return fail(zodMessage(parsed.error, LABELS));
+  const current = await getSettings();
+  const next = { ...current, [key]: parsed.data } as Settings;
+  await saveSettings(next);
+  await audit(user.id, "settings.update", "settings", key, { section: key, before: current[key], after: parsed.data } as never);
+  revalidatePath("/", "layout");
+  return ok(successMsg);
+}
+
+// ─────────────────────────── General ───────────────────────────
+
+export async function saveStoreSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const emails = list(fd, "notifyEmails");
+  const bad = emails.find((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+  if (bad) return fail(`Emails para avisos: "${bad}" no es un email válido`);
+  if (!text(fd, "name")) return fail("Nombre de la tienda: es obligatorio");
+  const whatsapp = text(fd, "whatsapp").replace(/\D/g, "");
+  return saveSection("store", {
+    name: text(fd, "name"),
+    legalName: text(fd, "legalName"),
+    cuit: text(fd, "cuit"),
+    email: text(fd, "email"),
+    phone: text(fd, "phone"),
+    whatsapp,
+    address: text(fd, "address"),
+    instagram: text(fd, "instagram"),
+    facebook: text(fd, "facebook"),
+    mainSiteUrl: text(fd, "mainSiteUrl"),
+    notifyEmails: emails.map((e) => e.toLowerCase()),
+  });
+}
+
+// ─────────────────────────── Marca y tema ───────────────────────────
+
+export async function saveBrandingSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const useThemeColor = checked(fd, "useThemeColor");
+  const primaryColor = useThemeColor ? "" : text(fd, "primaryColor");
+  if (primaryColor && !/^#[0-9a-fA-F]{6}$/.test(primaryColor)) return fail("Color principal: usá un color hexadecimal, ej. #2f8f2f");
+
+  let logoUrl = text(fd, "logoUrl");
+  const file = fd.get("logoFile");
+  if (file instanceof File && file.size > 0) {
+    try {
+      const id = await saveUpload(file);
+      logoUrl = `/api/media/${id}`;
+    } catch (err) {
+      return fail(`Logo: ${err instanceof Error ? err.message : "no se pudo subir la imagen"}`);
+    }
+  }
+  if (logoUrl && !logoUrl.startsWith("/") && !/^https?:\/\//.test(logoUrl)) return fail("Logo: la URL tiene que empezar con / o https://");
+
+  return saveSection("branding", {
+    theme: text(fd, "theme"),
+    primaryColor,
+    logoUrl: logoUrl || undefined,
+    tagline: text(fd, "tagline"),
+    heroTitle: text(fd, "heroTitle"),
+    heroSubtitle: text(fd, "heroSubtitle"),
+    announcement: text(fd, "announcement"),
+    footerText: text(fd, "footerText"),
+  });
+}
+
+// ─────────────────────────── Moneda ───────────────────────────
+
+export async function saveCurrencySettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  // La cotización se cachea por fuente (oficial / blue), así que cambiar de fuente no necesita limpiar nada
+  return saveSection("currency", {
+    base: text(fd, "base"),
+    showARS: checked(fd, "showARS"),
+    rateSource: text(fd, "rateSource"),
+    manualRate: num(fd, "manualRate"),
+    markupPct: num(fd, "markupPct") ?? 0,
+  });
+}
+
+// ─────────────────────────── Checkout ───────────────────────────
+
+export async function saveCheckoutSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const methods = fd.getAll("paymentMethods").map(String).filter((m) => (PAYMENT_METHODS as readonly string[]).includes(m));
+  if (!methods.length) return fail("Medios de pago: elegí al menos uno");
+  return saveSection("checkout", {
+    paymentMethods: methods,
+    transferInstructions: text(fd, "transferInstructions"),
+    thankYouMessage: text(fd, "thankYouMessage"),
+    requirePhone: checked(fd, "requirePhone"),
+    termsUrl: text(fd, "termsUrl"),
+  });
+}
+
+// ─────────────────────────── Funcionalidades ───────────────────────────
+
+export async function saveFeatureSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const on = (k: string) => checked(fd, `${k}.enabled`);
+  const value = {
+    installments: {
+      enabled: on("installments"),
+      count: num(fd, "installments.count"),
+      surchargePct: num(fd, "installments.surchargePct") ?? 0,
+      label: text(fd, "installments.label") || "sin interés",
+    },
+    transferDiscount: { enabled: on("transferDiscount"), pct: num(fd, "transferDiscount.pct") },
+    taxTransparency: { enabled: on("taxTransparency"), ivaPct: num(fd, "taxTransparency.ivaPct") },
+    invoicing: { enabled: on("invoicing"), askTaxCondition: checked(fd, "invoicing.askTaxCondition") },
+    regretButton: { enabled: on("regretButton") },
+    consumerDefense: { enabled: on("consumerDefense"), url: text(fd, "consumerDefense.url") || undefined },
+    dataFiscal: { enabled: on("dataFiscal"), url: text(fd, "dataFiscal.url"), imageUrl: text(fd, "dataFiscal.imageUrl") },
+    shipping: { enabled: on("shipping") },
+    pickup: { enabled: on("pickup"), address: text(fd, "pickup.address") || "A coordinar" },
+    coupons: { enabled: on("coupons") },
+    mercadopago: { enabled: on("mercadopago") },
+    customerAccounts: { enabled: on("customerAccounts") },
+    stockTracking: { enabled: on("stockTracking") },
+  };
+  if (value.dataFiscal.enabled && !value.dataFiscal.url) return fail("Data Fiscal: pegá el link que te da ARCA para el QR");
+  return saveSection("features", value);
+}
+
+// ─────────────────────────── Integraciones ───────────────────────────
+
+export async function saveIntegrationSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const pixelId = text(fd, "metaPixel.pixelId").replace(/\s/g, "");
+  const measurementId = text(fd, "ga4.measurementId").toUpperCase();
+  const pageId = text(fd, "metaLeads.pageId").replace(/\s/g, "");
+  const value = {
+    metaLeads: { enabled: checked(fd, "metaLeads.enabled"), pageId, autoAssignToId: text(fd, "metaLeads.autoAssignToId") },
+    metaPixel: { enabled: checked(fd, "metaPixel.enabled"), pixelId, capiEnabled: checked(fd, "metaPixel.capiEnabled") },
+    ga4: { enabled: checked(fd, "ga4.enabled"), measurementId },
+  };
+  if (pageId && !/^\d+$/.test(pageId)) return fail("ID de página de Facebook: son solo números");
+  if (pixelId && !/^\d+$/.test(pixelId)) return fail("ID del píxel: son solo números");
+  if (value.metaPixel.enabled && !pixelId) return fail("Para activar el píxel de Meta cargá su ID");
+  if (measurementId && !/^G-[A-Z0-9]+$/.test(measurementId)) return fail("ID de medición de GA4: tiene la forma G-XXXXXXX");
+  if (value.ga4.enabled && !measurementId) return fail("Para activar Google Analytics cargá el ID de medición");
+  if (value.metaLeads.autoAssignToId) {
+    const u = await db.user.findFirst({ where: { id: value.metaLeads.autoAssignToId, role: { in: ["ADMIN", "SELLER"] }, active: true } });
+    if (!u) return fail("Asignación automática: el usuario elegido no existe o está inactivo");
+  }
+  return saveSection("integrations", value);
+}
+
+// ─────────────────────────── Notificaciones ───────────────────────────
+
+export async function saveNotificationSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return saveSection("notifications", { notifyTeam: checked(fd, "notifyTeam"), confirmToCustomer: checked(fd, "confirmToCustomer") });
+}
+
+/** Envía un email de prueba al admin logueado para verificar el proveedor configurado. */
+export async function sendTestEmail(_prev: ActionState, _fd: FormData): Promise<ActionState> {
+  const user = await requireAdmin();
+  if (!emailEnabled()) return fail("No hay proveedor de email configurado (RESEND_API_KEY o SMTP_URL).");
+  const s = await getSettings();
+  const res = await sendMail({
+    to: user.email,
+    subject: `Email de prueba — ${s.store.name}`,
+    html: emailLayout({
+      storeName: s.store.name,
+      title: "¡Funciona!",
+      intro: `Este es un email de prueba enviado desde Admin → Configuración → Notificaciones a ${user.email}.`,
+      cta: { label: "Ir al panel", url: `${env.appUrl}/admin` },
+    }),
+  });
+  await audit(user.id, "settings.test_email", "settings", "notifications", { provider: res.provider, sent: res.sent, error: res.error ?? null });
+  if (!res.sent) return fail(`No se pudo enviar (${res.provider}): ${res.error ?? "error desconocido"}`);
+  return ok(`Email enviado a ${user.email} vía ${res.provider === "resend" ? "Resend" : "SMTP"}. Revisá la bandeja (y el spam).`);
+}
