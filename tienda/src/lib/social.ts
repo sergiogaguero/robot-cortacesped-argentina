@@ -48,38 +48,51 @@ export async function handleSocialMessage(m: ParsedMessage) {
   if (!conv) {
     let profile: { name: string | null; username: string | null } = { name: null, username: null };
     if (pageId) profile = await getParticipantProfile(m.platform, pageId, m.participantId).catch(() => profile);
-    conv = await db.socialConversation.create({
-      data: {
-        platform: m.platform,
-        participantId: m.participantId,
-        participantName: profile.name,
-        participantUsername: profile.username,
-        lastMessageAt: m.timestamp,
-      },
-    });
+    // Meta puede mandar dos eventos de la misma persona a la vez (mensaje + respuesta automática):
+    // si otro request ya creó la conversación, se reutiliza.
+    try {
+      conv = await db.socialConversation.create({
+        data: {
+          platform: m.platform,
+          participantId: m.participantId,
+          participantName: profile.name,
+          participantUsername: profile.username,
+          lastMessageAt: m.timestamp,
+        },
+      });
+    } catch (e) {
+      if ((e as { code?: string }).code !== "P2002") throw e;
+      conv = await db.socialConversation.findUniqueOrThrow({ where: { platform_participantId: { platform: m.platform, participantId: m.participantId } } });
+    }
   }
 
   const preview = messagePreview(m.text, m.attachments, m.deleted);
   const inbound = m.direction === "INBOUND";
-  await db.$transaction([
-    db.socialMessage.create({
-      data: {
-        conversationId: conv.id,
-        direction: m.direction,
-        externalId: m.mid,
-        text: m.deleted ? "(mensaje eliminado)" : m.text,
-        attachments: m.attachments.length ? (m.attachments as unknown as Prisma.InputJsonValue) : undefined,
-        createdAt: m.timestamp,
-      },
-    }),
-    db.socialConversation.update({
-      where: { id: conv.id },
-      data: {
-        ...(m.timestamp >= conv.lastMessageAt ? { lastMessageAt: m.timestamp, lastMessagePreview: preview } : {}),
-        ...(inbound ? { lastInboundAt: m.timestamp, unread: { increment: 1 } } : {}),
-      },
-    }),
-  ]);
+  // Mismo caso para el mensaje: si el mid ya se guardó en otro request, no se duplica.
+  try {
+    await db.$transaction([
+      db.socialMessage.create({
+        data: {
+          conversationId: conv.id,
+          direction: m.direction,
+          externalId: m.mid,
+          text: m.deleted ? "(mensaje eliminado)" : m.text,
+          attachments: m.attachments.length ? (m.attachments as unknown as Prisma.InputJsonValue) : undefined,
+          createdAt: m.timestamp,
+        },
+      }),
+      db.socialConversation.update({
+        where: { id: conv.id },
+        data: {
+          ...(m.timestamp >= conv.lastMessageAt ? { lastMessageAt: m.timestamp, lastMessagePreview: preview } : {}),
+          ...(inbound ? { lastInboundAt: m.timestamp, unread: { increment: 1 } } : {}),
+        },
+      }),
+    ]);
+  } catch (e) {
+    if ((e as { code?: string }).code === "P2002") return;
+    throw e;
+  }
 
   // La primera consulta de una persona entra como lead al CRM.
   if (inbound && cfg.createLeads && !conv.leadId) {
