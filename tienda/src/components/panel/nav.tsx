@@ -59,7 +59,10 @@ export function PanelNav({ sections }: { sections: { title: string; items: NavIt
             ))}
           </div>
         ))}
-        <div className="mt-6 border-t border-line pt-4 lg:hidden">
+        <div className="mt-6 flex gap-4 border-t border-line pt-4 lg:hidden">
+          <Link href="/panel/perfil" onClick={() => setOpen(false)} className="px-2 text-sm text-muted">
+            Mi perfil
+          </Link>
           <form action="/salir" method="post">
             <button className="px-2 text-sm text-muted">Salir</button>
           </form>

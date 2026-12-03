@@ -42,6 +42,9 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
               {ROLE_LABEL[user.role]} · {user.email}
             </p>
             <div className="mt-3 flex gap-3 text-xs">
+              <Link href="/panel/perfil" className="text-muted hover:text-fg">
+                Mi perfil
+              </Link>
               <Link href="/" className="text-muted hover:text-fg">
                 Ver tienda ↗
               </Link>
