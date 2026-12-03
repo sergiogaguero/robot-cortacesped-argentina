@@ -434,6 +434,12 @@ export function NotificationsTab({ s, provider, adminEmail, notifyEmails }: { s:
               hint={notifyEmails.length ? `Se envía a: ${notifyEmails.join(", ")}` : "No hay emails cargados: agregalos en la pestaña General."}
             />
             <Checkbox name="confirmToCustomer" defaultChecked={s.confirmToCustomer} label="Enviar confirmación al comprador" hint="Email con el resumen del pedido y los próximos pasos." />
+            <Checkbox
+              name="dailyDigest"
+              defaultChecked={s.dailyDigest}
+              label="Resumen “Para hoy” a cada vendedor"
+              hint="Todas las mañanas (≈ 7:40): seguimientos, mensajes sin responder, leads y pedidos sin contactar. Requiere CRON_SECRET."
+            />
           </ActionForm>
         </CardBody>
       </Card>

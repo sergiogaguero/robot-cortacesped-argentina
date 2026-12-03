@@ -136,6 +136,8 @@ export const settingsSchema = z.object({
       notifyTeam: bool(true),
       /** Email de confirmación al comprador */
       confirmToCustomer: bool(true),
+      /** Resumen "Para hoy" por email a cada vendedor (todas las mañanas) */
+      dailyDigest: bool(true),
     })
     .default({}),
 });

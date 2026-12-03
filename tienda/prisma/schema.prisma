@@ -203,6 +203,9 @@ model Lead {
   assignedTo      User?      @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
   raw             Json?
   contactedAt     DateTime?
+  /// Próximo contacto programado por el vendedor (lista "Hoy")
+  nextFollowUpAt   DateTime?
+  nextFollowUpNote String?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -210,6 +213,7 @@ model Lead {
   socialConversation SocialConversation?
 
   @@index([status, createdAt])
+  @@index([nextFollowUpAt])
 }
 
 enum ActivityType {
@@ -311,6 +315,8 @@ model SocialComment {
   isOwn            Boolean        @default(false)
   handled          Boolean        @default(false)
   repliedAt        DateTime?
+  /// Respuesta por mensaje directo a quien comentó (Meta permite una, dentro de los 7 días)
+  privateRepliedAt DateTime?
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
@@ -354,6 +360,17 @@ model SocialPost {
   updatedAt    DateTime       @updatedAt
 
   @@index([publishedAt])
+}
+
+/// Respuestas rápidas para mensajes, comentarios y WhatsApp. Admiten variables como {nombre} o {precio:v1000}.
+model QuickReply {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ─────────────────────────── Pedidos ───────────────────────────
@@ -426,6 +443,9 @@ model Order {
   paidAt       DateTime?
   cancelledAt  DateTime?
   regretAt     DateTime?
+  /// Próximo contacto programado por el vendedor (lista "Hoy")
+  nextFollowUpAt   DateTime?
+  nextFollowUpNote String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -434,6 +454,7 @@ model Order {
 
   @@index([status, createdAt])
   @@index([createdAt])
+  @@index([nextFollowUpAt])
 }
 
 model OrderItem {

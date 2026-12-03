@@ -6,6 +6,7 @@ import { PanelNav, type NavItem } from "./nav";
 
 const SELLER_NAV: NavItem[] = [
   { href: "/panel", label: "Inicio", icon: "home" },
+  { href: "/panel/hoy", label: "Hoy", icon: "today" },
   { href: "/panel/pedidos", label: "Pedidos", icon: "cart" },
   { href: "/panel/leads", label: "Leads", icon: "inbox" },
   { href: "/panel/redes", label: "Mensajes de redes", icon: "chat" },
@@ -17,6 +18,7 @@ const SELLER_NAV: NavItem[] = [
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Métricas", icon: "chart" },
   { href: "/admin/redes", label: "Métricas de redes", icon: "heart" },
+  { href: "/admin/respuestas", label: "Respuestas rápidas", icon: "bolt" },
   { href: "/admin/configuracion", label: "Configuración", icon: "settings" },
   { href: "/admin/envios", label: "Envíos", icon: "truck" },
   { href: "/admin/cupones", label: "Cupones", icon: "tag" },

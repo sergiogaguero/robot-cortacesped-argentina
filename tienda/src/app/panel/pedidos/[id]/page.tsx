@@ -2,6 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, Badge, Card, CardBody, CardHeader, LinkButton, OrderStatusBadge, PageHeader, Table, Td, Th } from "@/components/ui";
 import { ContactButtons } from "@/components/panel/contact-buttons";
+import { FollowUpForm } from "@/components/panel/follow-up-form";
+import { WhatsAppQuickReply } from "@/components/panel/quick-replies";
+import { arDay } from "@/lib/admin/period";
+import { getQuickReplyData } from "@/lib/quick-replies-server";
 import { ActivityForm, AssignForm, EmailForm, StatusForm } from "@/components/panel/crm-forms";
 import { PrintButton } from "@/components/panel/print-button";
 import { Timeline } from "@/components/panel/timeline";
@@ -46,7 +50,8 @@ export default async function OrderDetailPage({ params }: Props) {
     },
   });
   if (!order) notFound();
-  const [settings, sellers, activities] = await Promise.all([getSettings(), listSellers(), listActivities([{ orderId: order.id }])]);
+  const [settings, sellers, activities, quickData] = await Promise.all([getSettings(), listSellers(), listActivities([{ orderId: order.id }]), getQuickReplyData()]);
+  const quick = { ...quickData, seller: user.name };
 
   const cur = order.currency as Currency;
   const money = (n: unknown) => formatMoney(Number(n), cur);
@@ -244,6 +249,18 @@ export default async function OrderDetailPage({ params }: Props) {
             <CardHeader title="Contactar" />
             <CardBody>
               <ContactButtons phone={order.phone} email={order.email} waText={waText} mailSubject={`Tu pedido ${code} en ${store}`} />
+              <div className="mt-2">
+                <WhatsAppQuickReply data={quick} phone={order.phone} name={order.name} />
+              </div>
+            </CardBody>
+          </Card>
+          <Card className="print:hidden">
+            <CardHeader
+              title="Próximo contacto"
+              description={order.nextFollowUpAt ? `Agendado: ${formatDate(order.nextFollowUpAt)}${order.nextFollowUpNote ? ` — ${order.nextFollowUpNote}` : ""}` : "Aparece en la lista Hoy el día elegido."}
+            />
+            <CardBody>
+              <FollowUpForm entity="order" id={order.id} current={order.nextFollowUpAt ? arDay(order.nextFollowUpAt) : null} note={order.nextFollowUpNote} />
             </CardBody>
           </Card>
           <Card>

@@ -3,5 +3,5 @@
   "framework": "nextjs",
   "buildCommand": "npm run vercel-build",
   "regions": ["gru1"],
-  "crons": [{ "path": "/api/cron/social-sync", "schedule": "15 10 * * *" }]
+  "crons": [{ "path": "/api/cron/daily", "schedule": "40 10 * * *" }]
 }

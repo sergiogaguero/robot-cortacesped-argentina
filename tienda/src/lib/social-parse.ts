@@ -170,3 +170,11 @@ export function messagePreview(text: string | null | undefined, attachments: Par
   if (!a) return "(sin texto)";
   return a === "image" ? "📷 Foto" : a === "video" ? "🎬 Video" : a === "audio" ? "🎤 Audio" : a === "story_mention" ? "Te mencionó en una historia" : a === "share" ? "Compartió una publicación" : "📎 Adjunto";
 }
+
+/** Meta permite una respuesta privada por comentario, dentro de los 7 días. */
+export const PRIVATE_REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function canPrivateReply(c: { createdAt: Date | string; isOwn: boolean; privateRepliedAt: Date | string | null }, now = Date.now()): boolean {
+  if (c.isOwn || c.privateRepliedAt) return false;
+  return now - new Date(c.createdAt).getTime() < PRIVATE_REPLY_WINDOW_MS;
+}

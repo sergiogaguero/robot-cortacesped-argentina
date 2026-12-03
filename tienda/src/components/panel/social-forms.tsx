@@ -3,11 +3,24 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Textarea } from "@/components/ui";
-import { createSocialLead, pollCommentsNow, replySocialComment, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
+import { createSocialLead, pollCommentsNow, privateReplyComment, replySocialComment, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
+import { QuickReplyPicker, type QuickReplyData } from "./quick-replies";
 import { ActionForm, SubmitButton, useActionForm } from "./action-form";
 
 /** Respuesta a un mensaje directo. */
-export function SocialReplyForm({ conversationId, disabled, disabledReason }: { conversationId: string; disabled?: boolean; disabledReason?: string }) {
+export function SocialReplyForm({
+  conversationId,
+  disabled,
+  disabledReason,
+  quick,
+  name,
+}: {
+  conversationId: string;
+  disabled?: boolean;
+  disabledReason?: string;
+  quick?: QuickReplyData;
+  name?: string | null;
+}) {
   return (
     <ActionForm action={sendSocialReply} resetOnSuccess className="space-y-2">
       <input type="hidden" name="conversationId" value={conversationId} />
@@ -24,9 +37,12 @@ export function SocialReplyForm({ conversationId, disabled, disabledReason }: { 
       />
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-muted">{disabled ? disabledReason : "Ctrl + Enter para enviar. Se envía desde la cuenta de la tienda."}</p>
-        <SubmitButton size="sm" pendingText="Enviando…" disabled={disabled}>
-          Enviar
-        </SubmitButton>
+        <div className="flex shrink-0 items-center gap-2">
+          {quick && !disabled && <QuickReplyPicker data={quick} name={name} />}
+          <SubmitButton size="sm" pendingText="Enviando…" disabled={disabled}>
+            Enviar
+          </SubmitButton>
+        </div>
       </div>
     </ActionForm>
   );
@@ -55,15 +71,33 @@ export function CreateSocialLeadButton({ conversationId }: { conversationId: str
   );
 }
 
-/** Respuesta a un comentario + marcar atendido / pendiente. */
-export function CommentActions({ commentId, handled }: { commentId: string; handled: boolean }) {
-  const [open, setOpen] = useState(false);
+/** Respuesta pública, respuesta privada (mensaje directo) y marcar atendido / pendiente. */
+export function CommentActions({
+  commentId,
+  handled,
+  canPrivate,
+  quick,
+  name,
+}: {
+  commentId: string;
+  handled: boolean;
+  canPrivate?: boolean;
+  quick?: QuickReplyData;
+  name?: string | null;
+}) {
+  const [open, setOpen] = useState<"" | "public" | "private">("");
+  const toggle = (k: "public" | "private") => setOpen(open === k ? "" : k);
   return (
     <div className="mt-2 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {open ? "Cancelar" : "Responder"}
+        <Button type="button" size="sm" variant={open === "public" ? "secondary" : "outline"} onClick={() => toggle("public")} aria-expanded={open === "public"}>
+          {open === "public" ? "Cancelar" : "Responder"}
         </Button>
+        {canPrivate && (
+          <Button type="button" size="sm" variant={open === "private" ? "secondary" : "outline"} onClick={() => toggle("private")} aria-expanded={open === "private"}>
+            {open === "private" ? "Cancelar" : "Responder por privado"}
+          </Button>
+        )}
         <ActionForm action={setCommentHandled} hideMessage className="inline-flex">
           <input type="hidden" name="commentId" value={commentId} />
           <input type="hidden" name="handled" value={handled ? "0" : "1"} />
@@ -72,13 +106,29 @@ export function CommentActions({ commentId, handled }: { commentId: string; hand
           </SubmitButton>
         </ActionForm>
       </div>
-      {open && (
+      {open === "public" && (
         <ActionForm action={replySocialComment} resetOnSuccess className="space-y-2">
           <input type="hidden" name="commentId" value={commentId} />
           <Textarea name="text" required maxLength={1000} rows={2} placeholder="Tu respuesta pública…" />
-          <SubmitButton size="sm" pendingText="Publicando…">
-            Publicar respuesta
-          </SubmitButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <SubmitButton size="sm" pendingText="Publicando…">
+              Publicar respuesta
+            </SubmitButton>
+            {quick && <QuickReplyPicker data={quick} name={name} />}
+          </div>
+        </ActionForm>
+      )}
+      {open === "private" && (
+        <ActionForm action={privateReplyComment} resetOnSuccess className="space-y-2">
+          <input type="hidden" name="commentId" value={commentId} />
+          <Textarea name="text" required maxLength={1000} rows={4} placeholder="Mensaje directo para esta persona (ej. el precio y el link)…" />
+          <div className="flex flex-wrap items-center gap-2">
+            <SubmitButton size="sm" pendingText="Enviando…">
+              Enviar por privado
+            </SubmitButton>
+            {quick && <QuickReplyPicker data={quick} name={name} />}
+            <span className="text-xs text-muted">Meta permite un solo mensaje privado por comentario, dentro de los 7 días.</span>
+          </div>
         </ActionForm>
       )}
     </div>
