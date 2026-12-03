@@ -8,6 +8,8 @@ import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
 import { getSettings } from "@/lib/settings";
 import { syncRecentCommentsIfStale } from "@/lib/social-comments-sync";
+import { canPrivateReply } from "@/lib/social-parse";
+import { getQuickReplyData } from "@/lib/quick-replies-server";
 
 export const metadata = { title: "Comentarios · Panel" };
 export const maxDuration = 60;
@@ -16,7 +18,7 @@ const PER_PAGE = 30;
 const PLATFORMS = ["INSTAGRAM", "FACEBOOK"];
 
 export default async function CommentsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireStaff();
+  const user = await requireStaff();
   const params = await searchParams;
   const view = ["atendidos", "todos"].includes(sp(params, "ver")) ? sp(params, "ver") : "pendientes";
   const platform = PLATFORMS.includes(sp(params, "red").toUpperCase()) ? sp(params, "red").toUpperCase() : "";
@@ -40,6 +42,7 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
     ? await db.socialComment.findMany({ where: { parentExternalId: { in: comments.map((c) => c.externalId) } }, orderBy: { createdAt: "asc" } })
     : [];
   const repliesOf = (externalId: string) => replies.filter((r) => r.parentExternalId === externalId);
+  const quick = { ...(await getQuickReplyData()), seller: user.name };
 
   const qs = (o: { ver?: string; red?: string; page?: number }) => {
     const u = new URLSearchParams();
@@ -99,7 +102,8 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
                   </span>
                   <span title={formatDate(c.createdAt, true)}>{timeAgo(c.createdAt)}</span>
                   {c.parentExternalId && <Badge>Respuesta a otro comentario</Badge>}
-                  {c.handled ? <Badge tone="success">{c.repliedAt ? "Respondido" : "Atendido"}</Badge> : <Badge tone="warning">Pendiente</Badge>}
+                  {c.handled ? <Badge tone="success">{c.repliedAt ? "Respondido" : c.privateRepliedAt ? "Respondido por privado" : "Atendido"}</Badge> : <Badge tone="warning">Pendiente</Badge>}
+                  {c.privateRepliedAt && c.repliedAt && <Badge tone="info">También por privado</Badge>}
                 </div>
                 <p className="mt-1.5 whitespace-pre-wrap break-words text-sm text-fg">{c.text ?? "(sin texto)"}</p>
                 {(c.mediaPermalink || c.mediaCaption) && (
@@ -124,7 +128,7 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
                     ))}
                   </ul>
                 )}
-                <CommentActions commentId={c.id} handled={c.handled} />
+                <CommentActions commentId={c.id} handled={c.handled} canPrivate={canPrivateReply(c)} quick={quick} name={c.authorName} />
               </li>
             ))}
           </ul>

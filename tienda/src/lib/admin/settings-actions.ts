@@ -185,7 +185,7 @@ export async function saveIntegrationSettings(_prev: ActionState, fd: FormData):
 // ─────────────────────────── Notificaciones ───────────────────────────
 
 export async function saveNotificationSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  return saveSection("notifications", { notifyTeam: checked(fd, "notifyTeam"), confirmToCustomer: checked(fd, "confirmToCustomer") });
+  return saveSection("notifications", { notifyTeam: checked(fd, "notifyTeam"), confirmToCustomer: checked(fd, "confirmToCustomer"), dailyDigest: checked(fd, "dailyDigest") });
 }
 
 /** Envía un email de prueba al admin logueado para verificar el proveedor configurado. */

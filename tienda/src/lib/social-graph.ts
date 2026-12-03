@@ -92,6 +92,16 @@ export async function sendDirectMessage(pageId: string, recipientId: string, tex
   return r.message_id ?? null;
 }
 
+/**
+ * Respuesta privada: manda un mensaje directo a quien dejó un comentario (Instagram o Facebook).
+ * Meta permite una sola por comentario y dentro de los 7 días.
+ */
+export async function sendPrivateReply(pageId: string, commentId: string, text: string): Promise<string | null> {
+  const token = await getPageToken(pageId);
+  const r = await call<{ message_id?: string }>("POST", `${pageId}/messages`, {}, token, { recipient: { comment_id: commentId }, message: { text } });
+  return r.message_id ?? null;
+}
+
 /** Responde un comentario. Devuelve el ID de la respuesta. */
 export async function replyToComment(platform: Platform, pageId: string, commentId: string, message: string): Promise<string | null> {
   if (platform === "INSTAGRAM") {

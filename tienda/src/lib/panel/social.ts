@@ -8,8 +8,8 @@ import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { createLeadForConversation } from "@/lib/social";
 import { syncRecentComments } from "@/lib/social-comments-sync";
-import { replyToComment, sendDirectMessage } from "@/lib/social-graph";
-import { canReply, messagePreview } from "@/lib/social-parse";
+import { replyToComment, sendDirectMessage, sendPrivateReply } from "@/lib/social-graph";
+import { canPrivateReply, canReply, messagePreview } from "@/lib/social-parse";
 import { formObject, zodState, type ActionState } from "./common";
 
 const id = z.string().min(1).max(40);
@@ -157,4 +157,28 @@ export async function pollCommentsNow(_prev: ActionState, _fd: FormData): Promis
   revalidatePath("/panel/comentarios");
   if (r.errors.length && !r.added) return { error: `No se pudieron traer comentarios: ${r.errors[0]}` };
   return { ok: true, message: r.added ? `${r.added} comentario${r.added === 1 ? "" : "s"} nuevo${r.added === 1 ? "" : "s"}` : "No hay comentarios nuevos" };
+}
+
+/** Respuesta por mensaje directo a quien comentó (ej. "Precio?"). Una por comentario, dentro de los 7 días. */
+export async function privateReplyComment(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = commentReplySchema.safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  const comment = await db.socialComment.findUnique({ where: { id: parsed.data.commentId } });
+  if (!comment) return { error: "El comentario no existe" };
+  if (!canPrivateReply(comment)) {
+    return { error: comment.privateRepliedAt ? "Ya se le respondió por privado a este comentario" : "Pasaron más de 7 días: Meta ya no permite responderle por privado" };
+  }
+  const pageId = await pageIdOrError();
+  if (typeof pageId !== "string") return pageId;
+  try {
+    await sendPrivateReply(pageId, comment.externalId, parsed.data.text);
+  } catch (e) {
+    return { error: `Meta rechazó el mensaje: ${e instanceof Error ? e.message.replace(/^Graph API: /, "") : String(e)}` };
+  }
+  await db.socialComment.update({ where: { id: comment.id }, data: { privateRepliedAt: new Date(), handled: true } });
+  await audit(user.id, "social.private_reply", "SocialComment", comment.id, { platform: comment.platform });
+  revalidatePath("/panel/comentarios");
+  revalidatePath("/panel/redes");
+  return { ok: true, message: "Mensaje privado enviado. Si responde, la conversación aparece en Mensajes de redes." };
 }

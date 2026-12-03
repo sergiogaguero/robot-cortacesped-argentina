@@ -9,6 +9,7 @@ import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
 import { getSettings } from "@/lib/settings";
 import { canReply, REPLY_WINDOW_MS } from "@/lib/social-parse";
+import { getQuickReplyData } from "@/lib/quick-replies-server";
 
 export const metadata = { title: "Redes · Panel" };
 
@@ -29,7 +30,7 @@ function hoursLeft(lastInboundAt: Date | null): string | null {
 }
 
 export default async function SocialInboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireStaff();
+  const user = await requireStaff();
   const params = await searchParams;
   const platform = PLATFORMS.includes(sp(params, "red").toUpperCase()) ? sp(params, "red").toUpperCase() : "";
   const unreadOnly = sp(params, "sinleer") === "1";
@@ -74,6 +75,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
   ];
   const inboxUrl = pageId ? `https://business.facebook.com/latest/inbox/all?asset_id=${pageId}` : "https://business.facebook.com/latest/inbox/all";
   const replyable = selected ? canReply(selected.lastInboundAt) : false;
+  const quick = selected ? { ...(await getQuickReplyData()), seller: user.name } : undefined;
 
   return (
     <>
@@ -196,6 +198,8 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
             <div className="border-t border-line p-4">
               <SocialReplyForm
                 conversationId={selected.id}
+                quick={quick}
+                name={selected.participantName ?? selected.participantUsername}
                 disabled={!replyable}
                 disabledReason="Pasaron más de 24 h desde su último mensaje: Meta no deja responder desde acá. Respondé desde Instagram o Business Suite."
               />

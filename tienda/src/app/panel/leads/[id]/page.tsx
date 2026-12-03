@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { Card, CardBody, CardHeader, LeadStatusBadge, LinkButton, PageHeader } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/panel/action-form";
 import { ContactButtons } from "@/components/panel/contact-buttons";
+import { FollowUpForm } from "@/components/panel/follow-up-form";
+import { WhatsAppQuickReply } from "@/components/panel/quick-replies";
+import { arDay } from "@/lib/admin/period";
+import { getQuickReplyData } from "@/lib/quick-replies-server";
 import { ActivityForm, AssignForm, StatusForm } from "@/components/panel/crm-forms";
 import { Timeline } from "@/components/panel/timeline";
 import { requireStaff } from "@/lib/auth";
@@ -38,7 +42,8 @@ export default async function LeadDetailPage({ params }: Props) {
     include: { customer: { select: { id: true, name: true, _count: { select: { orders: true } } } }, assignedTo: { select: { name: true } } },
   });
   if (!lead) notFound();
-  const [settings, sellers, activities] = await Promise.all([getSettings(), listSellers(), listActivities([{ leadId: lead.id }])]);
+  const [settings, sellers, activities, quickData] = await Promise.all([getSettings(), listSellers(), listActivities([{ leadId: lead.id }]), getQuickReplyData()]);
+  const quick = { ...quickData, seller: user.name };
   const store = settings.store.name;
   const displayName = lead.name ?? lead.email ?? lead.phone ?? "Sin nombre";
 
@@ -57,12 +62,15 @@ export default async function LeadDetailPage({ params }: Props) {
         }
         description={`${LEAD_SOURCE_LABEL[lead.source]} · Recibido el ${formatDate(lead.createdAt, true)} (${timeAgo(lead.createdAt)})${lead.assignedTo ? ` · Asignado a ${lead.assignedTo.name}` : " · Sin asignar"}`}
         actions={
-          <ContactButtons
-            phone={lead.phone}
-            email={lead.email}
-            mailSubject={`Tu consulta en ${store}`}
-            waText={`Hola ${firstName(lead.name)}, te escribimos de ${store} por tu consulta${lead.productInterest ? ` sobre ${lead.productInterest}` : ""}.`}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ContactButtons
+              phone={lead.phone}
+              email={lead.email}
+              mailSubject={`Tu consulta en ${store}`}
+              waText={`Hola ${firstName(lead.name)}, te escribimos de ${store} por tu consulta${lead.productInterest ? ` sobre ${lead.productInterest}` : ""}.`}
+            />
+            {lead.phone && <WhatsAppQuickReply data={quick} phone={lead.phone} name={lead.name} />}
+          </div>
         }
       />
 
@@ -145,6 +153,15 @@ export default async function LeadDetailPage({ params }: Props) {
                   </SubmitButton>
                 </ActionForm>
               )}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader
+              title="Próximo contacto"
+              description={lead.nextFollowUpAt ? `Agendado: ${formatDate(lead.nextFollowUpAt)}${lead.nextFollowUpNote ? ` — ${lead.nextFollowUpNote}` : ""}` : "Aparece en la lista Hoy el día elegido."}
+            />
+            <CardBody>
+              <FollowUpForm entity="lead" id={lead.id} current={lead.nextFollowUpAt ? arDay(lead.nextFollowUpAt) : null} note={lead.nextFollowUpNote} />
             </CardBody>
           </Card>
           <Card>
