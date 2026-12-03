@@ -59,7 +59,8 @@ describe("productos", () => {
   });
   it("los precios del Neomow X2 son los acordados", () => {
     const p = productSchema.parse(products.find((x) => x.id === "neomow-x2")!.data);
-    expect(p.variants!.map((v) => [v.coverageM2, v.priceUSD])).toEqual([[3000, 3166], [4000, 3520], [6000, 3800]]);
+    // En el JSON van sin IVA (3166, 3520, 3800); el esquema devuelve el precio final con 21 % de IVA.
+    expect(p.variants!.map((v) => [v.coverageM2, v.priceUSD])).toEqual([[3000, 3831], [4000, 4259], [6000, 4598]]);
   });
 });
 

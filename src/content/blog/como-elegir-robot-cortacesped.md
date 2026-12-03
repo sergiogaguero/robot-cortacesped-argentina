@@ -48,15 +48,15 @@ El robot vuelve solo a cargar, así que necesita una base fija sobre el césped 
 
 ## 5. El presupuesto
 
-Estos son los precios de referencia en dólares; el precio del día en pesos te lo confirmamos por WhatsApp:
+Estos son los precios de referencia en dólares, con IVA incluido; el precio del día en pesos te lo confirmamos por WhatsApp:
 
 | Modelo | Superficie | Precio de referencia |
 | --- | --- | --- |
-| TerraMow V600 | Hasta 600 m² | USD 1.750 |
-| TerraMow V1000 | Hasta 1200 m² | USD 2.100 |
-| Hookii Neomow X2 | 3000 m² | USD 3.166 |
-| Hookii Neomow X2 | 4000 m² | USD 3.520 |
-| Hookii Neomow X2 | 6000 m² | USD 3.800 |
+| TerraMow V600 | Hasta 600 m² | USD 2.118 |
+| TerraMow V1000 | Hasta 1200 m² | USD 2.541 |
+| Hookii Neomow X2 | 3000 m² | USD 3.831 |
+| Hookii Neomow X2 | 4000 m² | USD 4.259 |
+| Hookii Neomow X2 | 6000 m² | USD 4.598 |
 
 Para saber si la inversión te cierra, la cuenta de [cuánto cuesta cortar el pasto hoy contra un robot](/blog/conviene-robot-cortacesped-argentina) te lleva cinco minutos.
 

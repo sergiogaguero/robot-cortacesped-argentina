@@ -14,6 +14,8 @@ export const site = {
   terramow: "https://www.terramow.com/",
   location: { locality: "Buenos Aires", country: "AR" },
   exchangeRate: { fallback: 1565, ttlMinutes: 60, timeoutMs: 4000 },
+  /** IVA que se suma a los precios de los productos (en los JSON van sin IVA; el sitio muestra el final). */
+  iva: 0.21,
   googleSiteVerification: "1yzojphGNe10deN-CMqx2NHtcYYhzQPkoySsWLobITI",
 } as const;
 

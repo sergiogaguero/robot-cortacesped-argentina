@@ -36,9 +36,9 @@ function encabezado(brands: string[]): string {
 }
 
 function precio(p: { priceUSD: number | null; inStock: boolean; variants?: { label: string; priceUSD: number | null }[] }): string {
-  if (p.variants) return `versiones de ${p.variants.map((v) => `${v.label} (USD ${v.priceUSD?.toLocaleString("es-AR") ?? "a consultar"})`).join(", ")}; precios de referencia, el precio del día en pesos se confirma por WhatsApp`;
+  if (p.variants) return `versiones de ${p.variants.map((v) => `${v.label} (USD ${v.priceUSD?.toLocaleString("es-AR") ?? "a consultar"})`).join(", ")}; precios de referencia con IVA incluido, el precio del día en pesos se confirma por WhatsApp`;
   if (p.priceUSD === null) return "precio a consultar";
-  return `precio de referencia USD ${p.priceUSD.toLocaleString("es-AR")} (el precio del día en pesos se confirma por WhatsApp)${p.inStock ? "" : ", sin stock por ahora"}`;
+  return `precio de referencia USD ${p.priceUSD.toLocaleString("es-AR")} con IVA incluido (el precio del día en pesos se confirma por WhatsApp)${p.inStock ? "" : ", sin stock por ahora"}`;
 }
 
 export async function llmsTxt(): Promise<string> {

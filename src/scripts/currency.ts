@@ -23,8 +23,8 @@ if (currentUsd() > 0 && buttons.length > 0) {
       if (note) {
         note.textContent =
           rateInfo.source === "fallback"
-            ? "Precio de referencia en pesos. El precio final se define con la cotización del dólar blue del día de la compra."
-            : `Precio de referencia en pesos al dólar blue del día (USD ${new Intl.NumberFormat("es-AR").format(usd)}). El precio final se define con la cotización del día de la compra.`;
+            ? "Precio de referencia en pesos, IVA incluido. El precio final se define con la cotización del dólar blue del día de la compra."
+            : `Precio de referencia en pesos, IVA incluido, al dólar blue del día (USD ${new Intl.NumberFormat("es-AR").format(usd)}). El precio final se define con la cotización del día de la compra.`;
         note.hidden = false;
       }
     } else {

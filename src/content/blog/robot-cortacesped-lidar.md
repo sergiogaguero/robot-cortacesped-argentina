@@ -44,7 +44,7 @@ Por eso los robots más completos no usan LiDAR solo. El **Hookii Neomow X2** co
 | Se ubica bajo árboles | Sí | Sí |
 | Superficie | Hasta 600 o 1200 m² | 3000, 4000 o 6000 m² según la versión |
 | Pendiente máxima | 18° | 24° |
-| Precio de referencia | Desde USD 2.100 (V1000) | Desde USD 3.166 |
+| Precio de referencia (IVA incluido) | Desde USD 2.541 (V1000) | Desde USD 3.831 |
 | Ideal para | Jardines residenciales | Quintas, campos y parques |
 
 Las dos opciones resuelven bien la navegación sin cables. La diferencia está sobre todo en la escala: superficie, pendiente y el tipo de terreno para el que está pensado cada equipo.
