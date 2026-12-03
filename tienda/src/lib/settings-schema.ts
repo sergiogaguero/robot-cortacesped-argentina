@@ -1,0 +1,154 @@
+import { z } from "zod";
+
+/**
+ * Configuración de la tienda. Se guarda como JSON en la tabla StoreSettings y se edita desde
+ * Admin → Configuración. Todo campo tiene un valor por defecto, así que agregar opciones nuevas
+ * no rompe una base existente: el valor guardado se completa con estos defaults.
+ *
+ * Las funcionalidades propias del e-commerce argentino están en `features` y arrancan apagadas.
+ */
+
+const str = (d = "") => z.string().default(d);
+const bool = (d = false) => z.boolean().default(d);
+
+export const THEMES = ["pasto", "noche", "tierra", "minimal"] as const;
+export type ThemeName = (typeof THEMES)[number];
+
+export const PAYMENT_METHODS = ["TRANSFER", "CASH", "MERCADOPAGO", "CARD", "OTHER"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const settingsSchema = z.object({
+  store: z
+    .object({
+      name: str("Robots Cortacésped Argentina"),
+      legalName: str(""),
+      cuit: str(""),
+      email: str("ventas@robotscortacesped.com.ar"),
+      phone: str("+54 9 2494 02-8837"),
+      /** WhatsApp en formato internacional sin "+" (549…) */
+      whatsapp: str("5492494028837"),
+      address: str("Buenos Aires, Argentina"),
+      instagram: str("https://www.instagram.com/robotscortacesped_argentina/"),
+      facebook: str(""),
+      mainSiteUrl: str("https://www.robotscortacesped.com.ar"),
+      /** Emails que reciben el aviso de cada pedido / lead */
+      notifyEmails: z.array(z.string().email()).default([]),
+    })
+    .default({}),
+
+  branding: z
+    .object({
+      theme: z.enum(THEMES).default("pasto"),
+      /** Color principal opcional (hex). Vacío = el del tema. */
+      primaryColor: str(""),
+      logoUrl: str("/brand/logo.png"),
+      tagline: str("Robots cortacésped con inteligencia artificial"),
+      heroTitle: str("Tu césped, cortado solo"),
+      heroSubtitle: str(
+        "Robots cortacésped con IA, sin cables perimetrales. Elegí tu modelo, pedilo online y te contactamos para coordinar el pago y la entrega.",
+      ),
+      announcement: str("Envíos a todo el país · Garantía del fabricante · Asesoramiento por WhatsApp"),
+      footerText: str("Precios sujetos a confirmación. Te contactamos para coordinar pago y entrega."),
+    })
+    .default({}),
+
+  currency: z
+    .object({
+      /** Moneda en la que se cargan los precios */
+      base: z.enum(["USD", "ARS"]).default("USD"),
+      /** Mostrar también el equivalente en pesos (solo si base = USD) */
+      showARS: bool(true),
+      /** De dónde sale la cotización */
+      rateSource: z.enum(["oficial", "blue", "manual"]).default("oficial"),
+      manualRate: z.number().positive().default(1565),
+      /** Recargo % sobre la cotización (para cubrir variaciones) */
+      markupPct: z.number().min(0).max(100).default(0),
+    })
+    .default({}),
+
+  checkout: z
+    .object({
+      paymentMethods: z.array(z.enum(PAYMENT_METHODS)).default(["TRANSFER", "CASH", "CARD"]),
+      /** Texto que ve el comprador tras confirmar (ej. alias / CBU) */
+      transferInstructions: str(
+        "Te vamos a contactar por teléfono o email para confirmar stock, el precio final y los datos de pago.",
+      ),
+      thankYouMessage: str("¡Gracias! Recibimos tu solicitud de compra. Te contactamos dentro de las próximas 24 h hábiles."),
+      requirePhone: bool(true),
+      termsUrl: str("/legales/terminos"),
+    })
+    .default({}),
+
+  features: z
+    .object({
+      /** Cuotas: muestra "N cuotas sin interés de $X" */
+      installments: z
+        .object({ enabled: bool(), count: z.number().int().min(2).max(24).default(6), surchargePct: z.number().min(0).default(0), label: str("sin interés") })
+        .default({}),
+      /** Descuento por pago con transferencia / efectivo */
+      transferDiscount: z.object({ enabled: bool(), pct: z.number().min(0).max(50).default(10) }).default({}),
+      /** Ley 27.743 (Régimen de Transparencia Fiscal): mostrar precio sin impuestos nacionales */
+      taxTransparency: z.object({ enabled: bool(), ivaPct: z.number().min(0).max(30).default(21) }).default({}),
+      /** Pedir DNI/CUIT y condición frente al IVA (Factura A / B) */
+      invoicing: z.object({ enabled: bool(), askTaxCondition: bool(true) }).default({}),
+      /** Botón de arrepentimiento (Res. 424/2020) */
+      regretButton: z.object({ enabled: bool() }).default({}),
+      /** Link a Defensa del Consumidor (Res. 38/2017) */
+      consumerDefense: z
+        .object({ enabled: bool(), url: str("https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario") })
+        .default({}),
+      /** QR de Data Fiscal de ARCA (ex AFIP) */
+      dataFiscal: z.object({ enabled: bool(), url: str(""), imageUrl: str("") }).default({}),
+      /** Envío a domicilio con zonas y costos por provincia */
+      shipping: z.object({ enabled: bool() }).default({}),
+      /** Retiro en punto de entrega */
+      pickup: z.object({ enabled: bool(true), address: str("A coordinar") }).default({}),
+      /** Cupones de descuento */
+      coupons: z.object({ enabled: bool() }).default({}),
+      /** Cobro con Mercado Pago (Checkout Pro). Requiere MP_ACCESS_TOKEN. */
+      mercadopago: z.object({ enabled: bool() }).default({}),
+      /** Cuentas de cliente (registro / historial de pedidos) */
+      customerAccounts: z.object({ enabled: bool() }).default({}),
+      /** Control de stock (si está apagado, solo se usa "en stock / sin stock") */
+      stockTracking: z.object({ enabled: bool() }).default({}),
+    })
+    .default({}),
+
+  integrations: z
+    .object({
+      /** Recibir leads de formularios de Meta (Facebook / Instagram Lead Ads) */
+      metaLeads: z.object({ enabled: bool(), pageId: str(""), autoAssignToId: str("") }).default({}),
+      /** Píxel de Meta en la tienda + Conversions API para pedidos */
+      metaPixel: z.object({ enabled: bool(), pixelId: str(""), capiEnabled: bool() }).default({}),
+      /** Google Analytics 4 */
+      ga4: z.object({ enabled: bool(), measurementId: str("") }).default({}),
+    })
+    .default({}),
+
+  notifications: z
+    .object({
+      /** Aviso por email al equipo en cada pedido / lead */
+      notifyTeam: bool(true),
+      /** Email de confirmación al comprador */
+      confirmToCustomer: bool(true),
+    })
+    .default({}),
+});
+
+export type Settings = z.infer<typeof settingsSchema>;
+
+export const defaultSettings: Settings = settingsSchema.parse({});
+
+/** Completa un objeto guardado (posiblemente viejo o parcial) con los defaults. */
+export function normalizeSettings(raw: unknown): Settings {
+  const parsed = settingsSchema.safeParse(raw ?? {});
+  if (parsed.success) return parsed.data;
+  // Si algún campo guardado es inválido, se descarta solo esa sección.
+  const out: Record<string, unknown> = {};
+  const obj = (raw ?? {}) as Record<string, unknown>;
+  for (const key of Object.keys(settingsSchema.shape) as (keyof Settings)[]) {
+    const section = settingsSchema.shape[key].safeParse(obj[key]);
+    out[key] = section.success ? section.data : settingsSchema.shape[key].parse(undefined);
+  }
+  return out as Settings;
+}
