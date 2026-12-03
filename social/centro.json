@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-02T15:08:20Z",
+  "syncedAt": "2026-12-03T00:10:22Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1048,13 +1048,21 @@
     "2026-12-01-historia-reel-37-neomow-l-versiones#fb": {
       "error": "1308202005717410/video_stories: (#3) Application does not have the granular permission to make this API call.",
       "intento": "2026-12-02T05:20:46.020Z"
+    },
+    "2026-12-02-historia-46-encuesta-m2": {
+      "mediaId": "17960860533304562",
+      "publicado": "2026-12-02T16:22:28.333Z"
+    },
+    "2026-12-02-historia-46-encuesta-m2#fb": {
+      "error": "1308202005717410/video_stories: (#3) Application does not have the granular permission to make this API call.",
+      "intento": "2026-12-02T21:44:14.055Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "131 publicaciones salieron en Instagram, sin fallas. Arrancó la campaña de diciembre: el 1/12 salió el reel “Neomow L, ahora en tres versiones” con su historia."
+      "detail": "132 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día: el 2/12 salió la historia “¿Cuántos m² de césped tenés?”."
     },
     {
       "cls": "warn",
