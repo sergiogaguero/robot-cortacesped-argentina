@@ -163,7 +163,13 @@ export async function saveIntegrationSettings(_prev: ActionState, fd: FormData):
     metaLeads: { enabled: checked(fd, "metaLeads.enabled"), pageId, autoAssignToId: text(fd, "metaLeads.autoAssignToId") },
     metaPixel: { enabled: checked(fd, "metaPixel.enabled"), pixelId, capiEnabled: checked(fd, "metaPixel.capiEnabled") },
     ga4: { enabled: checked(fd, "ga4.enabled"), measurementId },
+    social: { enabled: checked(fd, "social.enabled"), createLeads: checked(fd, "social.createLeads"), autoAssignToId: text(fd, "social.autoAssignToId") },
   };
+  if (value.social.enabled && !pageId) return fail("Para activar Redes cargá el ID de la página de Facebook (en Meta Lead Ads)");
+  if (value.social.autoAssignToId) {
+    const u = await db.user.findFirst({ where: { id: value.social.autoAssignToId, role: { in: ["ADMIN", "SELLER"] }, active: true } });
+    if (!u) return fail("Redes, asignación automática: el usuario elegido no existe o está inactivo");
+  }
   if (pageId && !/^\d+$/.test(pageId)) return fail("ID de página de Facebook: son solo números");
   if (pixelId && !/^\d+$/.test(pixelId)) return fail("ID del píxel: son solo números");
   if (value.metaPixel.enabled && !pixelId) return fail("Para activar el píxel de Meta cargá su ID");

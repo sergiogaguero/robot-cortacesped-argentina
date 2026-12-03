@@ -64,6 +64,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             metaCapiToken: Boolean(env.metaCapiToken),
             mpAccessToken: Boolean(env.mpAccessToken),
             mpWebhookSecret: Boolean(env.mpWebhookSecret),
+            cronSecret: Boolean(env.cronSecret),
           }}
         />
       )}

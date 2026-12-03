@@ -4,11 +4,15 @@ import { env } from "@/lib/env";
 import { getSettings } from "@/lib/settings";
 import { fetchMetaLead, verifyMetaSignature } from "@/lib/meta";
 import { upsertLead } from "@/lib/leads";
+import { processSocialEvents } from "@/lib/social";
+import { parseSocialWebhook } from "@/lib/social-parse";
 
 /**
- * Webhook de Meta Lead Ads (objeto "page", campo "leadgen").
- * GET: verificación de la suscripción. POST: un lead nuevo → se trae de la Graph API y se guarda.
- * Configuración paso a paso en docs/META-LEADS.md.
+ * Webhook de Meta (una sola URL para todo):
+ * - objeto "page", campo "leadgen": Lead Ads → se trae el lead de la Graph API y se guarda.
+ * - objeto "page", campos "messages" / "feed": Messenger y comentarios de la página.
+ * - objeto "instagram", campos "messages" / "comments": Instagram Direct y comentarios.
+ * GET: verificación de la suscripción. Configuración en docs/META-LEADS.md y docs/REDES.md.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -21,21 +25,20 @@ export async function GET(req: Request) {
   return new Response("Forbidden", { status: 403 });
 }
 
-type LeadgenPayload = {
-  object?: string;
-  entry?: { id: string; changes?: { field: string; value: { leadgen_id?: string; form_id?: string; page_id?: string; created_time?: number } }[] }[];
-};
-
 export async function POST(req: Request) {
   const raw = await req.text();
   if (!verifyMetaSignature(raw, req.headers.get("x-hub-signature-256"))) {
     return new Response("Invalid signature", { status: 401 });
   }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    return new Response("Bad JSON", { status: 400 });
+  }
   const settings = await getSettings();
-  if (!settings.integrations.metaLeads.enabled) return Response.json({ ok: true, ignored: "disabled" });
-
-  const payload = JSON.parse(raw) as LeadgenPayload;
-  const ids = (payload.entry ?? []).flatMap((e) => (e.changes ?? []).filter((c) => c.field === "leadgen").map((c) => c.value.leadgen_id).filter(Boolean)) as string[];
+  const { messages, comments, leadgenIds } = parseSocialWebhook(payload);
+  const ids = settings.integrations.metaLeads.enabled ? leadgenIds : [];
 
   // Meta exige respuesta rápida: se procesa después de responder.
   after(async () => {
@@ -48,6 +51,7 @@ export async function POST(req: Request) {
         await db.auditLog.create({ data: { action: "meta_lead_error", entity: "lead", entityId: id, data: { error: String(err) } } }).catch(() => {});
       }
     }
+    if (messages.length || comments.length) await processSocialEvents(messages, comments);
   });
-  return Response.json({ ok: true, received: ids.length });
+  return Response.json({ ok: true, leads: ids.length, messages: messages.length, comments: comments.length });
 }

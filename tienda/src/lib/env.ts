@@ -14,4 +14,6 @@ export const env = {
   metaVerifyToken: process.env.META_VERIFY_TOKEN || "",
   metaCapiToken: process.env.META_CAPI_TOKEN || "",
   metaGraphVersion: process.env.META_GRAPH_VERSION || "v23.0",
+  /** Lo manda Vercel Cron en Authorization: Bearer … */
+  cronSecret: process.env.CRON_SECRET || "",
 };

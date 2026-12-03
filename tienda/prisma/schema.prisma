@@ -170,6 +170,7 @@ enum LeadSource {
   WEB_CONTACT
   WHATSAPP
   INSTAGRAM
+  FACEBOOK
   MANUAL
   CSV_IMPORT
 }
@@ -205,7 +206,8 @@ model Lead {
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
-  activities Activity[]
+  activities         Activity[]
+  socialConversation SocialConversation?
 
   @@index([status, createdAt])
 }
@@ -238,6 +240,120 @@ model Activity {
   @@index([orderId])
   @@index([customerId])
   @@index([leadId])
+}
+
+// ─────────────────────────── Redes (Instagram / Facebook) ───────────────────────────
+
+enum SocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+}
+
+enum SocialDirection {
+  INBOUND
+  OUTBOUND
+}
+
+/// Conversación de mensajes directos (Instagram Direct o Messenger) con una persona.
+model SocialConversation {
+  id                  String          @id @default(cuid())
+  platform            SocialPlatform
+  /// IGSID (Instagram) o PSID (Messenger) de la persona
+  participantId       String
+  participantName     String?
+  participantUsername String?
+  lastMessageAt       DateTime
+  lastMessagePreview  String?
+  /// Último mensaje recibido: Meta deja responder hasta 24 h después
+  lastInboundAt       DateTime?
+  unread              Int             @default(0)
+  leadId              String?         @unique
+  lead                Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  messages            SocialMessage[]
+
+  @@unique([platform, participantId])
+  @@index([lastMessageAt])
+}
+
+model SocialMessage {
+  id             String             @id @default(cuid())
+  conversationId String
+  conversation   SocialConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  direction      SocialDirection
+  /// mid de Meta (evita duplicados con el eco del webhook)
+  externalId     String?            @unique
+  text           String?
+  attachments    Json?
+  /// Quién respondió desde el panel (vacío = desde la app de Instagram / Business Suite)
+  sentById       String?
+  sentByName     String?
+  createdAt      DateTime           @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+/// Comentario en una publicación de Instagram o Facebook.
+model SocialComment {
+  id               String         @id @default(cuid())
+  platform         SocialPlatform
+  externalId       String         @unique
+  mediaId          String?
+  mediaPermalink   String?
+  mediaCaption     String?
+  /// Comentario al que responde (vacío = comentario de primer nivel)
+  parentExternalId String?
+  authorId         String?
+  authorName       String?
+  text             String?
+  /// Escrito por la propia cuenta (respuestas nuestras)
+  isOwn            Boolean        @default(false)
+  handled          Boolean        @default(false)
+  repliedAt        DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([handled, createdAt])
+  @@index([parentExternalId])
+}
+
+/// Métricas diarias de la cuenta (fecha en hora de Argentina).
+model SocialDailyMetric {
+  id              String         @id @default(cuid())
+  platform        SocialPlatform
+  date            DateTime       @db.Date
+  followers       Int?
+  reach           Int?
+  views           Int?
+  profileViews    Int?
+  accountsEngaged Int?
+  interactions    Int?
+  websiteClicks   Int?
+  updatedAt       DateTime       @updatedAt
+
+  @@unique([platform, date])
+}
+
+/// Publicación con sus métricas (se actualiza en cada sincronización).
+model SocialPost {
+  id           String         @id @default(cuid())
+  platform     SocialPlatform
+  externalId   String         @unique
+  type         String?
+  caption      String?
+  permalink    String?
+  thumbnailUrl String?
+  publishedAt  DateTime
+  likes        Int            @default(0)
+  comments     Int            @default(0)
+  saves        Int?
+  shares       Int?
+  reach        Int?
+  views        Int?
+  updatedAt    DateTime       @updatedAt
+
+  @@index([publishedAt])
 }
 
 // ─────────────────────────── Pedidos ───────────────────────────

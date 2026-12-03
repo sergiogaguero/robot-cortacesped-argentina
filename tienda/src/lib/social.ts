@@ -1,0 +1,173 @@
+import "server-only";
+import type { Prisma } from "@prisma/client";
+import { db } from "./db";
+import { upsertLead } from "./leads";
+import { getSettings } from "./settings";
+import type { Settings } from "./settings-schema";
+import { getInstagramAccountId, getMediaInfo, getParticipantProfile } from "./social-graph";
+import { messagePreview, type ParsedComment, type ParsedMessage, type Platform } from "./social-parse";
+
+/**
+ * Guarda en la base los mensajes directos y comentarios que llegan por webhook.
+ * Cada evento se procesa por separado: un error no frena a los demás (queda en Auditoría).
+ */
+
+async function logError(action: string, entityId: string | null, err: unknown) {
+  console.error(action, entityId, err);
+  await db.auditLog.create({ data: { action, entity: "social", entityId, data: { error: String(err) } } }).catch(() => {});
+}
+
+/** Verifica que el evento sea de nuestra página / nuestro Instagram. */
+async function isOurAccount(settings: Settings, platform: Platform, accountId: string): Promise<boolean> {
+  const pageId = settings.integrations.metaLeads.pageId;
+  if (!pageId) return true;
+  if (platform === "FACEBOOK") return accountId === pageId;
+  try {
+    return accountId === (await getInstagramAccountId(pageId));
+  } catch {
+    return true; // si no se puede consultar, no se descarta el mensaje
+  }
+}
+
+export async function handleSocialMessage(m: ParsedMessage) {
+  const settings = await getSettings();
+  const cfg = settings.integrations.social;
+  if (!cfg.enabled) return;
+  if (!(await isOurAccount(settings, m.platform, m.accountId))) return;
+  const pageId = settings.integrations.metaLeads.pageId;
+
+  if (m.mid) {
+    const dup = await db.socialMessage.findUnique({ where: { externalId: m.mid } });
+    if (dup) {
+      if (m.deleted) await db.socialMessage.update({ where: { id: dup.id }, data: { text: "(mensaje eliminado)" } });
+      return;
+    }
+  }
+
+  let conv = await db.socialConversation.findUnique({ where: { platform_participantId: { platform: m.platform, participantId: m.participantId } } });
+  if (!conv) {
+    let profile: { name: string | null; username: string | null } = { name: null, username: null };
+    if (pageId) profile = await getParticipantProfile(m.platform, pageId, m.participantId).catch(() => profile);
+    conv = await db.socialConversation.create({
+      data: {
+        platform: m.platform,
+        participantId: m.participantId,
+        participantName: profile.name,
+        participantUsername: profile.username,
+        lastMessageAt: m.timestamp,
+      },
+    });
+  }
+
+  const preview = messagePreview(m.text, m.attachments, m.deleted);
+  const inbound = m.direction === "INBOUND";
+  await db.$transaction([
+    db.socialMessage.create({
+      data: {
+        conversationId: conv.id,
+        direction: m.direction,
+        externalId: m.mid,
+        text: m.deleted ? "(mensaje eliminado)" : m.text,
+        attachments: m.attachments.length ? (m.attachments as unknown as Prisma.InputJsonValue) : undefined,
+        createdAt: m.timestamp,
+      },
+    }),
+    db.socialConversation.update({
+      where: { id: conv.id },
+      data: {
+        ...(m.timestamp >= conv.lastMessageAt ? { lastMessageAt: m.timestamp, lastMessagePreview: preview } : {}),
+        ...(inbound ? { lastInboundAt: m.timestamp, unread: { increment: 1 } } : {}),
+      },
+    }),
+  ]);
+
+  // La primera consulta de una persona entra como lead al CRM.
+  if (inbound && cfg.createLeads && !conv.leadId) {
+    await createLeadForConversation(conv.id, settings).catch((e) => logError("social_lead_error", conv.id, e));
+  }
+}
+
+/** Crea (o reutiliza) el lead de una conversación. Devuelve su ID. */
+export async function createLeadForConversation(conversationId: string, settings?: Settings): Promise<string> {
+  const s = settings ?? (await getSettings());
+  const conv = await db.socialConversation.findUniqueOrThrow({
+    where: { id: conversationId },
+    include: { messages: { where: { direction: "INBOUND" }, orderBy: { createdAt: "asc" }, take: 3 } },
+  });
+  if (conv.leadId) return conv.leadId;
+  const name = conv.participantName ?? (conv.participantUsername ? `@${conv.participantUsername}` : null);
+  const firstText = conv.messages.map((x) => x.text).filter(Boolean).join("\n");
+  const { lead } = await upsertLead({
+    source: conv.platform === "INSTAGRAM" ? "INSTAGRAM" : "FACEBOOK",
+    externalId: `social:${conv.platform.toLowerCase()}:${conv.participantId}`,
+    name: name ?? (conv.platform === "INSTAGRAM" ? "Contacto de Instagram" : "Contacto de Messenger"),
+    message: firstText || conv.lastMessagePreview,
+    formName: conv.platform === "INSTAGRAM" ? "Mensaje directo de Instagram" : "Mensaje de Messenger",
+    raw: { platform: conv.platform, participantId: conv.participantId, username: conv.participantUsername },
+  });
+  const assignTo = s.integrations.social.autoAssignToId;
+  if (assignTo && !lead.assignedToId) {
+    const u = await db.user.findFirst({ where: { id: assignTo, active: true } });
+    if (u) await db.lead.update({ where: { id: lead.id }, data: { assignedToId: u.id } });
+  }
+  await db.socialConversation.update({ where: { id: conv.id }, data: { leadId: lead.id } });
+  return lead.id;
+}
+
+export async function handleSocialComment(c: ParsedComment) {
+  const settings = await getSettings();
+  if (!settings.integrations.social.enabled) return;
+  if (!(await isOurAccount(settings, c.platform, c.accountId))) return;
+  const pageId = settings.integrations.metaLeads.pageId;
+
+  if (c.verb === "remove") {
+    await db.socialComment.updateMany({ where: { externalId: c.commentId }, data: { text: "(comentario eliminado)", handled: true } });
+    return;
+  }
+  const existing = await db.socialComment.findUnique({ where: { externalId: c.commentId } });
+  if (existing) {
+    if (c.verb === "edited" || (c.text && c.text !== existing.text)) await db.socialComment.update({ where: { id: existing.id }, data: { text: c.text } });
+    return;
+  }
+  const isOwn = Boolean(c.authorId && c.authorId === c.accountId);
+
+  // Datos de la publicación: se reutilizan de otro comentario del mismo post si ya los tenemos.
+  let permalink: string | null = null;
+  let caption: string | null = null;
+  if (c.mediaId) {
+    const known = await db.socialComment.findFirst({ where: { mediaId: c.mediaId, mediaPermalink: { not: null } }, select: { mediaPermalink: true, mediaCaption: true } });
+    if (known) ({ mediaPermalink: permalink, mediaCaption: caption } = known);
+    else if (pageId) {
+      const info = await getMediaInfo(c.platform, pageId, c.mediaId).catch(() => null);
+      permalink = info?.permalink ?? null;
+      caption = info?.caption ?? null;
+    }
+  }
+
+  await db.socialComment.create({
+    data: {
+      platform: c.platform,
+      externalId: c.commentId,
+      mediaId: c.mediaId,
+      mediaPermalink: permalink,
+      mediaCaption: caption ? caption.slice(0, 500) : null,
+      parentExternalId: c.parentId,
+      authorId: c.authorId,
+      authorName: c.authorName,
+      text: c.text,
+      isOwn,
+      handled: isOwn,
+      createdAt: c.createdAt,
+    },
+  });
+  // Una respuesta nuestra (desde la app o Business Suite) da por atendido el comentario original.
+  if (isOwn && c.parentId) {
+    await db.socialComment.updateMany({ where: { externalId: c.parentId }, data: { handled: true, repliedAt: c.createdAt } });
+  }
+}
+
+/** Procesa todos los eventos de un webhook; los errores quedan en Auditoría. */
+export async function processSocialEvents(messages: ParsedMessage[], comments: ParsedComment[]) {
+  for (const m of messages) await handleSocialMessage(m).catch((e) => logError("social_message_error", m.mid, e));
+  for (const c of comments) await handleSocialComment(c).catch((e) => logError("social_comment_error", c.commentId, e));
+}
