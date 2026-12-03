@@ -7,6 +7,7 @@ import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { createLeadForConversation } from "@/lib/social";
+import { syncRecentComments } from "@/lib/social-comments-sync";
 import { replyToComment, sendDirectMessage } from "@/lib/social-graph";
 import { canReply, messagePreview } from "@/lib/social-parse";
 import { formObject, zodState, type ActionState } from "./common";
@@ -145,4 +146,15 @@ export async function setCommentHandled(_prev: ActionState, fd: FormData): Promi
   await db.socialComment.update({ where: { id: parsed.data.commentId }, data: { handled: parsed.data.handled === "1" } });
   revalidatePath("/panel/comentarios");
   return { ok: true, message: parsed.data.handled === "1" ? "Marcado como atendido" : "Marcado como pendiente" };
+}
+
+/** Panel → Comentarios → Buscar comentarios nuevos. */
+export async function pollCommentsNow(_prev: ActionState, _fd: FormData): Promise<ActionState> {
+  await requireStaff();
+  const pageId = await pageIdOrError();
+  if (typeof pageId !== "string") return pageId;
+  const r = await syncRecentComments();
+  revalidatePath("/panel/comentarios");
+  if (r.errors.length && !r.added) return { error: `No se pudieron traer comentarios: ${r.errors[0]}` };
+  return { ok: true, message: r.added ? `${r.added} comentario${r.added === 1 ? "" : "s"} nuevo${r.added === 1 ? "" : "s"}` : "No hay comentarios nuevos" };
 }

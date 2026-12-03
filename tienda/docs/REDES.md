@@ -37,6 +37,8 @@ En la **app de Instagram** (cuenta de la tienda):
 
 ## Límites de Meta
 
+- **Comentarios de Instagram**: Meta solo manda su webhook a apps con **acceso avanzado** (revisión de la app). Mientras tanto la tienda los busca por API al abrir Panel → Comentarios (cada 10 min como máximo), con el botón "Buscar comentarios nuevos" y en la sincronización diaria. Los mensajes directos sí llegan al instante.
+
 - Solo se puede **responder un mensaje dentro de las 24 h** desde el último mensaje de la persona. Pasado ese plazo, responder desde la app de Instagram o Business Suite.
 - Para una app que maneja solo la página y el Instagram del propio negocio alcanza el **acceso estándar**. Si los mensajes de personas que no tienen rol en la app no llegan, hay que pedir **acceso avanzado** a `instagram_manage_messages` / `pages_messaging` (revisión de la app + verificación del negocio).
 - Las métricas de Facebook cambian seguido: si Meta deja de dar alguna, la sincronización sigue con las demás y el detalle queda en Admin → Auditoría (`social_sync`).
