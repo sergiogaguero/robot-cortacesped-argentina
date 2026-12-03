@@ -1,0 +1,42 @@
+# Ambiente de PRUEBA local: tienda + base con datos y usuarios de ejemplo. No requiere .env.
+#
+#   docker compose -f docker-compose.demo.yml up --build
+#
+# Abrí http://localhost:3000 — usuarios de prueba en docs/PRUEBA-LOCAL.md (contraseña: Demo1234).
+# Para empezar de cero:  docker compose -f docker-compose.demo.yml down -v
+name: tienda-demo
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tienda
+      POSTGRES_PASSWORD: tienda
+      POSTGRES_DB: tienda
+    volumes:
+      - demo-pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tienda"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://tienda:tienda@db:5432/tienda
+      DIRECT_URL: postgresql://tienda:tienda@db:5432/tienda
+      AUTH_SECRET: solo-para-pruebas-locales-no-usar-en-produccion-0123456789
+      APP_URL: http://localhost:3000
+      SEED_DEMO: "true"
+      # Emails (opcional): sin estas variables los avisos quedan solo en el panel.
+      # RESEND_API_KEY: ""
+      # EMAIL_FROM: "Tienda <onboarding@resend.dev>"
+    ports:
+      - "3000:3000"
+
+volumes:
+  demo-pgdata:

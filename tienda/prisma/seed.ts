@@ -148,10 +148,37 @@ async function seedCommerce() {
 }
 
 /** Datos de ejemplo para ver el CRM y las métricas con contenido. NO usar en producción. */
+/** Usuarios de prueba (solo con --demo). Contraseña común: DEMO_PASSWORD. */
+const DEMO_PASSWORD = "Demo1234";
+const DEMO_USERS = [
+  { email: "admin@demo.com", name: "Ana Admin", role: "ADMIN" as const },
+  { email: "vendedor1@demo.com", name: "Víctor Vendedor", role: "SELLER" as const },
+  { email: "vendedor2@demo.com", name: "Valeria Ventas", role: "SELLER" as const },
+  { email: "cliente@demo.com", name: "Carlos Cliente", role: "CUSTOMER" as const },
+];
+
+async function seedDemoUsers() {
+  const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  for (const u of DEMO_USERS) {
+    const user = await db.user.upsert({ where: { email: u.email }, create: { ...u, passwordHash: hash }, update: {} });
+    if (u.role === "CUSTOMER" && !(await db.customer.findUnique({ where: { userId: user.id } }))) {
+      await db.customer.create({ data: { name: u.name, email: u.email, phone: "+54 9 11 5555-0000", province: "Buenos Aires", city: "Tandil", source: "registro web", userId: user.id } });
+    }
+  }
+  // Las cuentas de cliente vienen apagadas; en el ambiente de prueba se encienden para poder probarlas.
+  const row = await db.storeSettings.findUnique({ where: { id: "store" } });
+  const data = (row?.data ?? {}) as Record<string, any>;
+  data.features = { ...(data.features ?? {}), customerAccounts: { enabled: true } };
+  await db.storeSettings.upsert({ where: { id: "store" }, create: { id: "store", data }, update: { data } });
+  console.log(`  usuarios de prueba (${DEMO_USERS.map((u) => u.email).join(", ")}) con contraseña ${DEMO_PASSWORD}`);
+}
+
 async function seedDemo() {
-  if ((await db.order.count()) > 0) return console.log("  (demo omitido: ya hay pedidos)");
+  await seedDemoUsers();
+  if ((await db.order.count()) > 0) return console.log("  (pedidos de ejemplo omitidos: ya hay pedidos)");
   const products = await db.product.findMany({ where: { status: "ACTIVE" }, include: { variants: true } });
-  const seller = await db.user.findFirst({ where: { role: "SELLER" } });
+  const sellers = await db.user.findMany({ where: { role: "SELLER", active: true } });
+  const demoCustomer = await db.customer.findFirst({ where: { email: "cliente@demo.com" } });
   const names = ["Martín Gómez", "Lucía Fernández", "Diego Pereyra", "Carolina Ruiz", "Santiago López", "Valeria Sosa", "Pablo Medina", "Florencia Díaz", "Joaquín Romero", "Agustina Castro", "Federico Álvarez", "Camila Torres", "Nicolás Herrera", "Julieta Molina"];
   const provinces = ["Buenos Aires", "Ciudad Autónoma de Buenos Aires", "Córdoba", "Santa Fe", "Mendoza", "Neuquén", "Entre Ríos"];
   const statuses = ["NEW", "NEW", "CONTACTED", "AWAITING_PAYMENT", "PAID", "PREPARING", "SHIPPED", "DELIVERED", "DELIVERED", "CANCELLED"] as const;
@@ -180,7 +207,7 @@ async function seedDemo() {
       const variant = p.variants.length ? rand(p.variants) : null;
       const price = Number(variant?.price ?? p.price ?? 2000);
       const name = rand(names);
-      const email = `${name.split(" ")[0]!.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")}.${Math.floor(Math.random() * 900 + 100)}@ejemplo.com`;
+      const email = `${name.split(" ")[0]!.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")}.${Math.floor(Math.random() * 900 + 100)}@ejemplo.com`;
       const province = rand(provinces);
       const status = d < 2 ? "NEW" : rand(statuses);
       const created = new Date(day.getTime() - Math.floor(Math.random() * 10 * 3600_000));
@@ -202,7 +229,7 @@ async function seedDemo() {
           subtotal: price,
           total: price,
           totalARS: Math.round(price * 1565),
-          assignedToId: status !== "NEW" ? seller?.id : null,
+          assignedToId: status !== "NEW" && sellers.length ? rand(sellers).id : null,
           contactedAt: status !== "NEW" ? new Date(created.getTime() + Math.floor(Math.random() * 20 + 1) * 3600_000) : null,
           paidAt: ["PAID", "PREPARING", "SHIPPED", "DELIVERED"].includes(status) ? new Date(created.getTime() + 2 * 86400_000) : null,
           utmSource: Math.random() < 0.4 ? rand(["instagram", "facebook", "google"]) : null,
@@ -219,7 +246,7 @@ async function seedDemo() {
         data: {
           source: rand(["META_LEAD_ADS", "META_LEAD_ADS", "WEB_CONTACT", "WHATSAPP", "INSTAGRAM"] as const),
           name,
-          email: `${name.split(" ")[1]!.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")}${d}@ejemplo.com`,
+          email: `${name.split(" ")[1]!.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")}${d}@ejemplo.com`,
           phone: `+54 9 11 ${Math.floor(Math.random() * 9000 + 1000)}-${Math.floor(Math.random() * 9000 + 1000)}`,
           productInterest: rand(products).name,
           campaign: "Temporada verano",
@@ -229,6 +256,17 @@ async function seedDemo() {
         },
       });
     }
+  }
+  // Pedidos del cliente de prueba (se ven en /cuenta) y leads repartidos entre vendedores
+  if (demoCustomer) {
+    const mine = await db.order.findMany({ where: { status: { in: ["DELIVERED", "AWAITING_PAYMENT"] } }, orderBy: { createdAt: "desc" }, take: 2 });
+    for (const o of mine) {
+      await db.order.update({ where: { id: o.id }, data: { customerId: demoCustomer.id, name: demoCustomer.name, email: demoCustomer.email!, phone: demoCustomer.phone! } });
+    }
+  }
+  if (sellers.length) {
+    const leads = await db.lead.findMany({ where: { status: { not: "NEW" } } });
+    for (const l of leads) await db.lead.update({ where: { id: l.id }, data: { assignedToId: rand(sellers).id } });
   }
   console.log("  datos de ejemplo (pedidos, leads y eventos de 45 días)");
 }

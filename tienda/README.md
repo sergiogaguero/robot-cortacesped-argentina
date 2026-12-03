@@ -15,6 +15,14 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind 4 · Prisma 6 · P
 | Vendedor | `/ingresar` → `/panel` | Productos (precios, descripciones, fotos, variantes, stock), pedidos, clientes, leads (incluidos los de Meta), contacto por teléfono/email/WhatsApp, notas e historial |
 | Administrador | `/ingresar` → `/admin` | Todo lo del vendedor + métricas, configuración completa (marca, tema, moneda, pagos, funciones argentinas, integraciones, notificaciones), envíos, cupones, categorías, usuarios y auditoría |
 
+## Probar en tu computadora
+
+Un comando, con datos y usuarios de prueba (contraseña `Demo1234`): ver **[docs/PRUEBA-LOCAL.md](docs/PRUEBA-LOCAL.md)**.
+
+```bash
+docker compose -f docker-compose.demo.yml up --build
+```
+
 ## Desarrollo local
 
 Requisitos: Node 22+ y Docker.
