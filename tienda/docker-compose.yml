@@ -1,0 +1,33 @@
+# Tienda + PostgreSQL en local o en un VPS.
+#   cp .env.example .env   (editar claves)
+#   docker compose up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tienda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tienda}
+      POSTGRES_DB: tienda
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tienda"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://tienda:${POSTGRES_PASSWORD:-tienda}@db:5432/tienda
+      DIRECT_URL: postgresql://tienda:${POSTGRES_PASSWORD:-tienda}@db:5432/tienda
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+volumes:
+  pgdata:

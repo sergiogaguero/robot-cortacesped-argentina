@@ -2,6 +2,8 @@
 
 interface ImportMetaEnv {
   readonly PUBLIC_GA_ID?: string;
+  /** URL de la tienda online (ej. https://tienda.robotscortacesped.com.ar). Vacío = sin botón "Comprar online". */
+  readonly PUBLIC_STORE_URL?: string;
 }
 
 interface ImportMeta {
