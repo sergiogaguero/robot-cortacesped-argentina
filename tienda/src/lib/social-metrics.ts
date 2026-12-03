@@ -3,6 +3,7 @@ import type { SocialPlatform } from "@prisma/client";
 import { db } from "./db";
 import { getSettings } from "./settings";
 import { ensurePageSubscription, getInstagramAccountId, getPageToken, graphGet } from "./social-graph";
+import { syncRecentComments } from "./social-comments-sync";
 
 /**
  * Sincroniza métricas de Instagram y de la página de Facebook:
@@ -245,6 +246,11 @@ export async function syncSocialMetrics(opts: { days?: number } = {}): Promise<S
       err("Facebook publicaciones")(e);
     }
   }
+
+  // Comentarios (Meta no manda el webhook de Instagram sin acceso avanzado).
+  await syncRecentComments()
+    .then((r) => r.errors.forEach((e) => result.errors.push(`Comentarios: ${e}`)))
+    .catch(err("Comentarios"));
 
   result.ok = result.days > 0 || result.igPosts > 0 || result.fbPosts > 0;
   await db.auditLog

@@ -1,14 +1,16 @@
 import type { Prisma, SocialPlatform } from "@prisma/client";
 import { Alert, Badge, Card, EmptyState, LinkButton, PageHeader } from "@/components/ui";
 import { FilterTabs, Pagination } from "@/components/panel/pagination";
-import { CommentActions } from "@/components/panel/social-forms";
+import { CommentActions, PollCommentsButton } from "@/components/panel/social-forms";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
 import { getSettings } from "@/lib/settings";
+import { syncRecentCommentsIfStale } from "@/lib/social-comments-sync";
 
 export const metadata = { title: "Comentarios · Panel" };
+export const maxDuration = 60;
 
 const PER_PAGE = 30;
 const PLATFORMS = ["INSTAGRAM", "FACEBOOK"];
@@ -20,6 +22,10 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
   const platform = PLATFORMS.includes(sp(params, "red").toUpperCase()) ? sp(params, "red").toUpperCase() : "";
   const page = Math.max(1, Number.parseInt(sp(params, "pagina") || "1", 10) || 1);
   const settings = await getSettings();
+  // Meta no manda el webhook de comentarios de Instagram sin acceso avanzado: se buscan por API (cada 10 min como máximo).
+  if (settings.integrations.social.enabled) {
+    await Promise.race([syncRecentCommentsIfStale().catch(() => null), new Promise((r) => setTimeout(r, 8000))]);
+  }
 
   const base: Prisma.SocialCommentWhereInput = { isOwn: false, ...(platform ? { platform: platform as SocialPlatform } : {}) };
   const where: Prisma.SocialCommentWhereInput = view === "todos" ? base : { ...base, handled: view === "atendidos" };
@@ -66,6 +72,7 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
                 {SOCIAL_PLATFORM_LABEL[p]}
               </LinkButton>
             ))}
+            <PollCommentsButton />
             <LinkButton href="/panel/redes" variant="outline" size="sm">
               Mensajes
             </LinkButton>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Textarea } from "@/components/ui";
-import { createSocialLead, replySocialComment, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
+import { createSocialLead, pollCommentsNow, replySocialComment, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
 import { ActionForm, SubmitButton, useActionForm } from "./action-form";
 
 /** Respuesta a un mensaje directo. */
@@ -82,5 +82,15 @@ export function CommentActions({ commentId, handled }: { commentId: string; hand
         </ActionForm>
       )}
     </div>
+  );
+}
+
+export function PollCommentsButton() {
+  return (
+    <ActionForm action={pollCommentsNow} className="inline-flex flex-col items-end">
+      <SubmitButton size="sm" variant="outline" pendingText="Buscando…">
+        Buscar comentarios nuevos
+      </SubmitButton>
+    </ActionForm>
   );
 }
