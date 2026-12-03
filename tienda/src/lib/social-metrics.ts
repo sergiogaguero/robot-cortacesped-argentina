@@ -2,7 +2,7 @@ import "server-only";
 import type { SocialPlatform } from "@prisma/client";
 import { db } from "./db";
 import { getSettings } from "./settings";
-import { getInstagramAccountId, getPageToken, graphGet } from "./social-graph";
+import { ensurePageSubscription, getInstagramAccountId, getPageToken, graphGet } from "./social-graph";
 
 /**
  * Sincroniza métricas de Instagram y de la página de Facebook:
@@ -126,6 +126,9 @@ export async function syncSocialMetrics(opts: { days?: number } = {}): Promise<S
   const err = (what: string) => (e: unknown) => {
     result.errors.push(`${what}: ${e instanceof Error ? e.message : String(e)}`);
   };
+
+  // La página tiene que estar suscripta a la app para recibir leads, mensajes y comentarios.
+  await ensurePageSubscription(pageId).catch(err("Suscripción de la página a la app"));
 
   // Días a sincronizar: ayer y hoy; si todavía no hay historia, los últimos 28.
   const hasHistory = (await db.socialDailyMetric.count()) > 0;

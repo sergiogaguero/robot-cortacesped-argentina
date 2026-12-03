@@ -66,6 +66,21 @@ export function getInstagramAccountId(pageId: string): Promise<string> {
   });
 }
 
+/**
+ * Asegura que la página esté suscripta a la app para los campos de webhook que usa la tienda
+ * (leadgen, messages, feed). Devuelve true si tuvo que suscribirla.
+ */
+export async function ensurePageSubscription(pageId: string): Promise<boolean> {
+  const token = await getPageToken(pageId);
+  const want = ["leadgen", "messages", "feed"];
+  const r = await graphGet<{ data?: { id: string; subscribed_fields?: string[] }[] }>(`${pageId}/subscribed_apps`, {}, token);
+  const have = new Set((r.data ?? []).flatMap((a) => a.subscribed_fields ?? []));
+  if (want.every((f) => have.has(f))) return false;
+  const fields = [...new Set([...have, ...want])];
+  await call<{ success?: boolean }>("POST", `${pageId}/subscribed_apps`, { subscribed_fields: fields.join(",") }, token);
+  return true;
+}
+
 /** Responde un mensaje directo (Instagram o Messenger). Meta solo lo permite dentro de las 24 h del último mensaje recibido. */
 export async function sendDirectMessage(pageId: string, recipientId: string, text: string): Promise<string | null> {
   const token = await getPageToken(pageId);
