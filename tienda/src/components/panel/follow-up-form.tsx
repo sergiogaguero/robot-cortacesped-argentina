@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef } from "react";
 import { Button, Input } from "@/components/ui";
 import { setFollowUp } from "@/lib/panel/follow-ups";
 import { ActionForm, SubmitButton } from "./action-form";
@@ -13,9 +12,9 @@ function ymdIn(days: number): string {
 
 /** Próximo contacto de un lead o pedido: fecha (con atajos), nota corta y botón para quitarlo. */
 export function FollowUpForm({ entity, id, current, note }: { entity: "lead" | "order"; id: string; current: string | null; note: string | null }) {
-  const dateRef = useRef<HTMLInputElement>(null);
-  const set = (days: number) => {
-    if (dateRef.current) dateRef.current.value = ymdIn(days);
+  const set = (e: React.MouseEvent<HTMLButtonElement>, days: number) => {
+    const input = e.currentTarget.form?.querySelector<HTMLInputElement>('input[name="date"]');
+    if (input) input.value = ymdIn(days);
   };
   return (
     <ActionForm action={setFollowUp} className="space-y-3">
@@ -28,12 +27,12 @@ export function FollowUpForm({ entity, id, current, note }: { entity: "lead" | "
           [7, "En 1 semana"],
           [14, "En 2 semanas"],
         ].map(([d, label]) => (
-          <Button key={label} type="button" size="sm" variant="outline" onClick={() => set(d as number)}>
+          <Button key={label} type="button" size="sm" variant="outline" onClick={(e) => set(e, d as number)}>
             {label}
           </Button>
         ))}
       </div>
-      <Input ref={dateRef} type="date" name="date" defaultValue={current ?? ""} aria-label="Fecha del próximo contacto" />
+      <Input type="date" name="date" defaultValue={current ?? ""} aria-label="Fecha del próximo contacto" />
       <Input name="note" defaultValue={note ?? ""} maxLength={300} placeholder="Qué hay que hacer (ej. llamar para cerrar el V1000)" aria-label="Nota" />
       <div className="flex flex-wrap gap-2">
         <SubmitButton size="sm" pendingText="Guardando…">
