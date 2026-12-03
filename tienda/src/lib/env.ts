@@ -1,0 +1,17 @@
+import "server-only";
+
+/** Variables de entorno con nombre y valores por defecto en un solo lugar. */
+export const env = {
+  appUrl: (process.env.APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")).replace(/\/$/, ""),
+  authSecret: process.env.AUTH_SECRET || "",
+  resendKey: process.env.RESEND_API_KEY || "",
+  smtpUrl: process.env.SMTP_URL || "",
+  emailFrom: process.env.EMAIL_FROM || "Tienda <onboarding@resend.dev>",
+  mpAccessToken: process.env.MP_ACCESS_TOKEN || "",
+  mpWebhookSecret: process.env.MP_WEBHOOK_SECRET || "",
+  metaAccessToken: process.env.META_ACCESS_TOKEN || "",
+  metaAppSecret: process.env.META_APP_SECRET || "",
+  metaVerifyToken: process.env.META_VERIFY_TOKEN || "",
+  metaCapiToken: process.env.META_CAPI_TOKEN || "",
+  metaGraphVersion: process.env.META_GRAPH_VERSION || "v23.0",
+};

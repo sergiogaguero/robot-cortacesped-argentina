@@ -3,6 +3,7 @@ import type { Product } from "@/content/schemas";
 import IconCheck from "@/components/icons/IconCheck.astro";
 import WhatsAppButton from "@/components/WhatsAppButton.astro";
 import { formatNumber, formatUSD } from "@/lib/price";
+import { storeUrl } from "@/config/site";
 
 interface Props { product: Product }
 const { product: p } = Astro.props;
@@ -60,4 +61,12 @@ const first = p.variants?.[0];
     label={p.inStock ? "Comprar por WhatsApp" : "Consultar disponibilidad"}
     class="w-full text-lg"
   />
+  {storeUrl && p.inStock && p.priceUSD !== null && (
+    <a
+      href={`${storeUrl}/productos/${p.slug}?utm_source=sitio&utm_medium=ficha&utm_campaign=${p.slug}`}
+      class="mt-3 inline-flex w-full items-center justify-center rounded-full border border-primary px-6 py-3 font-semibold text-primary transition-colors hover:bg-primary/10"
+    >
+      Comprar online
+    </a>
+  )}
 </div>

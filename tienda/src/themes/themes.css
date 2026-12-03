@@ -1,0 +1,66 @@
+/* Temas alternativos. Cada uno redefine solo los tokens. */
+
+[data-theme="noche"] {
+  --color-bg: #0e1411;
+  --color-surface: #161f1a;
+  --color-surface-2: #1d2922;
+  --color-fg: #e8f0ea;
+  --color-muted: #9aaba0;
+  --color-line: #2a3a31;
+  --color-primary: #4cc95a;
+  --color-primary-fg: #08130a;
+  --color-primary-soft: #1d3a22;
+  --color-accent: #4fd1b5;
+  --color-accent-soft: #163a33;
+  --color-success: #5ad27a;
+  --color-success-soft: #173323;
+  --color-warning: #f0b14a;
+  --color-warning-soft: #3a2c12;
+  --color-danger: #ff7b6e;
+  --color-danger-soft: #3d1c19;
+  --color-info: #7fb2ff;
+  --color-info-soft: #18273f;
+  --color-header: #070b09;
+  --color-header-fg: #e8f0ea;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+[data-theme="tierra"] {
+  --color-bg: #faf6f0;
+  --color-surface: #ffffff;
+  --color-surface-2: #f3ebe0;
+  --color-fg: #2a1d12;
+  --color-muted: #7a6656;
+  --color-line: #eadfd1;
+  --color-primary: #d2601a;
+  --color-primary-fg: #ffffff;
+  --color-primary-soft: #fbe6d6;
+  --color-accent: #3e6b2f;
+  --color-accent-soft: #e4efdd;
+  --color-header: #2a1d12;
+  --color-header-fg: #fff7ee;
+  --radius: 6px;
+  --radius-sm: 4px;
+  color-scheme: light;
+}
+
+[data-theme="minimal"] {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f4f5;
+  --color-fg: #111113;
+  --color-muted: #6b6b73;
+  --color-line: #e4e4e7;
+  --color-primary: #111113;
+  --color-primary-fg: #ffffff;
+  --color-primary-soft: #f1f1f3;
+  --color-accent: #2f8f2f;
+  --color-accent-soft: #e3f3e0;
+  --color-header: #ffffff;
+  --color-header-fg: #111113;
+  --radius: 4px;
+  --radius-sm: 2px;
+  --shadow: 0 0 0 1px #e4e4e7;
+  color-scheme: light;
+}

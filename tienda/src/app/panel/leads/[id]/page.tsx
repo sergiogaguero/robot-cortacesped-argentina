@@ -1,0 +1,178 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Card, CardBody, CardHeader, LeadStatusBadge, LinkButton, PageHeader } from "@/components/ui";
+import { ActionForm, SubmitButton } from "@/components/panel/action-form";
+import { ContactButtons } from "@/components/panel/contact-buttons";
+import { ActivityForm, AssignForm, StatusForm } from "@/components/panel/crm-forms";
+import { Timeline } from "@/components/panel/timeline";
+import { requireStaff } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { formatDate, LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, timeAgo } from "@/lib/format";
+import { firstName } from "@/lib/panel/common";
+import { addLeadActivity, assignLead, convertLead, updateLeadStatus } from "@/lib/panel/leads";
+import { listActivities, listSellers } from "@/lib/panel/queries";
+import { getSettings } from "@/lib/settings";
+
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const { id } = await params;
+  const l = await db.lead.findUnique({ where: { id }, select: { name: true } });
+  return { title: `${l?.name ?? "Lead"} · Leads` };
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[140px_1fr] gap-3 py-1.5 text-sm">
+      <dt className="text-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-fg">{children || <span className="text-muted">—</span>}</dd>
+    </div>
+  );
+}
+
+export default async function LeadDetailPage({ params }: Props) {
+  const user = await requireStaff();
+  const { id } = await params;
+  const lead = await db.lead.findUnique({
+    where: { id },
+    include: { customer: { select: { id: true, name: true, _count: { select: { orders: true } } } }, assignedTo: { select: { name: true } } },
+  });
+  if (!lead) notFound();
+  const [settings, sellers, activities] = await Promise.all([getSettings(), listSellers(), listActivities([{ leadId: lead.id }])]);
+  const store = settings.store.name;
+  const displayName = lead.name ?? lead.email ?? lead.phone ?? "Sin nombre";
+
+  return (
+    <>
+      <div className="mb-3 text-sm">
+        <Link href="/panel/leads" className="text-muted hover:text-fg">
+          ← Leads
+        </Link>
+      </div>
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {displayName} <LeadStatusBadge status={lead.status} />
+          </span>
+        }
+        description={`${LEAD_SOURCE_LABEL[lead.source]} · Recibido el ${formatDate(lead.createdAt, true)} (${timeAgo(lead.createdAt)})${lead.assignedTo ? ` · Asignado a ${lead.assignedTo.name}` : " · Sin asignar"}`}
+        actions={
+          <ContactButtons
+            phone={lead.phone}
+            email={lead.email}
+            mailSubject={`Tu consulta en ${store}`}
+            waText={`Hola ${firstName(lead.name)}, te escribimos de ${store} por tu consulta${lead.productInterest ? ` sobre ${lead.productInterest}` : ""}.`}
+          />
+        }
+      />
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+        <div className="min-w-0 space-y-6">
+          <Card>
+            <CardHeader title="Datos del lead" />
+            <CardBody>
+              <dl>
+                <Row label="Nombre">{lead.name}</Row>
+                <Row label="Email">
+                  {lead.email && (
+                    <a href={`mailto:${lead.email}`} className="text-primary hover:underline">
+                      {lead.email}
+                    </a>
+                  )}
+                </Row>
+                <Row label="Teléfono">
+                  {lead.phone && (
+                    <a href={`tel:${lead.phone.replace(/[^\d+]/g, "")}`} className="text-primary hover:underline">
+                      {lead.phone}
+                    </a>
+                  )}
+                </Row>
+                <Row label="Interés">{lead.productInterest}</Row>
+                <Row label="Origen">{LEAD_SOURCE_LABEL[lead.source]}</Row>
+                {lead.campaign && <Row label="Campaña">{lead.campaign}</Row>}
+                {lead.adName && <Row label="Anuncio">{lead.adName}</Row>}
+                {lead.formName && <Row label="Formulario">{lead.formName}</Row>}
+                <Row label="Primer contacto">{lead.contactedAt ? formatDate(lead.contactedAt, true) : "Sin contactar"}</Row>
+              </dl>
+              {lead.message && (
+                <div className="mt-3 rounded-[var(--radius-sm)] bg-surface-2 p-3 text-sm whitespace-pre-wrap">
+                  <p className="mb-1 text-xs font-semibold text-muted">Mensaje / respuestas del formulario</p>
+                  {lead.message}
+                </div>
+              )}
+              {lead.raw != null && (
+                <details className="mt-4 text-sm">
+                  <summary className="cursor-pointer text-muted hover:text-fg">Datos originales ({lead.source === "META_LEAD_ADS" ? "Meta" : "importación"})</summary>
+                  <pre className="mt-2 max-h-96 overflow-auto rounded-[var(--radius-sm)] bg-surface-2 p-3 text-xs">{JSON.stringify(lead.raw, null, 2)}</pre>
+                </details>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Historial" />
+            <CardBody>
+              <Timeline activities={activities} />
+            </CardBody>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Cliente" />
+            <CardBody>
+              {lead.customer ? (
+                <div className="space-y-3 text-sm">
+                  <p>
+                    Vinculado a{" "}
+                    <Link href={`/panel/clientes/${lead.customer.id}`} className="font-semibold text-primary hover:underline">
+                      {lead.customer.name}
+                    </Link>{" "}
+                    <span className="text-muted">
+                      ({lead.customer._count.orders} {lead.customer._count.orders === 1 ? "pedido" : "pedidos"})
+                    </span>
+                  </p>
+                  <LinkButton href={`/panel/clientes/${lead.customer.id}`} variant="outline" size="sm">
+                    Ver ficha del cliente
+                  </LinkButton>
+                </div>
+              ) : (
+                <ActionForm action={convertLead} className="space-y-3">
+                  <p className="text-sm text-muted">Creá la ficha de cliente con los datos de este lead para seguirlo en el CRM.</p>
+                  <input type="hidden" name="leadId" value={lead.id} />
+                  <SubmitButton size="sm" pendingText="Convirtiendo…">
+                    Convertir en cliente
+                  </SubmitButton>
+                </ActionForm>
+              )}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Estado" />
+            <CardBody>
+              <StatusForm
+                action={updateLeadStatus}
+                idName="leadId"
+                idValue={lead.id}
+                current={lead.status}
+                options={Object.entries(LEAD_STATUS_LABEL).map(([value, label]) => ({ value, label }))}
+              />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Vendedor asignado" />
+            <CardBody>
+              <AssignForm action={assignLead} idName="leadId" idValue={lead.id} current={lead.assignedToId} sellers={sellers} meId={user.id} />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Nota o contacto" description="El primer contacto marca el lead como contactado." />
+            <CardBody>
+              <ActivityForm action={addLeadActivity} idName="leadId" idValue={lead.id} />
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,60 @@
+/* Tokens de diseño. Tema por defecto: "pasto" (verde, como el sitio principal). */
+:root,
+[data-theme="pasto"] {
+  --color-bg: #f6f8f4;
+  --color-surface: #ffffff;
+  --color-surface-2: #eef3ea;
+  --color-fg: #14210f;
+  --color-muted: #5b6b55;
+  --color-line: #dde5d7;
+  --color-primary: #2f8f2f;
+  --color-primary-fg: #ffffff;
+  --color-primary-soft: #e3f3e0;
+  --color-accent: #0e6b5c;
+  --color-accent-soft: #dcf1ec;
+  --color-success: #1f8a3b;
+  --color-success-soft: #ddf3e2;
+  --color-warning: #a86400;
+  --color-warning-soft: #fdf0d8;
+  --color-danger: #c0362c;
+  --color-danger-soft: #fbe3e0;
+  --color-info: #1d5fbf;
+  --color-info-soft: #e0ebfb;
+  --color-header: #10240d;
+  --color-header-fg: #ffffff;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgb(16 36 13 / 0.06), 0 6px 20px rgb(16 36 13 / 0.06);
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-sans);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-2: var(--color-surface-2);
+  --color-fg: var(--color-fg);
+  --color-muted: var(--color-muted);
+  --color-line: var(--color-line);
+  --color-primary: var(--color-primary);
+  --color-primary-fg: var(--color-primary-fg);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-accent: var(--color-accent);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-success: var(--color-success);
+  --color-success-soft: var(--color-success-soft);
+  --color-warning: var(--color-warning);
+  --color-warning-soft: var(--color-warning-soft);
+  --color-danger: var(--color-danger);
+  --color-danger-soft: var(--color-danger-soft);
+  --color-info: var(--color-info);
+  --color-info-soft: var(--color-info-soft);
+  --color-header: var(--color-header);
+  --color-header-fg: var(--color-header-fg);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --radius-theme: var(--radius);
+  --radius-theme-sm: var(--radius-sm);
+  --shadow-theme: var(--shadow);
+}

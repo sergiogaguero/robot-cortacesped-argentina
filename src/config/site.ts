@@ -21,3 +21,6 @@ export const site = {
 
 /** ID de Google Analytics 4 (G-XXXXXXX). Vacío = GA desactivado. */
 export const gaId: string = import.meta.env.PUBLIC_GA_ID ?? "";
+
+/** URL de la tienda online. Vacío = los botones "Comprar online" no se muestran. */
+export const storeUrl: string = (import.meta.env.PUBLIC_STORE_URL ?? "").replace(/\/$/, "");

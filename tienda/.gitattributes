@@ -1,0 +1,2 @@
+# Scripts de shell siempre con fin de línea LF (si no, fallan dentro de Docker al clonar en Windows)
+*.sh text eol=lf
