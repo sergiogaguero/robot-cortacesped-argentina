@@ -1,0 +1,148 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { audit } from "@/lib/audit";
+import { requireStaff } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
+import { createLeadForConversation } from "@/lib/social";
+import { replyToComment, sendDirectMessage } from "@/lib/social-graph";
+import { canReply, messagePreview } from "@/lib/social-parse";
+import { formObject, zodState, type ActionState } from "./common";
+
+const id = z.string().min(1).max(40);
+const text = z.string().trim().min(1, "Escribí un mensaje").max(1000, "Máximo 1000 caracteres");
+
+function refresh(conversationId?: string) {
+  revalidatePath("/panel/redes");
+  if (conversationId) revalidatePath(`/panel/redes?c=${conversationId}`);
+}
+
+async function pageIdOrError(): Promise<string | { error: string }> {
+  const s = await getSettings();
+  const pageId = s.integrations.metaLeads.pageId;
+  if (!s.integrations.social.enabled) return { error: "La integración de redes está apagada (Admin → Configuración → Integraciones)." };
+  if (!pageId) return { error: "Falta el ID de la página de Facebook (Admin → Configuración → Integraciones)." };
+  return pageId;
+}
+
+const replySchema = z.object({ conversationId: id, text });
+
+/** Responde un mensaje directo desde el panel (Meta lo permite dentro de las 24 h del último mensaje recibido). */
+export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = replySchema.safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  const { conversationId, text: body } = parsed.data;
+  const conv = await db.socialConversation.findUnique({ where: { id: conversationId } });
+  if (!conv) return { error: "La conversación no existe" };
+  if (!canReply(conv.lastInboundAt)) return { error: "Pasaron más de 24 h desde su último mensaje: Meta no deja responder desde acá. Respondé desde Instagram o Business Suite." };
+  const pageId = await pageIdOrError();
+  if (typeof pageId !== "string") return pageId;
+
+  let mid: string | null;
+  try {
+    mid = await sendDirectMessage(pageId, conv.participantId, body);
+  } catch (e) {
+    return { error: `Meta rechazó el mensaje: ${e instanceof Error ? e.message.replace(/^Graph API: /, "") : String(e)}` };
+  }
+  const now = new Date();
+  // El eco del webhook trae el mismo mid: si llegó antes, no se duplica.
+  const echoed = mid ? await db.socialMessage.findUnique({ where: { externalId: mid } }) : null;
+  if (echoed) {
+    await db.socialMessage.update({ where: { id: echoed.id }, data: { sentById: user.id, sentByName: user.name } });
+  } else {
+    await db.socialMessage.create({ data: { conversationId, direction: "OUTBOUND", externalId: mid, text: body, sentById: user.id, sentByName: user.name, createdAt: now } });
+  }
+  await db.socialConversation.update({ where: { id: conversationId }, data: { lastMessageAt: now, lastMessagePreview: messagePreview(body), unread: 0 } });
+
+  if (conv.leadId) {
+    const lead = await db.lead.findUnique({ where: { id: conv.leadId }, select: { status: true, contactedAt: true } });
+    if (lead) {
+      await db.$transaction([
+        db.activity.create({
+          data: { type: "NOTE", leadId: conv.leadId, userId: user.id, message: `Respuesta por ${conv.platform === "INSTAGRAM" ? "Instagram" : "Messenger"}: ${body}` },
+        }),
+        ...(lead.status === "NEW"
+          ? [
+              db.lead.update({ where: { id: conv.leadId }, data: { status: "CONTACTED", contactedAt: lead.contactedAt ?? now } }),
+              db.activity.create({ data: { type: "STATUS_CHANGE", leadId: conv.leadId, userId: user.id, message: "Estado: Nuevo → Contactado", data: { from: "NEW", to: "CONTACTED" } } }),
+            ]
+          : []),
+      ]);
+      revalidatePath(`/panel/leads/${conv.leadId}`);
+    }
+  }
+  await audit(user.id, "social.reply", "SocialConversation", conversationId, { platform: conv.platform });
+  refresh(conversationId);
+  return { ok: true, message: "Mensaje enviado" };
+}
+
+const convSchema = z.object({ conversationId: id });
+
+/** Crea el lead de una conversación (si no se creó solo). */
+export async function createSocialLead(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = convSchema.safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  const leadId = await createLeadForConversation(parsed.data.conversationId);
+  await audit(user.id, "social.lead", "SocialConversation", parsed.data.conversationId, { leadId });
+  refresh(parsed.data.conversationId);
+  revalidatePath("/panel/leads");
+  return { ok: true, message: "Lead creado", data: { leadId } };
+}
+
+const commentReplySchema = z.object({ commentId: id, text });
+
+/** Responde un comentario desde el panel. */
+export async function replySocialComment(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = commentReplySchema.safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  const comment = await db.socialComment.findUnique({ where: { id: parsed.data.commentId } });
+  if (!comment) return { error: "El comentario no existe" };
+  const pageId = await pageIdOrError();
+  if (typeof pageId !== "string") return pageId;
+  // En Facebook las respuestas a respuestas van al comentario principal.
+  const target = comment.platform === "FACEBOOK" && comment.parentExternalId ? comment.parentExternalId : comment.externalId;
+  let replyId: string | null;
+  try {
+    replyId = await replyToComment(comment.platform, pageId, target, parsed.data.text);
+  } catch (e) {
+    return { error: `Meta rechazó la respuesta: ${e instanceof Error ? e.message.replace(/^Graph API: /, "") : String(e)}` };
+  }
+  const now = new Date();
+  if (replyId && !(await db.socialComment.findUnique({ where: { externalId: replyId } }))) {
+    await db.socialComment.create({
+      data: {
+        platform: comment.platform,
+        externalId: replyId,
+        mediaId: comment.mediaId,
+        mediaPermalink: comment.mediaPermalink,
+        mediaCaption: comment.mediaCaption,
+        parentExternalId: comment.externalId,
+        authorName: user.name,
+        text: parsed.data.text,
+        isOwn: true,
+        handled: true,
+        createdAt: now,
+      },
+    });
+  }
+  await db.socialComment.update({ where: { id: comment.id }, data: { handled: true, repliedAt: now } });
+  await audit(user.id, "social.comment_reply", "SocialComment", comment.id, { platform: comment.platform });
+  revalidatePath("/panel/comentarios");
+  return { ok: true, message: "Respuesta publicada" };
+}
+
+const handledSchema = z.object({ commentId: id, handled: z.enum(["1", "0"]) });
+
+export async function setCommentHandled(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireStaff();
+  const parsed = handledSchema.safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  await db.socialComment.update({ where: { id: parsed.data.commentId }, data: { handled: parsed.data.handled === "1" } });
+  revalidatePath("/panel/comentarios");
+  return { ok: true, message: parsed.data.handled === "1" ? "Marcado como atendido" : "Marcado como pendiente" };
+}

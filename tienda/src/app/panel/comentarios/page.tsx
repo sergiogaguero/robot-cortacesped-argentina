@@ -1,0 +1,129 @@
+import type { Prisma, SocialPlatform } from "@prisma/client";
+import { Alert, Badge, Card, EmptyState, LinkButton, PageHeader } from "@/components/ui";
+import { FilterTabs, Pagination } from "@/components/panel/pagination";
+import { CommentActions } from "@/components/panel/social-forms";
+import { requireStaff } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
+import { sp } from "@/lib/panel/common";
+import { getSettings } from "@/lib/settings";
+
+export const metadata = { title: "Comentarios · Panel" };
+
+const PER_PAGE = 30;
+const PLATFORMS = ["INSTAGRAM", "FACEBOOK"];
+
+export default async function CommentsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await requireStaff();
+  const params = await searchParams;
+  const view = ["atendidos", "todos"].includes(sp(params, "ver")) ? sp(params, "ver") : "pendientes";
+  const platform = PLATFORMS.includes(sp(params, "red").toUpperCase()) ? sp(params, "red").toUpperCase() : "";
+  const page = Math.max(1, Number.parseInt(sp(params, "pagina") || "1", 10) || 1);
+  const settings = await getSettings();
+
+  const base: Prisma.SocialCommentWhereInput = { isOwn: false, ...(platform ? { platform: platform as SocialPlatform } : {}) };
+  const where: Prisma.SocialCommentWhereInput = view === "todos" ? base : { ...base, handled: view === "atendidos" };
+  const [pending, done, total, comments] = await Promise.all([
+    db.socialComment.count({ where: { ...base, handled: false } }),
+    db.socialComment.count({ where: { ...base, handled: true } }),
+    db.socialComment.count({ where }),
+    db.socialComment.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
+  ]);
+  // Respuestas (nuestras o de otros) para mostrar debajo de cada comentario.
+  const replies = comments.length
+    ? await db.socialComment.findMany({ where: { parentExternalId: { in: comments.map((c) => c.externalId) } }, orderBy: { createdAt: "asc" } })
+    : [];
+  const repliesOf = (externalId: string) => replies.filter((r) => r.parentExternalId === externalId);
+
+  const qs = (o: { ver?: string; red?: string; page?: number }) => {
+    const u = new URLSearchParams();
+    const v = o.ver ?? view;
+    if (v !== "pendientes") u.set("ver", v);
+    const r = o.red ?? platform;
+    if (r) u.set("red", r.toLowerCase());
+    if ((o.page ?? 1) > 1) u.set("pagina", String(o.page));
+    const s = u.toString();
+    return `/panel/comentarios${s ? `?${s}` : ""}`;
+  };
+  const tabs = [
+    { key: "pendientes", label: "Pendientes", count: pending, href: qs({ ver: "pendientes" }), active: view === "pendientes" },
+    { key: "atendidos", label: "Atendidos", count: done, href: qs({ ver: "atendidos" }), active: view === "atendidos" },
+    { key: "todos", label: "Todos", count: pending + done, href: qs({ ver: "todos" }), active: view === "todos" },
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title="Comentarios"
+        description="Comentarios en las publicaciones de Instagram y Facebook. Responder desde acá publica la respuesta con la cuenta de la tienda."
+        actions={
+          <>
+            <LinkButton href={qs({ red: "" })} variant={platform ? "outline" : "primary"} size="sm">
+              Todas
+            </LinkButton>
+            {PLATFORMS.map((p) => (
+              <LinkButton key={p} href={qs({ red: p })} variant={platform === p ? "primary" : "outline"} size="sm">
+                {SOCIAL_PLATFORM_LABEL[p]}
+              </LinkButton>
+            ))}
+            <LinkButton href="/panel/redes" variant="outline" size="sm">
+              Mensajes
+            </LinkButton>
+          </>
+        }
+      />
+      {!settings.integrations.social.enabled && (
+        <Alert tone="warning" className="mb-4">
+          La integración de redes está apagada: no entran comentarios nuevos. Se activa en Admin → Configuración → Integraciones.
+        </Alert>
+      )}
+      <FilterTabs tabs={tabs} />
+      <Card>
+        {comments.length === 0 ? (
+          <EmptyState title={view === "pendientes" ? "No hay comentarios pendientes" : "No hay comentarios"} description="Los comentarios nuevos en tus publicaciones aparecen acá." />
+        ) : (
+          <ul className="divide-y divide-line">
+            {comments.map((c) => (
+              <li key={c.id} className="px-5 py-4">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <Badge tone={c.platform === "INSTAGRAM" ? "accent" : "info"}>{SOCIAL_PLATFORM_LABEL[c.platform]}</Badge>
+                  <span className="font-semibold text-fg">
+                    {c.platform === "INSTAGRAM" && c.authorName ? `@${c.authorName}` : (c.authorName ?? "Usuario")}
+                  </span>
+                  <span title={formatDate(c.createdAt, true)}>{timeAgo(c.createdAt)}</span>
+                  {c.parentExternalId && <Badge>Respuesta a otro comentario</Badge>}
+                  {c.handled ? <Badge tone="success">{c.repliedAt ? "Respondido" : "Atendido"}</Badge> : <Badge tone="warning">Pendiente</Badge>}
+                </div>
+                <p className="mt-1.5 whitespace-pre-wrap break-words text-sm text-fg">{c.text ?? "(sin texto)"}</p>
+                {(c.mediaPermalink || c.mediaCaption) && (
+                  <p className="mt-1 max-w-2xl truncate text-xs text-muted">
+                    En:{" "}
+                    {c.mediaPermalink ? (
+                      <a href={c.mediaPermalink} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                        {c.mediaCaption?.slice(0, 90) || "ver publicación"}
+                      </a>
+                    ) : (
+                      c.mediaCaption?.slice(0, 90)
+                    )}
+                  </p>
+                )}
+                {repliesOf(c.externalId).length > 0 && (
+                  <ul className="mt-2 space-y-1 border-l-2 border-line pl-3">
+                    {repliesOf(c.externalId).map((r) => (
+                      <li key={r.id} className="text-xs">
+                        <span className="font-semibold text-fg">{r.isOwn ? `Tienda${r.authorName ? ` (${r.authorName})` : ""}` : (r.authorName ?? "Usuario")}:</span>{" "}
+                        <span className="text-fg">{r.text}</span> <span className="text-muted">· {timeAgo(r.createdAt)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <CommentActions commentId={c.id} handled={c.handled} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <Pagination page={page} total={total} perPage={PER_PAGE} href={(p) => qs({ page: p })} />
+      </Card>
+    </>
+  );
+}

@@ -1,0 +1,43 @@
+# Redes en el CRM: mensajes, comentarios y métricas
+
+Qué agrega:
+
+| Sección | Qué muestra |
+| --- | --- |
+| **Panel → Mensajes de redes** | Instagram Direct y Messenger: historial, responder (dentro de las 24 h que permite Meta), abrir en Business Suite. La primera consulta de cada persona crea un lead (origen Instagram o Facebook). |
+| **Panel → Comentarios** | Comentarios de las publicaciones de Instagram y Facebook: responder en público, marcar atendido / pendiente. Las respuestas hechas desde la app de Instagram también los marcan como atendidos. |
+| **Admin → Métricas de redes** | Seguidores, alcance, visualizaciones, interacciones, visitas al perfil y clics al sitio por día; tabla de publicaciones (alcance, reproducciones, likes, comentarios, guardados, compartidos, % de interacción); conversaciones y leads que vinieron de redes. |
+
+Todo entra por el mismo webhook de los leads (`/api/integrations/meta/webhook`) y usa la misma app de Meta y el mismo usuario del sistema que ya publican en Instagram.
+
+## Configuración en Meta (una vez)
+
+En **developers.facebook.com → la app**:
+
+1. **Permisos** (Casos de uso → personalizar): `instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`, `instagram_manage_insights`, `pages_messaging`, `pages_read_user_content`, `pages_manage_engagement`, `read_insights` (además de los que ya tiene).
+2. **Webhooks**:
+   - Objeto **Instagram**: misma URL y token de verificación que Page → suscribir `messages` y `comments`.
+   - Objeto **Page** (ya configurado por los leads): sumar `messages` y `feed`.
+
+En **business.facebook.com → Configuración del negocio**:
+
+3. **Usuarios del sistema → publicador → Generar token nuevo** (que no venza) con todos los permisos de arriba + los que ya tenía (leads e Instagram) → reemplazar `META_ACCESS_TOKEN` en Vercel. Generar uno nuevo no invalida el que usa GitHub Actions.
+4. **Suscribir la página** a los campos nuevos (Graph API, con token de página):
+   `POST /{PAGE_ID}/subscribed_apps?subscribed_fields=leadgen,messages,feed`
+
+En la **app de Instagram** (cuenta de la tienda):
+
+5. Configuración → Privacidad → Mensajes → **Herramientas conectadas → Permitir acceso a los mensajes**.
+
+## En la tienda
+
+6. Vercel → Settings → Environment Variables: `CRON_SECRET` = texto aleatorio (activa la actualización diaria de métricas, 7:15 aprox.). Redeploy.
+7. Admin → Configuración → Integraciones → **Redes**: activar (usa el ID de página de Meta Lead Ads), elegir si se crean leads y a quién se asignan.
+8. Admin → Métricas de redes → **Actualizar ahora** (la primera vez trae 28 días).
+
+## Límites de Meta
+
+- Solo se puede **responder un mensaje dentro de las 24 h** desde el último mensaje de la persona. Pasado ese plazo, responder desde la app de Instagram o Business Suite.
+- Para una app que maneja solo la página y el Instagram del propio negocio alcanza el **acceso estándar**. Si los mensajes de personas que no tienen rol en la app no llegan, hay que pedir **acceso avanzado** a `instagram_manage_messages` / `pages_messaging` (revisión de la app + verificación del negocio).
+- Las métricas de Facebook cambian seguido: si Meta deja de dar alguna, la sincronización sigue con las demás y el detalle queda en Admin → Auditoría (`social_sync`).
+- Las historias de Instagram no se listan como publicaciones (la API solo las devuelve por 24 h).

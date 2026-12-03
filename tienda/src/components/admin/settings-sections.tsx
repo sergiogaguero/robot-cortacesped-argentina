@@ -273,7 +273,7 @@ export function FeaturesTab({ f, mpToken }: { f: Settings["features"]; mpToken: 
 
 // ─────────────────────────── Integraciones ───────────────────────────
 
-export type EnvStatus = { metaAccessToken: boolean; metaAppSecret: boolean; metaVerifyToken: boolean; metaCapiToken: boolean; mpAccessToken: boolean; mpWebhookSecret: boolean };
+export type EnvStatus = { metaAccessToken: boolean; metaAppSecret: boolean; metaVerifyToken: boolean; metaCapiToken: boolean; mpAccessToken: boolean; mpWebhookSecret: boolean; cronSecret: boolean };
 
 export function IntegrationsTab({
   s,
@@ -332,6 +332,43 @@ export function IntegrationsTab({
           {s.metaLeads.enabled && !(env.metaAccessToken && env.metaAppSecret && env.metaVerifyToken) && (
             <Alert tone="warning">La integración está activa pero faltan variables de entorno: los leads no van a poder ingresar.</Alert>
           )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Redes: mensajes, comentarios y métricas"
+          description="Instagram Direct, Messenger y comentarios entran al panel; las métricas se ven en Métricas de redes. Usa la página de arriba y su Instagram vinculado."
+          actions={
+            <a href={`${REPO_DOCS}/REDES.md`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline">
+              Guía de configuración (docs/REDES.md)
+            </a>
+          }
+        />
+        <CardBody className="space-y-4">
+          <Checkbox name="social.enabled" defaultChecked={s.social.enabled} label="Recibir mensajes y comentarios, y sincronizar métricas" />
+          <Checkbox
+            name="social.createLeads"
+            defaultChecked={s.social.createLeads}
+            label="Crear un lead con la primera consulta de cada persona"
+            hint="Si está apagado, el lead se crea a mano desde la conversación."
+          />
+          <Field label="Asignar los leads de redes a" htmlFor="social.autoAssignToId">
+            <Select id="social.autoAssignToId" name="social.autoAssignToId" defaultValue={s.social.autoAssignToId} className="sm:max-w-sm">
+              <option value="">Nadie (quedan sin asignar)</option>
+              {staff.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name} ({ROLE_LABEL[u.role]})
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <EnvChip name="META_ACCESS_TOKEN" present={env.metaAccessToken} />
+            <EnvChip name="CRON_SECRET" present={env.cronSecret} optional />
+          </div>
+          <p className="text-xs text-muted">CRON_SECRET activa la actualización diaria automática de métricas. Los permisos y campos de webhook que hay que sumar en Meta están en la guía.</p>
+          {s.social.enabled && !s.metaLeads.pageId && <Alert tone="warning">Falta el ID de la página de Facebook (arriba).</Alert>}
         </CardBody>
       </Card>
 

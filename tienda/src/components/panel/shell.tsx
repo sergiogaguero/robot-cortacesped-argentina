@@ -8,12 +8,15 @@ const SELLER_NAV: NavItem[] = [
   { href: "/panel", label: "Inicio", icon: "home" },
   { href: "/panel/pedidos", label: "Pedidos", icon: "cart" },
   { href: "/panel/leads", label: "Leads", icon: "inbox" },
+  { href: "/panel/redes", label: "Mensajes de redes", icon: "chat" },
+  { href: "/panel/comentarios", label: "Comentarios", icon: "comment" },
   { href: "/panel/clientes", label: "Clientes", icon: "users" },
   { href: "/panel/productos", label: "Productos", icon: "box" },
 ];
 
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Métricas", icon: "chart" },
+  { href: "/admin/redes", label: "Métricas de redes", icon: "heart" },
   { href: "/admin/configuracion", label: "Configuración", icon: "settings" },
   { href: "/admin/envios", label: "Envíos", icon: "truck" },
   { href: "/admin/cupones", label: "Cupones", icon: "tag" },

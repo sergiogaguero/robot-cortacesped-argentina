@@ -77,6 +77,7 @@ export const LEAD_SOURCE_LABEL: Record<string, string> = {
   WEB_CONTACT: "Formulario web",
   WHATSAPP: "WhatsApp",
   INSTAGRAM: "Instagram",
+  FACEBOOK: "Facebook / Messenger",
   MANUAL: "Carga manual",
   CSV_IMPORT: "Importación CSV",
 };
@@ -112,3 +113,5 @@ export function slugify(s: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
+
+export const SOCIAL_PLATFORM_LABEL: Record<string, string> = { INSTAGRAM: "Instagram", FACEBOOK: "Facebook" };

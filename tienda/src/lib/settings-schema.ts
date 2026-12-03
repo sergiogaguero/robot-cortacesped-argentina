@@ -118,6 +118,11 @@ export const settingsSchema = z.object({
     .object({
       /** Recibir leads de formularios de Meta (Facebook / Instagram Lead Ads) */
       metaLeads: z.object({ enabled: bool(), pageId: str(""), autoAssignToId: str("") }).default({}),
+      /**
+       * Redes: mensajes directos (Instagram / Messenger), comentarios y métricas.
+       * Usa la misma página de Facebook que metaLeads.pageId (y su Instagram vinculado).
+       */
+      social: z.object({ enabled: bool(), createLeads: bool(true), autoAssignToId: str("") }).default({}),
       /** Píxel de Meta en la tienda + Conversions API para pedidos */
       metaPixel: z.object({ enabled: bool(), pixelId: str(""), capiEnabled: bool() }).default({}),
       /** Google Analytics 4 */
