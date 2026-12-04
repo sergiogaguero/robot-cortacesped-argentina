@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-04T00:08:45.094Z",
+  "syncedAt": "2026-12-04T15:07:59.022Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1063,7 +1063,7 @@
     },
     "2026-12-03-reel-38-vacaciones-diciembre#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/38-vacaciones-diciembre.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-03T23:42:00.258Z"
+      "intento": "2026-12-04T04:15:31.583Z"
     },
     "2026-12-03-historia-reel-38-vacaciones-diciembre": {
       "mediaId": "18116296550142250",
@@ -1071,7 +1071,7 @@
     },
     "2026-12-03-historia-reel-38-vacaciones-diciembre#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/38-vacaciones-diciembre.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-03T23:42:42.233Z"
+      "intento": "2026-12-04T05:15:56.217Z"
     }
   },
   "health": [
