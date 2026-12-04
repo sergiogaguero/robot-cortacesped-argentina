@@ -163,8 +163,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <Th>Nombre</Th>
                 <Th>Rol</Th>
                 <Th>Estado</Th>
-                <Th>Último ingreso</Th>
-                <Th>Alta</Th>
+                <Th className="hidden md:table-cell">Último ingreso</Th>
+                <Th className="hidden md:table-cell">Alta</Th>
                 <Th className="text-right">Acciones</Th>
               </tr>
             </thead>
@@ -190,8 +190,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       </Badge>
                     )}
                   </Td>
-                  <Td className="text-xs text-muted">{u.lastLoginAt ? timeAgo(u.lastLoginAt) : "Nunca"}</Td>
-                  <Td className="text-xs text-muted">{formatDate(u.createdAt)}</Td>
+                  <Td className="text-xs text-muted hidden md:table-cell">{u.lastLoginAt ? timeAgo(u.lastLoginAt) : "Nunca"}</Td>
+                  <Td className="text-xs text-muted hidden md:table-cell">{formatDate(u.createdAt)}</Td>
                   <Td className="text-right">
                     <LinkButton href={`/admin/usuarios?editar=${u.id}`} variant="outline" size="sm">
                       Editar

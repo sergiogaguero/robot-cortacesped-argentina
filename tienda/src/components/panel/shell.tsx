@@ -35,7 +35,7 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
     <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
         <div className="flex h-full flex-col">
-          <Link href="/panel" className="flex items-center gap-3 px-5 py-4">
+          <Link href="/panel" className="flex items-center gap-3 py-4 pr-24 pl-5 lg:pr-5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={s.branding.logoUrl} alt="" className="h-8 w-auto max-w-[96px] object-contain" />
             <span className="text-sm font-bold leading-tight text-fg">{s.store.name}</span>

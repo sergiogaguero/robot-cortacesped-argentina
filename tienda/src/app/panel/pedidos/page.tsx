@@ -117,13 +117,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             <thead>
               <tr>
                 <Th>Código</Th>
-                <Th>Fecha</Th>
+                <Th className="hidden md:table-cell">Fecha</Th>
                 <Th>Cliente</Th>
-                <Th>Contacto</Th>
+                <Th className="hidden md:table-cell">Contacto</Th>
                 <Th className="text-right">Total</Th>
-                <Th>Pago preferido</Th>
+                <Th className="hidden md:table-cell">Pago preferido</Th>
                 <Th>Estado</Th>
-                <Th>Asignado</Th>
+                <Th className="hidden md:table-cell">Asignado</Th>
               </tr>
             </thead>
             <tbody>
@@ -133,8 +133,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <Link href={`/panel/pedidos/${o.id}`} className="text-primary hover:underline">
                       {orderCode(o.number)}
                     </Link>
+                    <div className="text-xs font-normal text-muted md:hidden">{timeAgo(o.createdAt)}</div>
                   </Td>
-                  <Td className="whitespace-nowrap">
+                  <Td className="whitespace-nowrap hidden md:table-cell">
                     <div>{formatDate(o.createdAt)}</div>
                     <div className="text-xs text-muted">{timeAgo(o.createdAt)}</div>
                   </Td>
@@ -146,7 +147,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       {[o.city, o.province].filter(Boolean).join(", ") || "—"} · {o._count.items} {o._count.items === 1 ? "ítem" : "ítems"}
                     </div>
                   </Td>
-                  <Td className="text-xs">
+                  <Td className="text-xs hidden md:table-cell">
                     <div className="max-w-52 truncate">{o.email}</div>
                     <div className="text-muted">{o.phone}</div>
                   </Td>
@@ -154,12 +155,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <div className="font-semibold">{formatMoney(Number(o.total), o.currency as Currency)}</div>
                     {o.currency === "USD" && o.totalARS && <div className="text-xs text-muted">{formatMoney(Number(o.totalARS), "ARS")}</div>}
                   </Td>
-                  <Td className="text-xs">{PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod}</Td>
+                  <Td className="text-xs hidden md:table-cell">{PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod}</Td>
                   <Td className="whitespace-nowrap">
                     <OrderStatusBadge status={o.status} />
                     {o.regretAt && <div className="mt-1 text-xs font-semibold text-danger">Arrepentimiento</div>}
                   </Td>
-                  <Td className="text-xs whitespace-nowrap">{o.assignedTo?.name ?? <span className="text-muted">Sin asignar</span>}</Td>
+                  <Td className="text-xs whitespace-nowrap hidden md:table-cell">{o.assignedTo?.name ?? <span className="text-muted">Sin asignar</span>}</Td>
                 </tr>
               ))}
             </tbody>

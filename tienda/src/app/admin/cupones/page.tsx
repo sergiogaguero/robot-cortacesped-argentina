@@ -102,9 +102,9 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
               <tr>
                 <Th>Código</Th>
                 <Th>Descuento</Th>
-                <Th>Mínimo</Th>
-                <Th>Usos</Th>
-                <Th>Vigencia</Th>
+                <Th className="hidden md:table-cell">Mínimo</Th>
+                <Th className="hidden md:table-cell">Usos</Th>
+                <Th className="hidden md:table-cell">Vigencia</Th>
                 <Th>Estado</Th>
                 <Th className="text-right">Acciones</Th>
               </tr>
@@ -116,12 +116,12 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
                   <tr key={c.id}>
                     <Td className="font-mono font-semibold">{c.code}</Td>
                     <Td className="tabular-nums">{c.type === "PERCENT" ? `${Number(c.value).toLocaleString("es-AR")} %` : formatMoney(Number(c.value), currency)}</Td>
-                    <Td className="tabular-nums">{c.minSubtotal != null ? formatMoney(Number(c.minSubtotal), currency) : "—"}</Td>
-                    <Td className="tabular-nums">
+                    <Td className="tabular-nums hidden md:table-cell">{c.minSubtotal != null ? formatMoney(Number(c.minSubtotal), currency) : "—"}</Td>
+                    <Td className="tabular-nums hidden md:table-cell">
                       {fmtInt(c.uses)}
                       {c.maxUses != null && ` / ${fmtInt(c.maxUses)}`}
                     </Td>
-                    <Td className="text-xs text-muted">
+                    <Td className="text-xs text-muted hidden md:table-cell">
                       {c.startsAt || c.endsAt ? `${c.startsAt ? formatDate(c.startsAt) : "ya"} → ${c.endsAt ? formatDate(c.endsAt) : "sin fin"}` : "Siempre"}
                     </Td>
                     <Td>

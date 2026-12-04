@@ -114,12 +114,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             <thead>
               <tr>
                 <Th>Cliente</Th>
-                <Th>Contacto</Th>
-                <Th>Localidad</Th>
+                <Th className="hidden md:table-cell">Contacto</Th>
+                <Th className="hidden md:table-cell">Localidad</Th>
                 <Th className="text-right">Pedidos</Th>
                 <Th className="text-right">Total gastado</Th>
-                <Th>Último pedido</Th>
-                <Th>Etiquetas</Th>
+                <Th className="hidden md:table-cell">Último pedido</Th>
+                <Th className="hidden md:table-cell">Etiquetas</Th>
               </tr>
             </thead>
             <tbody>
@@ -136,15 +136,15 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                         {c._count.leads ? ` · ${c._count.leads} ${c._count.leads === 1 ? "lead" : "leads"}` : ""}
                       </div>
                     </Td>
-                    <Td className="text-xs">
+                    <Td className="text-xs hidden md:table-cell">
                       <div className="max-w-52 truncate">{c.email ?? "—"}</div>
                       <div className="text-muted">{c.phone ?? ""}</div>
                     </Td>
-                    <Td className="text-xs">{[c.city, c.province].filter(Boolean).join(", ") || "—"}</Td>
+                    <Td className="text-xs hidden md:table-cell">{[c.city, c.province].filter(Boolean).join(", ") || "—"}</Td>
                     <Td className="text-right tabular-nums">{c._count.orders}</Td>
                     <Td className="text-right font-medium whitespace-nowrap tabular-nums">{spentBy.get(c.id)?.join(" + ") ?? <span className="text-muted">—</span>}</Td>
-                    <Td className="text-xs whitespace-nowrap">{lastAt ? <span title={formatDate(lastAt, true)}>{timeAgo(lastAt)}</span> : <span className="text-muted">—</span>}</Td>
-                    <Td>
+                    <Td className="text-xs whitespace-nowrap hidden md:table-cell">{lastAt ? <span title={formatDate(lastAt, true)}>{timeAgo(lastAt)}</span> : <span className="text-muted">—</span>}</Td>
+                    <Td className="hidden md:table-cell">
                       <div className="flex flex-wrap gap-1">
                         {c.tags.map((t) => (
                           <Link key={t} href={`/panel/clientes?etiqueta=${encodeURIComponent(t)}`}>

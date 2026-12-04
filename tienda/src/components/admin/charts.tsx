@@ -19,7 +19,9 @@ function niceScale(max: number, ticks = 4): { max: number; step: number } {
 
 function SrTable({ caption, headers, rows }: { caption: string; headers: string[]; rows: (string | number)[][] }) {
   return (
-    <table className="sr-only">
+    // El div recorta la tabla (una tabla no respeta el ancho de sr-only y desbordaba en celulares)
+    <div className="sr-only">
+    <table>
       <caption>{caption}</caption>
       <thead>
         <tr>
@@ -38,6 +40,7 @@ function SrTable({ caption, headers, rows }: { caption: string; headers: string[
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
