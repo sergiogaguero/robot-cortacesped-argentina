@@ -44,7 +44,7 @@ export const getCurrentUser = cache(async () => {
   if (!session) return null;
   const user = await db.user.findUnique({
     where: { id: session.sub },
-    select: { id: true, email: true, name: true, role: true, active: true, phone: true },
+    select: { id: true, email: true, name: true, role: true, active: true, phone: true, mustChangePassword: true },
   });
   if (!user || !user.active) return null;
   return user;
@@ -57,6 +57,8 @@ export async function requireRole(roles: SessionRole[], loginPath = "/ingresar")
   const user = await getCurrentUser();
   if (!user) redirect(loginPath);
   if (!roles.includes(user.role)) redirect("/");
+  // Contraseña inicial o restablecida: primero tiene que elegir una nueva
+  if (user.mustChangePassword && user.role !== "CUSTOMER") redirect("/cambiar-clave");
   return user;
 }
 
