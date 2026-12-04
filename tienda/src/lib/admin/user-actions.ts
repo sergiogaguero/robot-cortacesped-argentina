@@ -34,14 +34,15 @@ export async function createStaffUser(_prev: ActionState, fd: FormData): Promise
   if (!parsed.success) return fail(zodMessage(parsed.error, LABELS));
   const { password: plain, ...data } = parsed.data;
   try {
-    const u = await db.user.create({ data: { ...data, passwordHash: await hashPassword(plain) } });
-    await audit(me.id, "user.create", "User", u.id, { ...data });
+    const mustChangePassword = checked(fd, "mustChange");
+    const u = await db.user.create({ data: { ...data, mustChangePassword, passwordHash: await hashPassword(plain) } });
+    await audit(me.id, "user.create", "User", u.id, { ...data, mustChangePassword });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return fail("Ya existe un usuario con ese email");
     throw err;
   }
   revalidatePath("/admin/usuarios");
-  return ok(`Usuario ${data.email} creado. Pasale la contraseña inicial por un canal seguro.`);
+  return ok(`Usuario ${data.email} creado. Pasale la contraseña inicial por un canal seguro${checked(fd, "mustChange") ? "; al ingresar le vamos a pedir que la cambie" : ""}.`);
 }
 
 const updateSchema = z.object({
@@ -91,8 +92,13 @@ export async function resetUserPassword(_prev: ActionState, fd: FormData): Promi
   if (!parsed.success) return fail(zodMessage(parsed.error, { "": "Contraseña" }));
   const target = await db.user.findUnique({ where: { id }, select: { id: true, email: true } });
   if (!target) return fail("El usuario ya no existe");
-  await db.user.update({ where: { id }, data: { passwordHash: await hashPassword(parsed.data) } });
-  await audit(me.id, "user.reset_password", "User", id, { email: target.email });
-  return ok("Contraseña actualizada. Las sesiones abiertas siguen activas hasta que venzan.");
+  const mustChangePassword = id !== me.id && checked(fd, "mustChange");
+  await db.user.update({ where: { id }, data: { passwordHash: await hashPassword(parsed.data), mustChangePassword } });
+  await audit(me.id, "user.reset_password", "User", id, { email: target.email, mustChangePassword });
+  return ok(
+    mustChangePassword
+      ? "Contraseña actualizada. Al ingresar le vamos a pedir que elija una nueva."
+      : "Contraseña actualizada. Las sesiones abiertas siguen activas hasta que venzan.",
+  );
 }
 

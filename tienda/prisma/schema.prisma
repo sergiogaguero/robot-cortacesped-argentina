@@ -28,6 +28,8 @@ model User {
   passwordHash String
   role         Role      @default(CUSTOMER)
   active       Boolean   @default(true)
+  /// Tiene que elegir una contraseña nueva al ingresar (contraseña inicial o restablecida por un admin).
+  mustChangePassword Boolean @default(false)
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

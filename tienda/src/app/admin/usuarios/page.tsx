@@ -33,7 +33,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       orderBy: [{ role: "asc" }, { name: "asc" }],
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE,
-      select: { id: true, name: true, email: true, phone: true, role: true, active: true, lastLoginAt: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true, role: true, active: true, mustChangePassword: true, lastLoginAt: true, createdAt: true },
     }),
     db.user.count({ where }),
     db.user.groupBy({ by: ["role"], _count: { _all: true } }),
@@ -96,6 +96,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <Field label="Nueva contraseña" htmlFor="reset-password" hint="Mínimo 8 caracteres. Pasásela al usuario por un canal seguro.">
                 <Input id="reset-password" name="password" type="text" minLength={8} required autoComplete="new-password" />
               </Field>
+              {!isMe && <Checkbox name="mustChange" defaultChecked label="Pedirle que la cambie al ingresar" />}
             </ActionForm>
           </CardBody>
         </Card>
@@ -124,6 +125,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <Input id="password" name="password" type="text" minLength={8} required autoComplete="new-password" />
                 </Field>
               </div>
+              <Checkbox name="mustChange" defaultChecked label="Pedirle que la cambie al ingresar" hint="La primera vez que entre va a tener que elegir su propia contraseña." />
             </ActionForm>
           </CardBody>
         </Card>
@@ -180,7 +182,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <Td>
                     <Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge>
                   </Td>
-                  <Td>{u.active ? <Badge tone="success">Activo</Badge> : <Badge tone="danger">Inactivo</Badge>}</Td>
+                  <Td>
+                    {u.active ? <Badge tone="success">Activo</Badge> : <Badge tone="danger">Inactivo</Badge>}
+                    {u.active && u.mustChangePassword && (
+                      <Badge tone="warning" className="ml-1">
+                        Cambio de contraseña pendiente
+                      </Badge>
+                    )}
+                  </Td>
                   <Td className="text-xs text-muted">{u.lastLoginAt ? timeAgo(u.lastLoginAt) : "Nunca"}</Td>
                   <Td className="text-xs text-muted">{formatDate(u.createdAt)}</Td>
                   <Td className="text-right">
