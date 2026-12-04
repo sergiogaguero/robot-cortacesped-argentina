@@ -1,5 +1,3 @@
-import { site } from "@/config/site";
-
 const formatter = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 
 export const CONSULT_LABEL = "Consultar precio";
@@ -22,9 +20,4 @@ export function formatARS(ars: number): string {
 
 export function usdToArs(usd: number, rate: number): number {
   return Math.round(usd * rate);
-}
-
-/** Precio sin IVA (como está en src/content/products) → precio final con IVA, redondeado al dólar. */
-export function conIva(usd: number): number {
-  return Math.round(usd * (1 + site.iva));
 }

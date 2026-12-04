@@ -1,3 +1,5 @@
+import { DEFAULT_CRM_URL } from "@/lib/crm";
+
 export const site = {
   url: "https://www.robotscortacesped.com.ar",
   name: "Robot Cortacésped Argentina",
@@ -14,8 +16,6 @@ export const site = {
   terramow: "https://www.terramow.com/",
   location: { locality: "Buenos Aires", country: "AR" },
   exchangeRate: { fallback: 1565, ttlMinutes: 60, timeoutMs: 4000 },
-  /** IVA que se suma a los precios de los productos (en los JSON van sin IVA; el sitio muestra el final). */
-  iva: 0.21,
   googleSiteVerification: "1yzojphGNe10deN-CMqx2NHtcYYhzQPkoySsWLobITI",
 } as const;
 
@@ -24,3 +24,6 @@ export const gaId: string = import.meta.env.PUBLIC_GA_ID ?? "";
 
 /** URL de la tienda online. Vacío = los botones "Comprar online" no se muestran. */
 export const storeUrl: string = (import.meta.env.PUBLIC_STORE_URL ?? "").replace(/\/$/, "");
+
+/** CRM (la tienda): de ahí salen productos, precios y la cotización para mostrar pesos. */
+export const crmUrl: string = (import.meta.env.PUBLIC_CRM_URL || storeUrl || DEFAULT_CRM_URL).replace(/\/$/, "");

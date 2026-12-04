@@ -1,7 +1,13 @@
-export type RateSource = "bluelytics" | "dolarapi" | "fallback";
+export type RateSource = "tienda" | "bluelytics" | "dolarapi" | "fallback";
 
 function positiveNumber(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/** <CRM>/api/exchange-rate → { rate } (la cotización que usa la tienda, con su recargo si tiene) */
+export function parseTiendaRate(json: unknown): number | null {
+  const root = json as { rate?: unknown } | null;
+  return positiveNumber(root?.rate);
 }
 
 /** https://api.bluelytics.com.ar/v2/latest → { blue: { value_sell } } (dólar blue, venta) */
