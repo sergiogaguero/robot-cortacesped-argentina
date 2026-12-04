@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Textarea } from "@/components/ui";
-import { createSocialLead, pollCommentsNow, privateReplyComment, replySocialComment, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
+import { createSocialLead, importHistoryNow, pollCommentsNow, privateReplyComment, replySocialComment, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
 import { QuickReplyPicker, type QuickReplyData } from "./quick-replies";
 import { ActionForm, SubmitButton, useActionForm } from "./action-form";
 
@@ -140,6 +140,16 @@ export function PollCommentsButton() {
     <ActionForm action={pollCommentsNow} className="inline-flex flex-col items-end">
       <SubmitButton size="sm" variant="outline" pendingText="Buscando…">
         Buscar comentarios nuevos
+      </SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function ImportHistoryButton() {
+  return (
+    <ActionForm action={importHistoryNow} className="inline-flex flex-col items-end">
+      <SubmitButton size="sm" variant="outline" pendingText="Trayendo… (puede tardar)">
+        Traer conversaciones anteriores
       </SubmitButton>
     </ActionForm>
   );
