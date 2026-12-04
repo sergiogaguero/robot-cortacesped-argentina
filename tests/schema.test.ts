@@ -27,7 +27,7 @@ describe("JSON-LD", () => {
     const p = asRecord(ldProduct(v1000, { url: "https://x/productos/v1000", imageUrl: "https://x/i.webp" }));
     expect(p["@type"]).toBe("Product");
     expect(p.brand).toEqual({ "@type": "Brand", name: "TerraMow" });
-    expect(p.offers.price).toBe(2541); // 2100 sin IVA + 21 %
+    expect(p.offers.price).toBe(2100); // precio final, como en el CRM
     expect(p.offers.priceCurrency).toBe("USD");
     expect(p.offers.availability).toBe("https://schema.org/InStock");
     expect(p.offers.url).toBe("https://x/productos/v1000");
