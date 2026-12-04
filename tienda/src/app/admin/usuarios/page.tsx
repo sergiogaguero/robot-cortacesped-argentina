@@ -161,7 +161,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <thead>
               <tr>
                 <Th>Nombre</Th>
-                <Th>Rol</Th>
+                <Th className="hidden md:table-cell">Rol</Th>
                 <Th>Estado</Th>
                 <Th className="hidden md:table-cell">Último ingreso</Th>
                 <Th className="hidden md:table-cell">Alta</Th>
@@ -178,8 +178,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       {u.email}
                       {u.phone && ` · ${u.phone}`}
                     </span>
+                    <span className="mt-1 block md:hidden">
+                      <Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge>
+                    </span>
                   </Td>
-                  <Td>
+                  <Td className="hidden md:table-cell">
                     <Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge>
                   </Td>
                   <Td>
