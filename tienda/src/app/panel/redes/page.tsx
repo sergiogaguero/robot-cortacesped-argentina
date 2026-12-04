@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Prisma, SocialPlatform } from "@prisma/client";
 import { Alert, Badge, Card, CardHeader, EmptyState, ExternalButton, LeadStatusBadge, LinkButton, PageHeader, cn } from "@/components/ui";
 import { FilterTabs } from "@/components/panel/pagination";
-import { CreateSocialLeadButton, SocialReplyForm } from "@/components/panel/social-forms";
+import { CreateSocialLeadButton, ImportHistoryButton, SocialReplyForm } from "@/components/panel/social-forms";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
@@ -12,6 +12,7 @@ import { canReply, REPLY_WINDOW_MS } from "@/lib/social-parse";
 import { getQuickReplyData } from "@/lib/quick-replies-server";
 
 export const metadata = { title: "Redes · Panel" };
+export const maxDuration = 60;
 
 const PLATFORMS = ["INSTAGRAM", "FACEBOOK"];
 
@@ -43,7 +44,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
     ...(unreadOnly ? { unread: { gt: 0 } } : {}),
   };
   const [conversations, counts, unreadTotal] = await Promise.all([
-    db.socialConversation.findMany({ where, orderBy: { lastMessageAt: "desc" }, take: 100, include: { lead: { select: { id: true, status: true } } } }),
+    db.socialConversation.findMany({ where, orderBy: { lastMessageAt: "desc" }, take: 300, include: { lead: { select: { id: true, status: true } } } }),
     db.socialConversation.groupBy({ by: ["platform"], _count: { _all: true } }),
     db.socialConversation.count({ where: { unread: { gt: 0 } } }),
   ]);
@@ -93,6 +94,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
             <ExternalButton href={inboxUrl} variant="outline" size="sm">
               Abrir Business Suite ↗
             </ExternalButton>
+            <ImportHistoryButton />
           </>
         }
       />

@@ -7,6 +7,7 @@ import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { createLeadForConversation } from "@/lib/social";
+import { importSocialHistory } from "@/lib/social-history";
 import { syncRecentComments } from "@/lib/social-comments-sync";
 import { replyToComment, sendDirectMessage, sendPrivateReply } from "@/lib/social-graph";
 import { canPrivateReply, canReply, messagePreview } from "@/lib/social-parse";
@@ -181,4 +182,20 @@ export async function privateReplyComment(_prev: ActionState, fd: FormData): Pro
   revalidatePath("/panel/comentarios");
   revalidatePath("/panel/redes");
   return { ok: true, message: "Mensaje privado enviado. Si responde, la conversación aparece en Mensajes de redes." };
+}
+
+/** Panel → Mensajes de redes → Traer conversaciones anteriores (por tandas). */
+export async function importHistoryNow(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireStaff();
+  const pageId = await pageIdOrError();
+  if (typeof pageId !== "string") return pageId;
+  const r = await importSocialHistory(fd.get("restart") === "1");
+  revalidatePath("/panel/redes");
+  if (r.errors.length && !r.conversations) return { error: `No se pudieron traer las conversaciones: ${r.errors[0]}` };
+  const summary = `${r.conversations} conversación${r.conversations === 1 ? "" : "es"} revisada${r.conversations === 1 ? "" : "s"}, ${r.messages} mensaje${r.messages === 1 ? "" : "s"} nuevo${r.messages === 1 ? "" : "s"}`;
+  return {
+    ok: true,
+    message: r.done ? `Listo: ${summary}.` : `${summary}. Quedan más: tocá el botón otra vez para seguir.`,
+    data: { done: r.done },
+  };
 }
