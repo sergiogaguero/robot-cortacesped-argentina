@@ -87,10 +87,10 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
             <thead>
               <tr>
                 <Th>Zona</Th>
-                <Th>Provincias</Th>
+                <Th className="hidden md:table-cell">Provincias</Th>
                 <Th className="text-right">Precio</Th>
-                <Th className="text-right">Gratis desde</Th>
-                <Th>Plazo</Th>
+                <Th className="text-right hidden md:table-cell">Gratis desde</Th>
+                <Th className="hidden md:table-cell">Plazo</Th>
                 <Th>Estado</Th>
                 <Th className="text-right">Acciones</Th>
               </tr>
@@ -102,10 +102,10 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
                     {z.name}
                     <span className="block text-xs text-muted">Orden {z.sortOrder}</span>
                   </Td>
-                  <Td className="max-w-xs text-xs text-muted">{z.provinces.length ? z.provinces.join(", ") : <Badge tone="info">Todo el país</Badge>}</Td>
+                  <Td className="max-w-xs text-xs text-muted hidden md:table-cell">{z.provinces.length ? z.provinces.join(", ") : <Badge tone="info">Todo el país</Badge>}</Td>
                   <Td className="text-right tabular-nums">{Number(z.price) === 0 ? "Gratis" : formatMoney(Number(z.price), currency)}</Td>
-                  <Td className="text-right tabular-nums">{z.freeFrom != null ? formatMoney(Number(z.freeFrom), currency) : "—"}</Td>
-                  <Td className="text-xs">{z.eta ?? "—"}</Td>
+                  <Td className="text-right tabular-nums hidden md:table-cell">{z.freeFrom != null ? formatMoney(Number(z.freeFrom), currency) : "—"}</Td>
+                  <Td className="text-xs hidden md:table-cell">{z.eta ?? "—"}</Td>
                   <Td>{z.active ? <Badge tone="success">Activa</Badge> : <Badge>Inactiva</Badge>}</Td>
                   <Td className="text-right whitespace-nowrap">
                     <div className="flex justify-end gap-2">

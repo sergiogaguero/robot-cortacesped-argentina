@@ -139,11 +139,11 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 </Th>
                 <Th>Fecha</Th>
                 <Th>Nombre</Th>
-                <Th>Contacto</Th>
-                <Th>Origen</Th>
-                <Th>Interés</Th>
+                <Th className="hidden md:table-cell">Contacto</Th>
+                <Th className="hidden md:table-cell">Origen</Th>
+                <Th className="hidden md:table-cell">Interés</Th>
                 <Th>Estado</Th>
-                <Th>Asignado</Th>
+                <Th className="hidden md:table-cell">Asignado</Th>
               </tr>
             </thead>
             <tbody>
@@ -160,25 +160,26 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     <Link href={`/panel/leads/${l.id}`} className="font-medium text-fg hover:text-primary">
                       {l.name ?? l.email ?? l.phone ?? "Sin nombre"}
                     </Link>
+                    <div className="text-xs text-muted md:hidden">{LEAD_SOURCE_LABEL[l.source]}</div>
                     {l.customer && (
                       <div className="text-xs">
                         <Badge tone="success">Cliente</Badge>
                       </div>
                     )}
                   </Td>
-                  <Td className="text-xs">
+                  <Td className="text-xs hidden md:table-cell">
                     <div className="max-w-52 truncate">{l.email ?? "—"}</div>
                     <div className="text-muted">{l.phone ?? ""}</div>
                   </Td>
-                  <Td className="text-xs">
+                  <Td className="text-xs hidden md:table-cell">
                     {LEAD_SOURCE_LABEL[l.source]}
                     {(l.campaign || l.formName) && <div className="max-w-48 truncate text-muted">{l.campaign ?? l.formName}</div>}
                   </Td>
-                  <Td className="max-w-48 truncate text-xs">{l.productInterest ?? "—"}</Td>
+                  <Td className="max-w-48 truncate text-xs hidden md:table-cell">{l.productInterest ?? "—"}</Td>
                   <Td>
                     <LeadStatusBadge status={l.status} />
                   </Td>
-                  <Td className="text-xs whitespace-nowrap">{l.assignedTo?.name ?? <span className="text-muted">Sin asignar</span>}</Td>
+                  <Td className="text-xs whitespace-nowrap hidden md:table-cell">{l.assignedTo?.name ?? <span className="text-muted">Sin asignar</span>}</Td>
                 </ClickableRow>
               ))}
             </tbody>
