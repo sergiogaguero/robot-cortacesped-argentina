@@ -137,7 +137,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 <Th className="w-8">
                   <SelectAllCheckbox formId="leads-bulk" />
                 </Th>
-                <Th>Fecha</Th>
+                <Th className="hidden md:table-cell">Fecha</Th>
                 <Th>Nombre</Th>
                 <Th className="hidden md:table-cell">Contacto</Th>
                 <Th className="hidden md:table-cell">Origen</Th>
@@ -152,7 +152,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                   <Td className="w-8">
                     <input type="checkbox" name="ids" value={l.id} aria-label={`Elegir ${l.name ?? "lead"}`} className="h-4 w-4 accent-[var(--color-primary)]" />
                   </Td>
-                  <Td className="whitespace-nowrap">
+                  <Td className="whitespace-nowrap hidden md:table-cell">
                     <div>{formatDate(l.createdAt)}</div>
                     <div className="text-xs text-muted">{timeAgo(l.createdAt)}</div>
                   </Td>
@@ -160,7 +160,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     <Link href={`/panel/leads/${l.id}`} className="font-medium text-fg hover:text-primary">
                       {l.name ?? l.email ?? l.phone ?? "Sin nombre"}
                     </Link>
-                    <div className="text-xs text-muted md:hidden">{LEAD_SOURCE_LABEL[l.source]}</div>
+                    <div className="text-xs text-muted md:hidden">{LEAD_SOURCE_LABEL[l.source]} · {timeAgo(l.createdAt)}</div>
                     {l.customer && (
                       <div className="text-xs">
                         <Badge tone="success">Cliente</Badge>
