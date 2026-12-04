@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActivityType } from "@prisma/client";
-import { requireStaff } from "@/lib/auth";
+import { requireAdmin, requireStaff } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { ACTIVITY_LABEL, CONTACT_TYPES, formObject, optStr, zodState, type ActionState } from "./common";
@@ -95,4 +95,22 @@ export async function addCustomerActivity(_prev: ActionState, fd: FormData): Pro
   await audit(user.id, type === "NOTE" ? "customer.note" : "customer.contact", "Customer", customerId, { type });
   refresh(customerId);
   return { ok: true, message: `${ACTIVITY_LABEL[type]} registrada` };
+}
+
+/** Borra un cliente (solo administradores). No se puede si tiene pedidos: el historial de ventas se conserva. */
+export async function deleteCustomer(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireAdmin();
+  const customerId = z.string().min(1).max(40).safeParse(fd.get("customerId"));
+  if (!customerId.success) return { error: "Cliente inválido" };
+  if (fd.get("confirm") !== "on") return { error: "Marcá la casilla para confirmar el borrado" };
+  const c = await db.customer.findUnique({ where: { id: customerId.data }, include: { _count: { select: { orders: true, leads: true } } } });
+  if (!c) return { error: "El cliente ya no existe" };
+  if (c._count.orders > 0) {
+    return { error: `No se puede borrar: tiene ${c._count.orders} pedido${c._count.orders === 1 ? "" : "s"}. Cancelalos o dejalo como está.` };
+  }
+  await db.customer.delete({ where: { id: c.id } });
+  await audit(user.id, "customer.delete", "Customer", c.id, { name: c.name, email: c.email, phone: c.phone, leads: c._count.leads });
+  revalidatePath("/panel/clientes");
+  revalidatePath("/panel/leads");
+  redirect("/panel/clientes");
 }

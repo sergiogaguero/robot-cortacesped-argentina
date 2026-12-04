@@ -46,18 +46,35 @@ export class CheckoutError extends Error {}
  * No cobra: deja el pedido en estado NEW para que el equipo contacte al comprador
  * (o genera el link de Mercado Pago si esa opción está activa y elegida).
  */
-export async function createOrder(input: CheckoutInput, ctx: { userId?: string | null; ip?: string; userAgent?: string } = {}) {
+/** Pedido cargado por el equipo desde el panel (no desde la tienda). */
+export type PanelOrderOptions = {
+  sellerId: string;
+  sellerName: string;
+  /** Cliente del CRM a usar (ej. el del lead); si no, se busca por email o se crea */
+  customerId?: string | null;
+  /** Descuento extra acordado con el comprador, en la moneda base */
+  extraDiscount?: number;
+};
+
+export async function createOrder(
+  input: CheckoutInput,
+  ctx: { userId?: string | null; ip?: string; userAgent?: string; panel?: PanelOrderOptions } = {},
+) {
+  const panel = ctx.panel;
   const settings = await getSettings();
   const f = settings.features;
   const base = settings.currency.base as Currency;
 
-  if (!settings.checkout.paymentMethods.includes(input.paymentMethod) && !(input.paymentMethod === "MERCADOPAGO" && f.mercadopago.enabled)) {
+  if (panel) {
+    // Desde el panel no se generan cobros online: el pago se coordina con el comprador
+    if (input.paymentMethod === "MERCADOPAGO") throw new CheckoutError("Desde el panel elegí otro medio de pago");
+  } else if (!settings.checkout.paymentMethods.includes(input.paymentMethod) && !(input.paymentMethod === "MERCADOPAGO" && f.mercadopago.enabled)) {
     throw new CheckoutError("Medio de pago no disponible");
   }
   if (input.paymentMethod === "MERCADOPAGO" && (!f.mercadopago.enabled || !env.mpAccessToken)) {
     throw new CheckoutError("Mercado Pago no está disponible");
   }
-  if (input.shippingMethod === "DELIVERY" && !f.shipping.enabled) throw new CheckoutError("El envío a domicilio no está disponible");
+  if (input.shippingMethod === "DELIVERY" && !f.shipping.enabled && !panel) throw new CheckoutError("El envío a domicilio no está disponible");
   if (input.shippingMethod === "DELIVERY" && (!input.province || !input.city || !input.address)) {
     throw new CheckoutError("Completá provincia, localidad y dirección para el envío");
   }
@@ -115,13 +132,18 @@ export async function createOrder(input: CheckoutInput, ctx: { userId?: string |
   }
 
   const payDiscPct = f.transferDiscount.enabled && (input.paymentMethod === "TRANSFER" || input.paymentMethod === "CASH") ? f.transferDiscount.pct : 0;
-  const totals = orderTotals({ lines, discount: couponDisc, shipping: ship, paymentDiscountPct: payDiscPct });
+  const extra = panel?.extraDiscount && panel.extraDiscount > 0 ? panel.extraDiscount : 0;
+  const totals = orderTotals({ lines, discount: couponDisc + extra, shipping: ship, paymentDiscountPct: payDiscPct });
 
   const rateInfo = base === "USD" ? await getExchangeRate(settings) : null;
   const totalARS = rateInfo ? toARS(totals.total, base, rateInfo.rate) : totals.total;
 
   // Cliente (CRM): se reutiliza por email
-  const existing = await db.customer.findFirst({ where: { email: input.email }, orderBy: { createdAt: "asc" } });
+  const existing = panel?.customerId
+    ? await db.customer.findUnique({ where: { id: panel.customerId } })
+    : input.email
+      ? await db.customer.findFirst({ where: { email: input.email }, orderBy: { createdAt: "asc" } })
+      : null;
   const customerData = {
     name: input.name,
     phone: input.phone,
@@ -140,7 +162,14 @@ export async function createOrder(input: CheckoutInput, ctx: { userId?: string |
   const order = await db.$transaction(async (tx) => {
     const customer = existing
       ? await tx.customer.update({ where: { id: existing.id }, data: { ...customerData, userId: existing.userId ?? ctx.userId ?? undefined } })
-      : await tx.customer.create({ data: { ...customerData, email: input.email, source: input.utm?.source ? `web (${input.utm.source})` : "web", userId: ctx.userId ?? undefined } });
+      : await tx.customer.create({
+          data: {
+            ...customerData,
+            email: input.email || null,
+            source: panel ? "panel" : input.utm?.source ? `web (${input.utm.source})` : "web",
+            userId: ctx.userId ?? undefined,
+          },
+        });
 
     const created = await tx.order.create({
       data: {
@@ -172,6 +201,7 @@ export async function createOrder(input: CheckoutInput, ctx: { userId?: string |
         utmSource: input.utm?.source || null,
         utmMedium: input.utm?.medium || null,
         utmCampaign: input.utm?.campaign || null,
+        ...(panel ? { assignedToId: panel.sellerId, contactedAt: new Date() } : {}),
         items: {
           create: lines.map((l) => ({
             productId: l.product.id,
@@ -188,7 +218,10 @@ export async function createOrder(input: CheckoutInput, ctx: { userId?: string |
           create: {
             type: "SYSTEM",
             customerId: customer.id,
-            message: `Solicitud de compra recibida desde la tienda (${input.paymentMethod.toLowerCase()})`,
+            userId: panel?.sellerId ?? null,
+            message: panel
+              ? `Pedido cargado desde el panel por ${panel.sellerName}${extra ? ` (descuento acordado: ${extra})` : ""}`
+              : `Solicitud de compra recibida desde la tienda (${input.paymentMethod.toLowerCase()})`,
           },
         },
       },
@@ -204,6 +237,9 @@ export async function createOrder(input: CheckoutInput, ctx: { userId?: string |
     }
     return created;
   });
+
+  // Pedido del panel: no es una compra de la web (sin métricas de la tienda, Píxel, Mercado Pago ni avisos)
+  if (panel) return { id: order.id, number: order.number, publicToken, paymentUrl: null, customerId: order.customerId };
 
   // Efectos secundarios: nunca deben romper el pedido ya creado
   await db.analyticsEvent
@@ -239,5 +275,5 @@ export async function createOrder(input: CheckoutInput, ctx: { userId?: string |
       : Promise.resolve(),
   ]);
 
-  return { id: order.id, number: order.number, publicToken, paymentUrl };
+  return { id: order.id, number: order.number, publicToken, paymentUrl, customerId: order.customerId };
 }

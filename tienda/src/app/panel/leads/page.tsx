@@ -6,7 +6,8 @@ import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
-import { phoneDigitIds } from "@/lib/panel/queries";
+import { listSellers, phoneDigitIds } from "@/lib/panel/queries";
+import { ClickableRow, LeadsBulkForm, SelectAllCheckbox } from "@/components/panel/lead-forms";
 
 export const metadata = { title: "Leads · Panel" };
 
@@ -42,7 +43,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const base: Prisma.LeadWhereInput = and.length ? { AND: and } : {};
   const where: Prisma.LeadWhereInput = status ? { AND: [base, { status: status as LeadStatus }] } : base;
 
-  const [counts, total, leads] = await Promise.all([
+  const [counts, total, leads, sellers] = await Promise.all([
     db.lead.groupBy({ by: ["status"], where: base, _count: { _all: true } }),
     db.lead.count({ where }),
     db.lead.findMany({
@@ -52,6 +53,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       take: PER_PAGE,
       include: { assignedTo: { select: { name: true } }, customer: { select: { id: true, name: true } } },
     }),
+    listSellers(),
   ]);
   const countBy = Object.fromEntries(counts.map((c) => [c.status, c._count._all]));
   const qs = (o: { status?: string; page?: number }) => {
@@ -122,9 +124,19 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         {leads.length === 0 ? (
           <EmptyState title="No hay leads" description={q || source || status || mine ? "Probá con otros filtros." : "Los leads de Meta y del formulario web aparecen acá."} />
         ) : (
+          <LeadsBulkForm
+            formId="leads-bulk"
+            sellers={sellers}
+            meId={user.id}
+            isAdmin={user.role === "ADMIN"}
+            statuses={STATUSES.map((s) => ({ value: s, label: LEAD_STATUS_LABEL[s] }))}
+          >
           <Table>
             <thead>
               <tr>
+                <Th className="w-8">
+                  <SelectAllCheckbox formId="leads-bulk" />
+                </Th>
                 <Th>Fecha</Th>
                 <Th>Nombre</Th>
                 <Th>Contacto</Th>
@@ -136,7 +148,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             </thead>
             <tbody>
               {leads.map((l) => (
-                <tr key={l.id} className="hover:bg-surface-2">
+                <ClickableRow key={l.id} href={`/panel/leads/${l.id}`} className="hover:bg-surface-2">
+                  <Td className="w-8">
+                    <input type="checkbox" name="ids" value={l.id} aria-label={`Elegir ${l.name ?? "lead"}`} className="h-4 w-4 accent-[var(--color-primary)]" />
+                  </Td>
                   <Td className="whitespace-nowrap">
                     <div>{formatDate(l.createdAt)}</div>
                     <div className="text-xs text-muted">{timeAgo(l.createdAt)}</div>
@@ -164,10 +179,11 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     <LeadStatusBadge status={l.status} />
                   </Td>
                   <Td className="text-xs whitespace-nowrap">{l.assignedTo?.name ?? <span className="text-muted">Sin asignar</span>}</Td>
-                </tr>
+                </ClickableRow>
               ))}
             </tbody>
           </Table>
+          </LeadsBulkForm>
         )}
         <Pagination page={page} total={total} perPage={PER_PAGE} href={(p) => qs({ page: p })} />
       </Card>

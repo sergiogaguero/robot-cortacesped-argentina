@@ -65,9 +65,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         title="Pedidos"
         description="Solicitudes de compra de la tienda. Contactá al comprador para cerrar la venta."
         actions={
+          <>
+          <LinkButton href="/panel/pedidos/nuevo" size="sm">
+            + Nuevo pedido
+          </LinkButton>
           <ExternalButton href={`/panel/pedidos/export${orderFiltersQuery(f, { page: 1 })}`} variant="outline" size="sm">
             Exportar CSV
           </ExternalButton>
+          </>
         }
       />
 
