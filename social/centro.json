@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-03T15:08:40.635Z",
+  "syncedAt": "2026-12-04T00:08:45.094Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1056,13 +1056,29 @@
     "2026-12-02-historia-46-encuesta-m2#fb": {
       "error": "1308202005717410/video_stories: (#3) Application does not have the granular permission to make this API call.",
       "intento": "2026-12-02T21:44:14.055Z"
+    },
+    "2026-12-03-reel-38-vacaciones-diciembre": {
+      "mediaId": "17902494372398949",
+      "publicado": "2026-12-03T22:42:40.581Z"
+    },
+    "2026-12-03-reel-38-vacaciones-diciembre#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/38-vacaciones-diciembre.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-03T23:42:00.258Z"
+    },
+    "2026-12-03-historia-reel-38-vacaciones-diciembre": {
+      "mediaId": "18116296550142250",
+      "publicado": "2026-12-03T23:42:40.454Z"
+    },
+    "2026-12-03-historia-reel-38-vacaciones-diciembre#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/38-vacaciones-diciembre.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-03T23:42:42.233Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "132 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día: el 2/12 salió la historia “¿Cuántos m² de césped tenés?”."
+      "detail": "134 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día: el 3/12 salió el reel de vacaciones de diciembre."
     },
     {
       "cls": "warn",
