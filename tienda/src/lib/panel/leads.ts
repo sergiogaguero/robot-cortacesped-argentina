@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActivityType, LeadStatus, Prisma } from "@prisma/client";
-import { requireStaff } from "@/lib/auth";
+import { requireAdmin, requireStaff } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { LEAD_STATUS_LABEL } from "@/lib/format";
@@ -233,4 +233,136 @@ export async function syncMetaLeads(_prev: ActionState, _fd: FormData): Promise<
     message: `Sincronización con Meta: ${inputs.length} leads leídos, ${created} nuevos, ${duplicates} ya cargados${errors.length ? `, ${errors.length} con error` : ""}.`,
     data: { total: inputs.length, created, duplicates, errors: errors.slice(0, 50) },
   };
+}
+
+// ───────── Edición, borrado y acciones en lote ─────────
+
+const emailField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(160)
+  .optional()
+  .transform((v) => v || null)
+  .refine((v) => v == null || z.string().email().safeParse(v).success, "Email inválido");
+
+const editSchema = z
+  .object({
+    leadId: id,
+    name: optStr(120),
+    email: emailField,
+    phone: optStr(40),
+    productInterest: optStr(160),
+    campaign: optStr(160),
+    message: optStr(5000),
+  })
+  .refine((d) => d.name || d.email || d.phone, { message: "Dejá al menos nombre, email o teléfono", path: ["name"] });
+
+const EDIT_LABELS: Record<string, string> = { name: "nombre", email: "email", phone: "teléfono", productInterest: "interés", campaign: "campaña", message: "mensaje" };
+
+export async function updateLead(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = editSchema.safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  const { leadId, ...data } = parsed.data;
+  const lead = await db.lead.findUnique({ where: { id: leadId } });
+  if (!lead) return { error: "El lead no existe" };
+  const changed = (Object.keys(data) as (keyof typeof data)[]).filter((k) => (lead[k] ?? null) !== (data[k] ?? null));
+  if (!changed.length) return { ok: true, message: "Sin cambios" };
+  const changes = Object.fromEntries(changed.map((k) => [k, { from: lead[k] ?? null, to: data[k] ?? null }]));
+  await db.$transaction([
+    db.lead.update({ where: { id: leadId }, data }),
+    db.activity.create({ data: { type: "SYSTEM", leadId, userId: user.id, message: `Datos editados: ${changed.map((k) => EDIT_LABELS[k]).join(", ")}` } }),
+  ]);
+  await audit(user.id, "lead.update", "Lead", leadId, changes as Prisma.InputJsonValue);
+  refresh(leadId);
+  return { ok: true, message: "Datos guardados" };
+}
+
+/** Borra un lead (solo administradores). Su historial se borra con él; el cliente, si tiene, queda. */
+export async function deleteLead(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireAdmin();
+  const leadId = id.safeParse(fd.get("leadId"));
+  if (!leadId.success) return { error: "Lead inválido" };
+  if (fd.get("confirm") !== "on") return { error: "Marcá la casilla para confirmar el borrado" };
+  const lead = await db.lead.findUnique({ where: { id: leadId.data } });
+  if (!lead) return { error: "El lead ya no existe" };
+  await db.lead.delete({ where: { id: lead.id } });
+  await audit(user.id, "lead.delete", "Lead", lead.id, {
+    name: lead.name,
+    email: lead.email,
+    phone: lead.phone,
+    source: lead.source,
+    status: lead.status,
+    createdAt: lead.createdAt.toISOString(),
+  });
+  refresh();
+  redirect("/panel/leads");
+}
+
+const bulkSchema = z.object({
+  ids: z.array(id).min(1, "Elegí al menos un lead").max(200),
+  op: z.string().regex(/^(assign:.*|status:(NEW|CONTACTED|QUALIFIED|WON|LOST)|delete)$/, "Elegí qué hacer con los leads"),
+});
+
+/** Acciones sobre varios leads a la vez: asignar, cambiar estado o borrar (este último, solo admin). */
+export async function bulkLeads(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = bulkSchema.safeParse({ ids: fd.getAll("ids").map(String), op: String(fd.get("op") ?? "") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { ids, op } = parsed.data;
+  const leads = await db.lead.findMany({ where: { id: { in: ids } }, select: { id: true, status: true, assignedToId: true, contactedAt: true, name: true, email: true, phone: true } });
+  if (!leads.length) return { error: "Los leads elegidos ya no existen" };
+  const n = leads.length;
+  const plural = (x: number) => `${x} lead${x === 1 ? "" : "s"}`;
+
+  if (op === "delete") {
+    if (user.role !== "ADMIN") return { error: "Solo un administrador puede borrar leads" };
+    if (fd.get("confirmDelete") !== "on") return { error: "Para borrar, marcá también la casilla de confirmación" };
+    await db.lead.deleteMany({ where: { id: { in: leads.map((l) => l.id) } } });
+    await audit(user.id, "lead.delete_bulk", "Lead", undefined, { leads: leads.map((l) => ({ id: l.id, name: l.name, email: l.email, phone: l.phone })) });
+    refresh();
+    return { ok: true, message: `${plural(n)} borrado${n === 1 ? "" : "s"}` };
+  }
+
+  if (op.startsWith("assign:")) {
+    const assignedToId = op.slice(7) || null;
+    const assignee = assignedToId ? await db.user.findFirst({ where: { id: assignedToId, active: true, role: { in: ["ADMIN", "SELLER"] } } }) : null;
+    if (assignedToId && !assignee) return { error: "Vendedor inválido" };
+    const targets = leads.filter((l) => l.assignedToId !== assignedToId);
+    if (targets.length) {
+      await db.$transaction([
+        db.lead.updateMany({ where: { id: { in: targets.map((l) => l.id) } }, data: { assignedToId } }),
+        db.activity.createMany({
+          data: targets.map((l) => ({ type: "SYSTEM" as const, leadId: l.id, userId: user.id, message: assignee ? `Asignado a ${assignee.name}` : "Sin asignar" })),
+        }),
+      ]);
+      await audit(user.id, "lead.assign_bulk", "Lead", undefined, { ids: targets.map((l) => l.id), assignedToId });
+    }
+    refresh();
+    return { ok: true, message: `${plural(targets.length)} ${assignee ? `asignado${targets.length === 1 ? "" : "s"} a ${assignee.name}` : `sin asignar`}` };
+  }
+
+  const status = op.slice(7) as LeadStatus;
+  const targets = leads.filter((l) => l.status !== status);
+  if (targets.length) {
+    const now = new Date();
+    await db.$transaction([
+      ...targets.map((l) =>
+        db.lead.update({ where: { id: l.id }, data: { status, ...(status !== "NEW" && !l.contactedAt ? { contactedAt: now } : {}) } }),
+      ),
+      db.activity.createMany({
+        data: targets.map((l) => ({
+          type: "STATUS_CHANGE" as const,
+          leadId: l.id,
+          userId: user.id,
+          message: `Estado: ${LEAD_STATUS_LABEL[l.status]} → ${LEAD_STATUS_LABEL[status]}`,
+          data: { from: l.status, to: status },
+        })),
+      }),
+    ]);
+    await audit(user.id, "lead.status_bulk", "Lead", undefined, { ids: targets.map((l) => l.id), to: status });
+  }
+  refresh();
+  return { ok: true, message: `${plural(targets.length)} pasado${targets.length === 1 ? "" : "s"} a "${LEAD_STATUS_LABEL[status]}"` };
 }

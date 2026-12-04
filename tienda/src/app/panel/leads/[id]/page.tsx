@@ -4,6 +4,7 @@ import { Card, CardBody, CardHeader, LeadStatusBadge, LinkButton, PageHeader } f
 import { ActionForm, SubmitButton } from "@/components/panel/action-form";
 import { ContactButtons } from "@/components/panel/contact-buttons";
 import { FollowUpForm } from "@/components/panel/follow-up-form";
+import { DeleteLeadForm, LeadEditForm } from "@/components/panel/lead-forms";
 import { WhatsAppQuickReply } from "@/components/panel/quick-replies";
 import { arDay } from "@/lib/admin/period";
 import { getQuickReplyData } from "@/lib/quick-replies-server";
@@ -70,6 +71,9 @@ export default async function LeadDetailPage({ params }: Props) {
               waText={`Hola ${firstName(lead.name)}, te escribimos de ${store} por tu consulta${lead.productInterest ? ` sobre ${lead.productInterest}` : ""}.`}
             />
             {lead.phone && <WhatsAppQuickReply data={quick} phone={lead.phone} name={lead.name} />}
+            <LinkButton href={`/panel/pedidos/nuevo?lead=${lead.id}`} size="sm">
+              Crear pedido
+            </LinkButton>
           </div>
         }
       />
@@ -79,6 +83,11 @@ export default async function LeadDetailPage({ params }: Props) {
           <Card>
             <CardHeader title="Datos del lead" />
             <CardBody>
+              <div className="mb-3">
+                <LeadEditForm
+                  lead={{ id: lead.id, name: lead.name, email: lead.email, phone: lead.phone, productInterest: lead.productInterest, campaign: lead.campaign, message: lead.message }}
+                />
+              </div>
               <dl>
                 <Row label="Nombre">{lead.name}</Row>
                 <Row label="Email">
@@ -188,6 +197,14 @@ export default async function LeadDetailPage({ params }: Props) {
               <ActivityForm action={addLeadActivity} idName="leadId" idValue={lead.id} />
             </CardBody>
           </Card>
+          {user.role === "ADMIN" && (
+            <Card>
+              <CardHeader title="Borrar lead" description="Solo administradores." />
+              <CardBody>
+                <DeleteLeadForm leadId={lead.id} />
+              </CardBody>
+            </Card>
+          )}
         </div>
       </div>
     </>

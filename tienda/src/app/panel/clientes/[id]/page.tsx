@@ -5,6 +5,7 @@ import { Badge, Card, CardBody, CardHeader, LeadStatusBadge, OrderStatusBadge, P
 import { ContactButtons } from "@/components/panel/contact-buttons";
 import { ActivityForm } from "@/components/panel/crm-forms";
 import { CustomerForm } from "@/components/panel/customer-form";
+import { DeleteCustomerForm } from "@/components/panel/lead-forms";
 import { Timeline } from "@/components/panel/timeline";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function CustomerDetailPage({ params }: Props) {
-  await requireStaff();
+  const user = await requireStaff();
   const { id } = await params;
   const customer = await db.customer.findUnique({
     where: { id },
@@ -207,6 +208,14 @@ export default async function CustomerDetailPage({ params }: Props) {
               <Timeline activities={activities} showContext />
             </CardBody>
           </Card>
+          {user.role === "ADMIN" && (
+            <Card>
+              <CardHeader title="Borrar cliente" description="Solo administradores." />
+              <CardBody>
+                <DeleteCustomerForm customerId={customer.id} orders={customer.orders.length} />
+              </CardBody>
+            </Card>
+          )}
         </div>
       </div>
     </>
