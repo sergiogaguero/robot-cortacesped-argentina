@@ -8,7 +8,7 @@ const usdHolder = document.querySelector<HTMLElement>("[data-price-usd]");
 const currentUsd = (): number => Number(usdHolder?.dataset.priceUsd ?? "");
 const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-currency]"));
 const note = document.getElementById("price-note");
-// Arranca en pesos (dólar blue); el botón USD muestra el precio de lista en dólares.
+// Arranca en pesos (cotización de la tienda); el botón USD muestra el precio de lista en dólares.
 let currency = "ARS";
 let rateInfo: CachedRate | null = null;
 
@@ -23,8 +23,8 @@ if (currentUsd() > 0 && buttons.length > 0) {
       if (note) {
         note.textContent =
           rateInfo.source === "fallback"
-            ? "Precio de referencia en pesos, IVA incluido. El precio final se define con la cotización del dólar blue del día de la compra."
-            : `Precio de referencia en pesos, IVA incluido, al dólar blue del día (USD ${new Intl.NumberFormat("es-AR").format(usd)}). El precio final se define con la cotización del día de la compra.`;
+            ? "Precio de referencia en pesos, IVA incluido. El precio final se define con la cotización del día de la compra."
+            : `Precio de referencia en pesos, IVA incluido, a la cotización del día (USD ${new Intl.NumberFormat("es-AR").format(usd)}). El precio final se define con la cotización del día de la compra.`;
         note.hidden = false;
       }
     } else {

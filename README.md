@@ -50,7 +50,15 @@ Sitio estático en [Astro](https://astro.build) + Tailwind 4. Objetivo: que el v
 
 ### Editar un producto (precio, stock, specs)
 
-Un archivo por modelo en `src/content/products/` (`v600.json`, `v1000.json`, `neomow-x2.json`). Campos clave: `brand`, `priceUSD` (número o `null` = "Consultar precio"), `inStock` (`true`/`false`), `coverageM2`, `specs`, `draft` (`true` = no se publica). Todas las páginas leen de acá.
+**Precio, versiones, stock y qué modelos se publican salen del CRM** (la tienda, `tienda/`): se editan en el panel → Productos. Al publicar, la web lee `<CRM>/api/public/products` y cruza cada producto activo con su ficha (`src/lib/crm.ts`). Los precios del CRM son finales (IVA incluido) y se muestran tal cual; los pesos usan la misma cotización que la tienda (`<CRM>/api/exchange-rate`).
+
+- Un producto **activo en el CRM sin ficha** en `src/content/products/<slug>.json` no se publica (aviso en el log del build). Un producto con ficha que **no está activo en el CRM** tampoco.
+- Las versiones se emparejan por superficie (`coverageM2`): la ficha pone el nombre visible y el CRM el precio.
+- Cada vez que se guarda, archiva o borra un producto en el CRM, la tienda pide a Vercel que vuelva a publicar la web, si tiene cargado `WEB_DEPLOY_HOOK_URL` (Vercel → proyecto de la web → Settings → Git → Deploy Hooks, crear uno para `master` y pegarlo en las variables de la tienda).
+- Si el CRM no responde al publicar, se usan los valores de los JSON (`priceUSD`, `inStock`, `variants`) como respaldo.
+- URL del CRM: `PUBLIC_CRM_URL`; si no está, `PUBLIC_STORE_URL`; si no, `https://robots-cortacesped-tienda.vercel.app`.
+
+En la ficha (`src/content/products/`) quedan los textos, fotos, specs y SEO. Campos clave: `brand`, `priceUSD` (respaldo; número o `null` = "Consultar precio"), `inStock` (respaldo), `coverageM2`, `specs`, `draft` (`true` = no se publica).
 
 - **Versiones de un mismo modelo** (ej. Neomow X2 de 3000, 4000 y 6000 m²): `variants`, con `coverageM2` y `priceUSD` de cada una. En ese caso `priceUSD` es el de la más barata ("desde") y `coverageM2` el de la más grande. La ficha muestra un selector de versión.
 - **Dato sin confirmar** (autonomía, ruido, etc.): `null` en `fit` y fuera de `specs`; no se muestra. `specsNote` agrega una aclaración debajo de la ficha técnica.

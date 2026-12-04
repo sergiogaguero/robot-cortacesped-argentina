@@ -1,11 +1,11 @@
 import { z } from "astro/zod";
-import { conIva } from "@/lib/price";
 
 /**
- * Precio en USD: en los JSON de productos va SIN IVA (el que pasa el dueño); al leerlo se le suma el
- * IVA, así todo el sitio (fichas, tarjetas, comparativas, JSON-LD, llms.txt) muestra el precio final.
+ * Precio final en USD (IVA incluido), tal cual está cargado en el CRM: al publicar, el precio, las
+ * versiones y el stock de cada producto se toman del CRM (ver src/lib/crm.ts). El valor del JSON solo
+ * se usa si el CRM no responde.
  */
-const priceSchema = z.number().positive().nullable().transform((v) => (v === null ? null : conIva(v)));
+const priceSchema = z.number().positive().nullable();
 
 /** Marcas con las que trabajamos. Sumar una marca = agregarla acá y en `brands` de src/config/site.ts. */
 export const brandSchema = z.enum(["TerraMow", "Hookii"]);
@@ -48,7 +48,7 @@ export const productSchema = z.object({
   tagline: z.string().min(1),
   /** Superficie máxima; con variantes, la de la versión más grande. */
   coverageM2: z.number().int().positive(),
-  /** Precio sin IVA; con variantes, el de la versión más barata ("desde"). */
+  /** Precio final (IVA incluido); con variantes, el de la versión más barata ("desde"). */
   priceUSD: priceSchema,
   variants: z.array(variantSchema).min(2).optional(),
   inStock: z.boolean(),

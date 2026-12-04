@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { slugify } from "@/lib/format";
 import { saveUpload } from "@/lib/media";
+import { rebuildWeb } from "@/lib/web-sync";
 import { checkbox, formObject, optNum, optStr, zodState, type ActionState } from "./common";
 
 const id = z.string().min(1).max(40);
@@ -156,6 +157,7 @@ export async function saveProduct(_prev: ActionState, fd: FormData): Promise<Act
   if (!productId) {
     const created = await db.product.create({ data: { ...data, variants: { create: variants.map(variantData) } } });
     await audit(user.id, "product.create", "Product", created.id, { name: created.name, slug });
+    await rebuildWeb("producto creado");
     refresh();
     redirect(`/panel/productos/${created.id}?creado=1`);
   }
@@ -184,6 +186,7 @@ export async function saveProduct(_prev: ActionState, fd: FormData): Promise<Act
     return JSON.stringify(before == null ? null : typeof before === "object" && "toNumber" in (before as object) ? Number(before) : before) !== JSON.stringify(after ?? null);
   });
   await audit(user.id, "product.update", "Product", pid, { changed, variants: variants.length });
+  await rebuildWeb("producto actualizado");
   refresh(pid);
   if (existing.slug !== slug) revalidatePath(`/productos/${existing.slug}`);
   return { ok: true, message: "Producto guardado", data: { variantIds } };
@@ -228,6 +231,7 @@ export async function deleteProduct(fd: FormData): Promise<void> {
   if (used) {
     await db.product.update({ where: { id: pid }, data: { status: "ARCHIVED", featured: false } });
     await audit(user.id, "product.archive", "Product", pid, { name: product.name, orderItems: used });
+    await rebuildWeb("producto archivado");
     refresh(pid);
     redirect(`/panel/productos/${pid}?archivado=1`);
   }
@@ -235,6 +239,7 @@ export async function deleteProduct(fd: FormData): Promise<void> {
   await db.product.delete({ where: { id: pid } });
   await cleanupMedia(images.map((i) => i.mediaId));
   await audit(user.id, "product.delete", "Product", pid, { name: product.name, slug: product.slug });
+  await rebuildWeb("producto eliminado");
   refresh();
   redirect("/panel/productos?eliminado=1");
 }

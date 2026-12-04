@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONSULT_LABEL, conIva, formatARS, formatDecimal, formatNumber, formatUSD, usdToArs } from "@/lib/price";
+import { CONSULT_LABEL, formatARS, formatDecimal, formatNumber, formatUSD, usdToArs } from "@/lib/price";
 
 describe("price", () => {
   it("formatNumber usa separador de miles es-AR", () => {
@@ -22,10 +22,5 @@ describe("price", () => {
   it("formatDecimal usa coma decimal es-AR", () => {
     expect(formatDecimal(32.5)).toBe("32,5");
     expect(formatDecimal(18)).toBe("18");
-  });
-  it("conIva suma el 21 % y redondea al dólar", () => {
-    expect(conIva(2100)).toBe(2541);
-    expect(conIva(1750)).toBe(2118);
-    expect(conIva(3166)).toBe(3831);
   });
 });
