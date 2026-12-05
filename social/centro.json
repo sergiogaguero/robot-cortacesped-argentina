@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-04T15:07:59.022Z",
+  "syncedAt": "2026-12-05T00:08:39.477Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1072,13 +1072,29 @@
     "2026-12-03-historia-reel-38-vacaciones-diciembre#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/38-vacaciones-diciembre.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
       "intento": "2026-12-04T05:15:56.217Z"
+    },
+    "2026-12-04-reel-39-calor-diciembre": {
+      "mediaId": "18024637130729075",
+      "publicado": "2026-12-04T22:39:30.868Z"
+    },
+    "2026-12-04-reel-39-calor-diciembre#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/39-calor-diciembre.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-04T23:39:01.209Z"
+    },
+    "2026-12-04-historia-reel-39-calor-diciembre": {
+      "mediaId": "18024001031736361",
+      "publicado": "2026-12-04T23:39:40.708Z"
+    },
+    "2026-12-04-historia-reel-39-calor-diciembre#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/39-calor-diciembre.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-04T23:39:42.523Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "134 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día: el 3/12 salió el reel de vacaciones de diciembre."
+      "detail": "136 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
     },
     {
       "cls": "warn",
