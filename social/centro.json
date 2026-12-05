@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-05T00:08:39.477Z",
+  "syncedAt": "2026-12-05T15:08:19.592Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1079,7 +1079,7 @@
     },
     "2026-12-04-reel-39-calor-diciembre#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/39-calor-diciembre.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-04T23:39:01.209Z"
+      "intento": "2026-12-05T04:15:42.114Z"
     },
     "2026-12-04-historia-reel-39-calor-diciembre": {
       "mediaId": "18024001031736361",
@@ -1087,14 +1087,22 @@
     },
     "2026-12-04-historia-reel-39-calor-diciembre#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/39-calor-diciembre.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-04T23:39:42.523Z"
+      "intento": "2026-12-05T05:14:05.321Z"
+    },
+    "2026-12-05-historia-47-tip-altura-verano": {
+      "mediaId": "18107326967562228",
+      "publicado": "2026-12-05T14:14:07.182Z"
+    },
+    "2026-12-05-historia-47-tip-altura-verano#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/47-tip-altura-verano.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-05T14:39:08.553Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "136 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
+      "detail": "137 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
     },
     {
       "cls": "warn",
