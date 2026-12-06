@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-06T00:08:10.910Z",
+  "syncedAt": "2026-12-06T15:08:04.524Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1096,13 +1096,21 @@
     "2026-12-05-historia-47-tip-altura-verano#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/47-tip-altura-verano.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
       "intento": "2026-12-05T19:39:10.147Z"
+    },
+    "2026-12-06-carrusel-13-neomow-l-cual": {
+      "mediaId": "18113962205187075",
+      "publicado": "2026-12-06T14:13:48.433Z"
+    },
+    "2026-12-06-carrusel-13-neomow-l-cual#fb": {
+      "mediaId": "1308202005717410_122133634029481134",
+      "publicado": "2026-12-06T14:14:02.452Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "137 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
+      "detail": "138 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
     },
     {
       "cls": "warn",
