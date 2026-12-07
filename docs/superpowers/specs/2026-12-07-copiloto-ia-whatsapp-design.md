@@ -147,8 +147,26 @@ paralelo desde que el dueño inicia el alta del número.
 Textos exactos de los prompts, diseño visual de las etiquetas y del bloque de resumen, nombres de las plantillas
 de WhatsApp y el detalle de las pruebas.
 
-## Preguntas abiertas para el dueño
+## Respuestas del dueño (2026-12-07)
 
-1. ¿Qué número de WhatsApp se conecta, y querés seguir usándolo también desde la app del celular?
-2. ¿Tope mensual de gasto de IA? (propuesta: US$ 15)
-3. ¿Autorizás Vercel Pro (US$ 20 por mes) y Neon pago (unos US$ 15 por mes), y en qué cuenta?
+- Diseño aprobado. **Todo tiene que ser configurable** desde Admin → Configuración: nada de valores fijos en el
+  código para modelo, tono, tope, intervalos, límites, funciones activas ni reglas de respuesta automática.
+- Número de WhatsApp: `5492494028837`.
+- Tope mensual de IA: configurable, con valor inicial de US$ 15.
+- Vercel Pro autorizado **solo para el proyecto de Robots**. No tocar nada de Bitju ni de Metapool.
+
+## Sigue abierto
+
+1. Los proyectos de Robots viven hoy en el equipo de Vercel `sergiometapoolapps-projects`, y el plan Pro se
+   contrata por equipo, no por proyecto. Hay que definir si se contrata en ese equipo o se crea uno propio de
+   Robots y se mudan los proyectos.
+2. Neon pago: sin autorización todavía.
+3. Si el número de WhatsApp se sigue usando también desde la app del celular (coexistencia).
+
+## Planes
+
+El diseño se implementa en tres planes, cada uno entrega software que funciona solo:
+
+1. `docs/superpowers/plans/2026-12-07-copiloto-ia.md`: fases 1 a 3 (motor de IA, copiloto, resumen diario).
+2. WhatsApp (fase 4): se escribe cuando esté resuelto el punto 3 y el alta en Meta esté iniciada.
+3. Respuesta automática (fase 5): se escribe después de dos semanas de copiloto en uso.
