@@ -117,6 +117,7 @@ export default async function ProductPage({ params }: Props) {
               stockTracking={settings.features.stockTracking.enabled}
             />
           </div>
+          {settings.store.sellerLegend && <p className="mt-3 text-xs font-medium text-muted">{settings.store.sellerLegend}</p>}
           {product.highlights.length > 0 && (
             <ul className="mt-6 space-y-2">
               {product.highlights.map((h) => (

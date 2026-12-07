@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LeadSource, LeadStatus, Prisma } from "@prisma/client";
-import { Badge, Button, Card, Checkbox, EmptyState, Input, LeadStatusBadge, LinkButton, PageHeader, Select, Table, Td, Th } from "@/components/ui";
+import { Badge, Button, Card, Checkbox, EmptyState, ExternalButton, Input, LeadStatusBadge, LinkButton, PageHeader, Select, Table, Td, Th } from "@/components/ui";
 import { FilterTabs, Pagination } from "@/components/panel/pagination";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -79,6 +79,11 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         description="Consultas de Meta Lead Ads, formulario web, WhatsApp e Instagram."
         actions={
           <>
+            {user.role === "ADMIN" && (
+              <ExternalButton href="/panel/leads/export" variant="outline" size="sm" title="Descargar todos los leads en una planilla">
+                Exportar
+              </ExternalButton>
+            )}
             <LinkButton href="/panel/leads/importar" variant="outline" size="sm">
               Importar / sincronizar
             </LinkButton>

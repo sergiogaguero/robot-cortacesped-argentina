@@ -71,7 +71,7 @@ export async function notifyNewOrder(orderId: string) {
           storeName: settings.store.name,
           title: `¡Gracias, ${order.name.split(" ")[0]}!`,
           intro: settings.checkout.thankYouMessage,
-          body: `${itemsHtml}<p style="color:#14210f;line-height:1.5">${escapeHtml(settings.checkout.transferInstructions)}</p><p style="color:#5b6b55;font-size:13px">¿Dudas? Escribinos a ${escapeHtml(settings.store.email)} o por WhatsApp al ${escapeHtml(settings.store.phone)}.</p>`,
+          body: `${itemsHtml}<p style="color:#14210f;line-height:1.5">${escapeHtml(settings.checkout.transferInstructions)}</p>${settings.store.sellerLegend ? `<p style="color:#14210f;font-size:13px;font-weight:600">${escapeHtml(settings.store.sellerLegend)}</p>` : ""}<p style="color:#5b6b55;font-size:13px">¿Dudas? Escribinos a ${escapeHtml(settings.store.email)} o por WhatsApp al ${escapeHtml(settings.store.phone)}.</p>`,
           cta: { label: "Ver mi pedido", url: `${env.appUrl}/pedido/${order.publicToken}` },
         }),
       }),

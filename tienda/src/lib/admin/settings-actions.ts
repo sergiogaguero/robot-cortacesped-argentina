@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
+import { syncCatalogFromSource } from "@/lib/catalog-sync";
 import { requireAdmin } from "@/lib/auth";
 import { emailEnabled, emailLayout, sendMail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -54,6 +55,7 @@ export async function saveStoreSettings(_prev: ActionState, fd: FormData): Promi
   return saveSection("store", {
     name: text(fd, "name"),
     legalName: text(fd, "legalName"),
+    sellerLegend: text(fd, "sellerLegend").slice(0, 200),
     cuit: text(fd, "cuit"),
     email: text(fd, "email"),
     phone: text(fd, "phone"),
@@ -159,7 +161,10 @@ export async function saveIntegrationSettings(_prev: ActionState, fd: FormData):
   const pixelId = text(fd, "metaPixel.pixelId").replace(/\s/g, "");
   const measurementId = text(fd, "ga4.measurementId").toUpperCase();
   const pageId = text(fd, "metaLeads.pageId").replace(/\s/g, "");
+  // El catálogo compartido tiene su propio formulario: acá se conserva como está.
+  const catalogSource = (await getSettings()).integrations.catalogSource;
   const value = {
+    catalogSource,
     metaLeads: { enabled: checked(fd, "metaLeads.enabled"), pageId, autoAssignToId: text(fd, "metaLeads.autoAssignToId") },
     metaPixel: { enabled: checked(fd, "metaPixel.enabled"), pixelId, capiEnabled: checked(fd, "metaPixel.capiEnabled") },
     ga4: { enabled: checked(fd, "ga4.enabled"), measurementId },
@@ -180,6 +185,29 @@ export async function saveIntegrationSettings(_prev: ActionState, fd: FormData):
     if (!u) return fail("Asignación automática: el usuario elegido no existe o está inactivo");
   }
   return saveSection("integrations", value);
+}
+
+// ─────────────────────────── Catálogo compartido ───────────────────────────
+
+export async function saveCatalogSource(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const enabled = checked(fd, "catalogSource.enabled");
+  const url = text(fd, "catalogSource.url").replace(/\/+$/, "");
+  if (url && !/^https:\/\/[^\s/]+(\/\S*)?$/.test(url)) return fail("Tienda de origen: tiene que ser una dirección que empiece con https://");
+  if (enabled && !url) return fail("Para activar el catálogo compartido cargá la dirección de la tienda de origen");
+  const current = await getSettings();
+  return saveSection("integrations", { ...current.integrations, catalogSource: { enabled, url } });
+}
+
+/** Trae ahora modelos, precios y stock desde la tienda de origen. */
+export async function syncCatalogNow(_prev: ActionState, _fd: FormData): Promise<ActionState> {
+  const user = await requireAdmin();
+  const res = await syncCatalogFromSource();
+  await audit(user.id, "catalog.sync", "catalog", undefined, res as never);
+  if (!res.ok) return fail(res.error);
+  revalidatePath("/", "layout");
+  const extra = res.notInSource ? ` Hay ${res.notInSource} producto${res.notInSource === 1 ? "" : "s"} activo${res.notInSource === 1 ? "" : "s"} propio${res.notInSource === 1 ? "" : "s"} que no está${res.notInSource === 1 ? "" : "n"} en el origen (no se tocaron).` : "";
+  return ok(`Catálogo sincronizado: ${res.created} nuevo${res.created === 1 ? "" : "s"}, ${res.updated} actualizado${res.updated === 1 ? "" : "s"}.${extra}`);
 }
 
 // ─────────────────────────── Notificaciones ───────────────────────────

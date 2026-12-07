@@ -22,6 +22,8 @@ export const settingsSchema = z.object({
     .object({
       name: str("Robots Cortacésped Argentina"),
       legalName: str(""),
+      /** Leyenda de quién vende, factura y garantiza (tienda, pedido y emails). Vacío = no se muestra. */
+      sellerLegend: str(""),
       cuit: str(""),
       email: str("ventas@robotscortacesped.com.ar"),
       phone: str("+54 9 2494 02-8837"),
@@ -127,6 +129,11 @@ export const settingsSchema = z.object({
       metaPixel: z.object({ enabled: bool(), pixelId: str(""), capiEnabled: bool() }).default({}),
       /** Google Analytics 4 */
       ga4: z.object({ enabled: bool(), measurementId: str("") }).default({}),
+      /**
+       * Catálogo compartido: tomar modelos, precios y stock de otra instalación de esta tienda
+       * (ej. https://tienda.robotscortacesped.com.ar). Se sincroniza a mano o con la tarea diaria.
+       */
+      catalogSource: z.object({ enabled: bool(), url: str("") }).default({}),
     })
     .default({}),
 

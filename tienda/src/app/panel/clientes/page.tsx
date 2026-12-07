@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { OrderStatus, Prisma } from "@prisma/client";
-import { Badge, Button, Card, EmptyState, Input, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, ExternalButton, Input, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
 import { Pagination } from "@/components/panel/pagination";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -14,7 +14,7 @@ export const metadata = { title: "Clientes · Panel" };
 const PER_PAGE = 25;
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireStaff();
+  const user = await requireStaff();
   const params = await searchParams;
   const q = sp(params, "q").slice(0, 100);
   const tag = sp(params, "etiqueta").toLowerCase().slice(0, 60);
@@ -79,9 +79,16 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         title="Clientes"
         description="Compradores y contactos convertidos. El total gastado cuenta pedidos pagados, en preparación, enviados y entregados."
         actions={
-          <LinkButton href="/panel/clientes/nuevo" size="sm">
-            + Nuevo cliente
-          </LinkButton>
+          <>
+            {user.role === "ADMIN" && (
+              <ExternalButton href="/panel/clientes/export" variant="outline" size="sm" title="Descargar todos los clientes en una planilla">
+                Exportar
+              </ExternalButton>
+            )}
+            <LinkButton href="/panel/clientes/nuevo" size="sm">
+              + Nuevo cliente
+            </LinkButton>
+          </>
         }
       />
       <Card>
