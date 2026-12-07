@@ -37,7 +37,7 @@ export default defineConfig({
   build: { format: "directory" },
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith("/404"),
+      filter: (page) => !page.endsWith("/404") && !page.includes("/propuesta-"),
       serialize(item) {
         const pathname = new URL(item.url).pathname;
         return { ...item, lastmod: blogLastmod(pathname) ?? buildDate };
