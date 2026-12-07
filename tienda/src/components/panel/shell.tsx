@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { CurrentUser } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/format";
+import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { PanelNav, type NavItem } from "./nav";
 
 const SELLER_NAV: NavItem[] = [
-  { href: "/panel", label: "Inicio", icon: "home" },
   { href: "/panel/hoy", label: "Hoy", icon: "today" },
   { href: "/panel/pedidos", label: "Pedidos", icon: "cart" },
   { href: "/panel/leads", label: "Leads", icon: "inbox" },
@@ -29,13 +29,27 @@ const ADMIN_NAV: NavItem[] = [
 
 /** Estructura común del panel de ventas y del de administración. */
 export async function PanelShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
-  const s = await getSettings();
-  const sections = [{ title: "Ventas y CRM", items: SELLER_NAV }, ...(user.role === "ADMIN" ? [{ title: "Administración", items: ADMIN_NAV }] : [])];
+  // Contadores de pendientes en el menú (si alguna consulta falla, el menú se muestra igual, sin números).
+  const [s, newOrders, newLeads, unreadChats, pendingComments] = await Promise.all([
+    getSettings(),
+    db.order.count({ where: { status: "NEW", contactedAt: null } }).catch(() => 0),
+    db.lead.count({ where: { status: "NEW", contactedAt: null } }).catch(() => 0),
+    db.socialConversation.count({ where: { unread: { gt: 0 } } }).catch(() => 0),
+    db.socialComment.count({ where: { handled: false, isOwn: false, createdAt: { gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } } }).catch(() => 0),
+  ]);
+  const badges: Record<string, number> = {
+    "/panel/pedidos": newOrders,
+    "/panel/leads": newLeads,
+    "/panel/redes": unreadChats,
+    "/panel/comentarios": pendingComments,
+  };
+  const sellerNav = SELLER_NAV.map((i) => ({ ...i, badge: badges[i.href] }));
+  const sections = [{ title: "Ventas y CRM", items: sellerNav }, ...(user.role === "ADMIN" ? [{ title: "Administración", items: ADMIN_NAV }] : [])];
   return (
     <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
         <div className="flex h-full flex-col">
-          <Link href="/panel" className="flex items-center gap-3 py-4 pr-24 pl-5 lg:pr-5">
+          <Link href="/panel/hoy" className="flex items-center gap-3 py-4 pr-24 pl-5 lg:pr-5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={s.branding.logoUrl} alt="" className="h-8 w-auto max-w-[96px] object-contain" />
             <span className="text-sm font-bold leading-tight text-fg">{s.store.name}</span>
