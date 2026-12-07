@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-07T00:08:17.680Z",
+  "syncedAt": "2026-12-07T15:08:47.726Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1104,13 +1104,21 @@
     "2026-12-06-carrusel-13-neomow-l-cual#fb": {
       "mediaId": "1308202005717410_122133634029481134",
       "publicado": "2026-12-06T14:14:02.452Z"
+    },
+    "2026-12-07-historia-48-encuesta-fiestas": {
+      "mediaId": "17996254209097571",
+      "publicado": "2026-12-07T13:17:57.781Z"
+    },
+    "2026-12-07-historia-48-encuesta-fiestas#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/48-encuesta-fiestas.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-07T14:39:23.603Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "138 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
+      "detail": "139 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
     },
     {
       "cls": "warn",
