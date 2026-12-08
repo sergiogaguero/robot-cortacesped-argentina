@@ -18,6 +18,7 @@ export function StoreFooter({ settings }: { settings: Settings }) {
           {branding.tagline && <p className="text-sm text-muted">{branding.tagline}</p>}
           {store.legalName && <p className="text-xs text-muted">{store.legalName}</p>}
           {store.cuit && <p className="text-xs text-muted">CUIT {store.cuit}</p>}
+          {store.sellerLegend && <p className="text-xs font-medium text-fg">{store.sellerLegend}</p>}
         </div>
 
         <div>

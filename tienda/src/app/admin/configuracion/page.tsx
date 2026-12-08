@@ -1,6 +1,6 @@
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { BrandingForm } from "@/components/admin/branding-form";
-import { CheckoutTab, CurrencyTab, FeaturesTab, GeneralTab, IntegrationsTab, NotificationsTab } from "@/components/admin/settings-sections";
+import { CatalogSourceCard, CheckoutTab, CurrencyTab, FeaturesTab, GeneralTab, IntegrationsTab, NotificationsTab } from "@/components/admin/settings-sections";
 import { Tabs } from "@/components/admin/tabs";
 import { requireAdmin } from "@/lib/auth";
 import { saveBrandingSettings } from "@/lib/admin/settings-actions";
@@ -52,6 +52,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {tab === "funcionalidades" && <FeaturesTab f={s.features} mpToken={Boolean(env.mpAccessToken)} />}
 
       {tab === "integraciones" && (
+        <>
         <IntegrationsTab
           s={s.integrations}
           appUrl={env.appUrl}
@@ -67,6 +68,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             cronSecret: Boolean(env.cronSecret),
           }}
         />
+        <CatalogSourceCard
+          s={s.integrations.catalogSource}
+          lastSync={(await db.auditLog.findFirst({ where: { action: "catalog.sync" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }))?.createdAt ?? null}
+        />
+        </>
       )}
 
       {tab === "notificaciones" && (

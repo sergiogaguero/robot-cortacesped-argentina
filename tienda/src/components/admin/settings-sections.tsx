@@ -9,7 +9,9 @@ import {
   saveFeatureSettings,
   saveIntegrationSettings,
   saveNotificationSettings,
+  saveCatalogSource,
   saveStoreSettings,
+  syncCatalogNow,
   sendTestEmail,
 } from "@/lib/admin/settings-actions";
 import { formatDate, PAYMENT_METHOD_LABEL, ROLE_LABEL } from "@/lib/format";
@@ -39,6 +41,14 @@ export function GeneralTab({ s }: { s: Settings["store"] }) {
             </Field>
             <Field label="CUIT" htmlFor="cuit">
               <Input id="cuit" name="cuit" defaultValue={s.cuit} placeholder="30-12345678-9" />
+            </Field>
+            <Field
+              label="Leyenda de venta y garantía"
+              htmlFor="sellerLegend"
+              hint="Quién vende, factura y garantiza. Se muestra en el pie de la tienda, en la ficha del producto, en el pedido y en el email al comprador. Vacío = no se muestra."
+              className="sm:col-span-2"
+            >
+              <Input id="sellerLegend" name="sellerLegend" defaultValue={s.sellerLegend} maxLength={200} placeholder="Vendido, facturado y garantizado por Empresa S.A., importador oficial TerraMow" />
             </Field>
             <Field label="Email de contacto" htmlFor="email">
               <Input id="email" name="email" type="email" defaultValue={s.email} />
@@ -415,6 +425,41 @@ export function IntegrationsTab({
         </CardBody>
       </Card>
     </ActionForm>
+  );
+}
+
+// ─────────────────────────── Catálogo compartido ───────────────────────────
+
+export function CatalogSourceCard({ s, lastSync }: { s: Settings["integrations"]["catalogSource"]; lastSync: Date | null }) {
+  return (
+    <Card className="mt-6">
+      <CardHeader
+        title="Catálogo compartido"
+        description="Tomar modelos, precios y stock de otra tienda que usa esta misma plataforma, para que las dos marcas muestren siempre lo mismo."
+      />
+      <CardBody className="space-y-4">
+        <ActionForm action={saveCatalogSource} submitLabel="Guardar">
+          <div className="space-y-4">
+            <Checkbox
+              name="catalogSource.enabled"
+              defaultChecked={s.enabled}
+              label="Actualizar el catálogo todos los días desde la tienda de origen"
+              hint="Pisa nombre, textos, especificaciones, precios, versiones y stock de los productos que coinciden. No toca las fotos que ya cargaste, el estado de cada producto ni los productos propios."
+            />
+            <Field label="Dirección de la tienda de origen" htmlFor="catalogSource.url" hint="Ej. https://tienda.robotscortacesped.com.ar">
+              <Input id="catalogSource.url" name="catalogSource.url" type="url" defaultValue={s.url} placeholder="https://…" className="sm:max-w-md" />
+            </Field>
+          </div>
+        </ActionForm>
+        {s.url && (
+          <div className="border-t border-line pt-4">
+            <ActionForm action={syncCatalogNow} submitLabel="Sincronizar ahora" pendingLabel="Sincronizando…" submitVariant="outline" confirm="Se van a actualizar precios, textos y stock de los productos con los de la tienda de origen. ¿Seguimos?">
+              <p className="text-sm text-muted">{lastSync ? `Última sincronización: ${formatDate(lastSync, true)}.` : "Todavía no se sincronizó."}</p>
+            </ActionForm>
+          </div>
+        )}
+      </CardBody>
+    </Card>
   );
 }
 

@@ -34,6 +34,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         <p className="mt-2 flex items-center justify-center gap-2 text-sm text-muted">
           {formatDate(order.createdAt, true)} · <OrderStatusBadge status={order.status} />
         </p>
+        {settings.store.sellerLegend && <p className="mt-2 text-sm font-medium text-fg">{settings.store.sellerLegend}</p>}
       </div>
 
       {order.status !== "CANCELLED" && settings.checkout.thankYouMessage && (
