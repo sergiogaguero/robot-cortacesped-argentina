@@ -4,9 +4,11 @@ import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Alert, Button, cn } from "@/components/ui";
 import { toSegments } from "@/lib/assistant/format-core";
-import { askAssistantAction, newAssistantConversation } from "@/lib/panel/assistant";
+import { askAssistantAction, cancelAssistantAction, confirmAssistantAction, newAssistantConversation } from "@/lib/panel/assistant";
 
-export type ChatMessage = { id: string; role: "user" | "assistant"; text: string };
+export type ChatItem =
+  | { kind: "message"; at: number; id: string; role: "user" | "assistant"; text: string }
+  | { kind: "action"; at: number; id: string; summary: string; status: "PENDING" | "CONFIRMED" | "CANCELLED" | "FAILED"; result: string | null };
 
 const SUGGESTIONS = ["¿Qué tengo pendiente hoy?", "Leads sin contactar", "Mensajes sin responder"];
 
@@ -42,7 +44,44 @@ function Bubble({ role, children }: { role: "user" | "assistant"; children: Reac
   );
 }
 
-export function AssistantChat({ messages, name, maxChars }: { messages: ChatMessage[]; name: string; maxChars: number }) {
+/** Propuesta del asistente: no se hace nada hasta que la persona toca Confirmar. */
+function ActionCard({ item }: { item: Extract<ChatItem, { kind: "action" }> }) {
+  const [confirmState, confirm, confirming] = useActionState(confirmAssistantAction, undefined);
+  const [cancelState, cancel, cancelling] = useActionState(cancelAssistantAction, undefined);
+  const busy = confirming || cancelling;
+  const run = (fn: (fd: FormData) => void) => {
+    const fd = new FormData();
+    fd.set("actionId", item.id);
+    startTransition(() => fn(fd));
+  };
+  const error = confirmState?.error ?? cancelState?.error;
+  return (
+    <li className="flex justify-start">
+      <div className="w-full max-w-[85%] rounded-[var(--radius-md)] border border-line bg-surface p-4 text-sm">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Acción propuesta</p>
+        <p className="mt-1 font-medium text-fg">{item.summary}</p>
+        {item.status === "PENDING" ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" disabled={busy} aria-busy={confirming} onClick={() => run(confirm)}>
+              {confirming ? "Haciendo…" : "Confirmar"}
+            </Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => run(cancel)}>
+              Cancelar
+            </Button>
+            <span className="text-xs text-muted">No se hizo todavía.</span>
+          </div>
+        ) : (
+          <p className={cn("mt-2 text-xs", item.status === "CONFIRMED" ? "text-success" : item.status === "FAILED" ? "text-danger" : "text-muted")}>
+            {item.status === "CONFIRMED" ? `Hecho${item.result ? `: ${item.result}` : ""}` : item.status === "FAILED" ? `No se pudo: ${item.result ?? "error"}` : "Cancelada"}
+          </p>
+        )}
+        {error && item.status === "PENDING" && <p className="mt-2 text-xs text-danger">{error}</p>}
+      </div>
+    </li>
+  );
+}
+
+export function AssistantChat({ items, name, maxChars }: { items: ChatItem[]; name: string; maxChars: number }) {
   const [state, ask, asking] = useActionState(askAssistantAction, undefined);
   const [, reset, resetting] = useActionState(newAssistantConversation, undefined);
   const [draft, setDraft] = useState("");
@@ -52,7 +91,7 @@ export function AssistantChat({ messages, name, maxChars }: { messages: ChatMess
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, asking]);
+  }, [items.length, asking]);
 
   function send(question: string) {
     const q = question.trim();
@@ -66,7 +105,7 @@ export function AssistantChat({ messages, name, maxChars }: { messages: ChatMess
 
   // La pregunta recién enviada solo se muestra mientras se espera: después ya viene en `messages`.
   const pendingQuestion = asking ? sent : null;
-  const empty = messages.length === 0 && !pendingQuestion;
+  const empty = items.length === 0 && !pendingQuestion;
 
   return (
     <div className="flex flex-col rounded-[var(--radius-md)] border border-line bg-surface-2">
@@ -84,11 +123,15 @@ export function AssistantChat({ messages, name, maxChars }: { messages: ChatMess
           </div>
         ) : (
           <ul className="space-y-3">
-            {messages.map((m) => (
-              <Bubble key={m.id} role={m.role}>
-                {m.role === "assistant" ? <AssistantText text={m.text} /> : m.text}
-              </Bubble>
-            ))}
+            {items.map((m) =>
+              m.kind === "action" ? (
+                <ActionCard key={`a-${m.id}`} item={m} />
+              ) : (
+                <Bubble key={m.id} role={m.role}>
+                  {m.role === "assistant" ? <AssistantText text={m.text} /> : m.text}
+                </Bubble>
+              ),
+            )}
             {pendingQuestion && <Bubble role="user">{pendingQuestion}</Bubble>}
             {asking && (
               <li className="text-sm text-muted" role="status">

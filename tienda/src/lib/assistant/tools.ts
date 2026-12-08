@@ -1,10 +1,12 @@
 import "server-only";
 import type { LeadStatus, OrderStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { CLOSED_WON } from "@/lib/format";
+import { arDay } from "@/lib/admin/period";
+import { CLOSED_WON, orderCode } from "@/lib/format";
 import { dayBoundAR, monthStartAR } from "@/lib/panel/common";
 import { listSellers, phoneDigitIds } from "@/lib/panel/queries";
 import { getTodayData } from "@/lib/panel/today";
+import { actionSummary, isActionType, type ActionType } from "./actions-core";
 import { asData } from "./format-core";
 import { searchHelp } from "./help";
 import { activityRow, clip, commentRow, conversationRow, customerRow, leadRow, messageRow, orderDetail, orderRow } from "./shape-core";
@@ -80,10 +82,82 @@ async function phoneIds(table: "Order" | "Customer" | "Lead", q: string): Promis
   return q.replace(/\D/g, "").length >= 4 ? phoneDigitIds(table, q).catch(() => []) : [];
 }
 
+/** Máximo de propuestas sin resolver por persona: evita que una conversación acumule tarjetas pendientes. */
+const MAX_PENDING = 10;
+
+/**
+ * Las herramientas de acción no cambian nada: verifican que el destino exista y dejan una propuesta pendiente.
+ * El cambio lo hace confirmAssistantAction, cuando la persona toca Confirmar.
+ */
+async function proposeAction(type: ActionType, input: Record<string, unknown>, user: ToolUser): Promise<ToolOutput> {
+  const fail = (content: string): ToolOutput => ({ content, isError: true });
+  const leadName = async (id: unknown) => {
+    const lead = await db.lead.findUnique({ where: { id: String(id) }, select: { name: true, email: true, phone: true, status: true, assignedToId: true } });
+    return lead ? { ...lead, label: lead.name ?? lead.email ?? lead.phone ?? "el lead sin nombre" } : null;
+  };
+
+  let target = "";
+  let seller: string | null = null;
+  switch (type) {
+    case "agendar_seguimiento": {
+      if (String(input.fecha) < arDay(new Date())) return fail("Esa fecha ya pasó. Pedí una fecha de hoy en adelante.");
+      if (input.entidad === "pedido") {
+        const order = await db.order.findUnique({ where: { id: String(input.id) }, select: { number: true, name: true } });
+        if (!order) return notFound("ese pedido");
+        target = `el pedido ${orderCode(order.number)} de ${order.name}`;
+      } else {
+        const lead = await leadName(input.id);
+        if (!lead) return notFound("ese lead");
+        target = lead.label;
+      }
+      break;
+    }
+    case "cambiar_estado_lead": {
+      const lead = await leadName(input.leadId);
+      if (!lead) return notFound("ese lead");
+      if (lead.status === input.estado) return fail("El lead ya está en ese estado.");
+      target = lead.label;
+      break;
+    }
+    case "asignar_lead": {
+      const lead = await leadName(input.leadId);
+      if (!lead) return notFound("ese lead");
+      if (input.vendedorId) {
+        const person = await db.user.findFirst({ where: { id: String(input.vendedorId), active: true, role: { in: ["ADMIN", "SELLER"] } }, select: { name: true } });
+        if (!person) return notFound("esa persona del equipo (usá listar_vendedores)");
+        seller = person.name;
+      }
+      if ((lead.assignedToId ?? null) === (input.vendedorId ?? null)) return fail("El lead ya está asignado así.");
+      target = lead.label;
+      break;
+    }
+    case "agregar_nota": {
+      const lead = await leadName(input.leadId);
+      if (!lead) return notFound("ese lead");
+      target = lead.label;
+      break;
+    }
+    case "marcar_comentario_atendido": {
+      const comment = await db.socialComment.findUnique({ where: { id: String(input.comentarioId) }, select: { authorName: true, handled: true } });
+      if (!comment) return notFound("ese comentario");
+      if (comment.handled) return fail("Ese comentario ya está atendido.");
+      target = `comentario de ${comment.authorName ?? "alguien sin nombre"}`;
+      break;
+    }
+  }
+
+  const pending = await db.assistantAction.count({ where: { userId: user.id, status: "PENDING" } });
+  if (pending >= MAX_PENDING) return fail("Hay muchas propuestas sin resolver. Pedile a la persona que confirme o cancele las que tiene pendientes.");
+
+  const summary = actionSummary(type, input, { target, seller });
+  const action = await db.assistantAction.create({ data: { userId: user.id, type, params: input as Prisma.InputJsonObject, summary }, select: { id: true } });
+  return { content: asData(type, { propuesta: action.id, resumen: summary, estado: "Pendiente: todavía no se hizo. La persona tiene que tocar Confirmar en la tarjeta." }) };
+}
+
 export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: ToolConfig): Promise<ToolOutput> {
   const call = parseToolCall(name, raw, user.role, { allowActions: cfg.allowActions });
   if (!call.ok) return { content: call.error, isError: true };
-  if (call.def.kind === "action") return { content: "Las acciones todavía no están disponibles.", isError: true };
+  if (call.def.kind === "action") return isActionType(name) ? proposeAction(name, call.input as Record<string, unknown>, user) : { content: "Esa herramienta no existe.", isError: true };
   const take = cfg.maxResults;
 
   switch (name) {

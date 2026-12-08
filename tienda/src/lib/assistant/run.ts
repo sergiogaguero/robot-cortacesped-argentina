@@ -12,9 +12,6 @@ import { buildSystemPrompt } from "./prompt-core";
 import { runTool, type ToolUser } from "./tools";
 import { apiTools, toolsFor } from "./tools-core";
 
-/** Las acciones con confirmación llegan en la segunda entrega: hasta entonces el asistente solo consulta. */
-const ACTIONS_READY = false;
-
 /** Tiempo total por pregunta. La función de Vercel corta a los 60 s: se deja margen para guardar la respuesta. */
 const LOOP_BUDGET_MS = 40_000;
 const HARD_LIMIT_MS = 50_000;
@@ -46,7 +43,7 @@ export async function askAssistant(user: ToolUser, rawQuestion: string): Promise
   );
   await db.assistantMessage.create({ data: { userId: user.id, role: "user", text: checked.question } });
 
-  const allowActions = ACTIONS_READY && cfg.allowActions;
+  const allowActions = cfg.allowActions;
   const system = buildSystemPrompt({
     storeName: settings.store.name,
     userName: user.name,
