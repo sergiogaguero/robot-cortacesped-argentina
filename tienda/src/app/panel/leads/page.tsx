@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { formatDate, LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
 import { listSellers, phoneDigitIds } from "@/lib/panel/queries";
+import { chatHref } from "@/lib/panel/social-search";
 import { ClickableRow, LeadsBulkForm, SelectAllCheckbox } from "@/components/panel/lead-forms";
 
 export const metadata = { title: "Leads · Panel" };
@@ -51,7 +52,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE,
-      include: { assignedTo: { select: { name: true } }, customer: { select: { id: true, name: true } } },
+      include: { assignedTo: { select: { name: true } }, customer: { select: { id: true, name: true } }, socialConversation: { select: { id: true } } },
     }),
     listSellers(),
   ]);
@@ -169,6 +170,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     {l.customer && (
                       <div className="text-xs">
                         <Badge tone="success">Cliente</Badge>
+                      </div>
+                    )}
+                    {l.socialConversation && (
+                      <div className="mt-0.5 text-xs">
+                        <Link href={chatHref(l.socialConversation)!} className="text-primary underline" title="Abrir la conversación en Mensajes de redes">
+                          💬 Ir al chat
+                        </Link>
                       </div>
                     )}
                   </Td>

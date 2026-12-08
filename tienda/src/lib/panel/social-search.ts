@@ -32,3 +32,8 @@ export function commentSearchWhere(raw: string): Prisma.SocialCommentWhereInput 
 export function awaitingReply(c: { lastInboundAt: Date | null; lastMessageAt: Date }): boolean {
   return Boolean(c.lastInboundAt && c.lastMessageAt.getTime() <= c.lastInboundAt.getTime());
 }
+
+/** Enlace al chat de redes de un lead, o null si el lead no vino de una conversación. */
+export function chatHref(conversation: { id: string } | null | undefined): string | null {
+  return conversation ? `/panel/redes?c=${conversation.id}` : null;
+}

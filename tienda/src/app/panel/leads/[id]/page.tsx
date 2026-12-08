@@ -12,10 +12,11 @@ import { ActivityForm, AssignForm, StatusForm } from "@/components/panel/crm-for
 import { Timeline } from "@/components/panel/timeline";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { formatDate, LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, timeAgo } from "@/lib/format";
+import { formatDate, LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { firstName } from "@/lib/panel/common";
 import { addLeadActivity, assignLead, convertLead, updateLeadStatus } from "@/lib/panel/leads";
 import { listActivities, listSellers } from "@/lib/panel/queries";
+import { chatHref } from "@/lib/panel/social-search";
 import { getSettings } from "@/lib/settings";
 
 type Props = { params: Promise<{ id: string }> };
@@ -40,7 +41,12 @@ export default async function LeadDetailPage({ params }: Props) {
   const { id } = await params;
   const lead = await db.lead.findUnique({
     where: { id },
-    include: { customer: { select: { id: true, name: true, _count: { select: { orders: true } } } }, assignedTo: { select: { name: true } } },
+    include: {
+      customer: { select: { id: true, name: true, _count: { select: { orders: true } } } },
+      assignedTo: { select: { name: true } },
+      // Chat de Instagram / Messenger del que salió el lead, con sus últimos mensajes.
+      socialConversation: { select: { id: true, platform: true, messages: { orderBy: { createdAt: "desc" }, take: 6, select: { id: true, direction: true, text: true, createdAt: true } } } },
+    },
   });
   if (!lead) notFound();
   const [settings, sellers, activities, quickData] = await Promise.all([getSettings(), listSellers(), listActivities([{ leadId: lead.id }]), getQuickReplyData()]);
@@ -67,6 +73,7 @@ export default async function LeadDetailPage({ params }: Props) {
             <ContactButtons
               phone={lead.phone}
               email={lead.email}
+              chatHref={chatHref(lead.socialConversation)}
               mailSubject={`Tu consulta en ${store}`}
               waText={`Hola ${firstName(lead.name)}, te escribimos de ${store} por tu consulta${lead.productInterest ? ` sobre ${lead.productInterest}` : ""}.`}
             />
@@ -80,6 +87,37 @@ export default async function LeadDetailPage({ params }: Props) {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-6">
+          {lead.socialConversation && (
+            <Card>
+              <CardHeader
+                title={`Chat de ${SOCIAL_PLATFORM_LABEL[lead.socialConversation.platform] ?? "redes"}`}
+                description="Últimos mensajes de la conversación."
+                actions={
+                  <LinkButton href={chatHref(lead.socialConversation)!} size="sm">
+                    💬 Abrir el chat
+                  </LinkButton>
+                }
+              />
+              <CardBody>
+                {lead.socialConversation.messages.length === 0 ? (
+                  <p className="text-sm text-muted">Todavía no hay mensajes.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {[...lead.socialConversation.messages].reverse().map((m) => (
+                      <li key={m.id} className={m.direction === "INBOUND" ? "flex justify-start" : "flex justify-end"}>
+                        <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-[var(--radius-sm)] px-3 py-2 text-sm ${m.direction === "INBOUND" ? "bg-surface-2 text-fg" : "bg-primary-soft text-fg"}`}>
+                          {m.text?.trim() || "(adjunto)"}
+                          <div className="mt-1 text-[11px] text-muted">
+                            {m.direction === "INBOUND" ? "Cliente" : "Tienda"} · {timeAgo(m.createdAt)}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardBody>
+            </Card>
+          )}
           <Card>
             <CardHeader title="Datos del lead" />
             <CardBody>
