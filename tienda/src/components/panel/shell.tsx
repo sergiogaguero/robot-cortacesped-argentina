@@ -3,6 +3,7 @@ import type { CurrentUser } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/format";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
+import { AssistantFab } from "./assistant-fab";
 import { PanelNav, type NavItem } from "./nav";
 
 const SELLER_NAV: NavItem[] = [
@@ -79,6 +80,7 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
         </div>
       </aside>
       <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+      {assistantOn && <AssistantFab />}
     </div>
   );
 }

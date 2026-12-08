@@ -110,6 +110,11 @@ export const HELP: { title: string; keywords: string[]; text: string }[] = [
     text: "En la ficha del lead o del pedido están los botones de contacto. “💬 WhatsApp con plantilla” abre WhatsApp con un texto ya armado que podés editar. Después registrá el contacto en “Nota o contacto” para que quede en el historial.",
   },
   {
+    title: "Qué puede hacer el asistente",
+    keywords: ["asistente", "ayuda", "chat", "preguntar", "acciones", "puede"],
+    text: "Panel → Asistente (o el botón flotante de abajo a la derecha). Le podés preguntar por tus pendientes, leads, mensajes y comentarios de redes, pedidos y clientes, y cómo se hace algo en el panel. También puede proponer acciones: agendar un seguimiento, cambiar el estado de un lead, asignarlo, dejar una nota o dar por atendido un comentario. Cada acción aparece como una tarjeta y no se hace hasta que tocás Confirmar; una propuesta sin confirmar vence a las 24 horas. No envía mensajes a clientes (te arma el borrador y lo enviás vos desde la bandeja), no borra nada y no cambia pedidos, precios ni productos. Solo responde sobre la tienda, las ventas y el panel, y la conversación la ves solo vos.",
+  },
+  {
     title: "Cambiar mis datos o mi contraseña",
     keywords: ["perfil", "contrasena", "nombre", "telefono", "datos", "cuenta"],
     text: "Panel → Mi perfil (abajo a la izquierda). En “Mis datos” cambiás nombre y teléfono; en “Cambiar contraseña” ponés la actual y la nueva dos veces.",
