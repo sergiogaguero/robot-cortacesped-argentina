@@ -102,6 +102,9 @@ describe("propuesta anunciada pero no creada", () => {
   it("no agrega nada si la propuesta se creó", () => {
     expect(proposalNote("Te propuse agendar el seguimiento.", ["buscar_leads", "agendar_seguimiento"])).toBe("Te propuse agendar el seguimiento.");
   });
+  it("borrar un lead cuenta como propuesta creada", () => {
+    expect(proposalNote("Te propuse borrar el lead.", ["borrar_lead"])).toBe("Te propuse borrar el lead.");
+  });
   it("no agrega nada en una respuesta común", () => {
     expect(proposalNote("Tenés 3 leads sin contactar.", ["buscar_leads"])).toBe("Tenés 3 leads sin contactar.");
   });

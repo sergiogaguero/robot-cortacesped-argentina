@@ -31,6 +31,10 @@ describe("propuestas del asistente", () => {
     expect(actionSummary("agregar_nota", { leadId: "l1", texto: largo }, { target: "Ana" })).toContain(largo);
     expect(actionSummary("agendar_seguimiento", { entidad: "lead", id: "l1", fecha: "2026-12-10", nota: largo.slice(0, 300) }, { target: "Ana" })).toContain(largo.slice(0, 300));
   });
+  it("el borrado avisa que no se puede deshacer y usa el borrado del panel", () => {
+    expect(actionSummary("borrar_lead", { leadId: "l1" }, { target: "Ana Pérez" })).toBe("Borrar el lead de Ana Pérez con todo su historial. No se puede deshacer.");
+    expect(toFormEntries("borrar_lead", { leadId: "l1" })).toEqual({ ids: "l1", op: "delete", confirmDelete: "on" });
+  });
   it("traduce a los campos del panel", () => {
     expect(toFormEntries("agendar_seguimiento", { entidad: "pedido", id: "o1", fecha: "2026-12-10" })).toEqual({ entity: "order", id: "o1", date: "2026-12-10", note: "" });
     expect(toFormEntries("agendar_seguimiento", { entidad: "lead", id: "l1", fecha: "2026-12-10", nota: "Llamar" })).toEqual({ entity: "lead", id: "l1", date: "2026-12-10", note: "Llamar" });
