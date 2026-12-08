@@ -577,6 +577,9 @@ export function AiTab({ s, assistant, keyPresent, spentUsd }: { s: Settings["ai"
                 <Field label="Largo de la pregunta" htmlFor="maxQuestionChars" hint="En caracteres.">
                   <Input id="maxQuestionChars" name="maxQuestionChars" type="number" min={100} max={4000} step={100} defaultValue={assistant.maxQuestionChars} />
                 </Field>
+                <Field label="Largo de la respuesta" htmlFor="maxAnswerTokens" hint="En tokens (unas 3 letras cada uno). Si las respuestas salen cortadas, subilo.">
+                  <Input id="maxAnswerTokens" name="maxAnswerTokens" type="number" min={500} max={8000} step={500} defaultValue={assistant.maxAnswerTokens} />
+                </Field>
                 <Field label="Pasos por pregunta" htmlFor="maxSteps" hint="Consultas a la IA que puede encadenar para responder.">
                   <Input id="maxSteps" name="maxSteps" type="number" min={1} max={12} defaultValue={assistant.maxSteps} />
                 </Field>
