@@ -70,7 +70,7 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
             <p className="truncate text-xs text-muted">
               {ROLE_LABEL[user.role]} · {user.email}
             </p>
-            <div className="mt-3 flex gap-3 text-xs">
+            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
               <Link href="/panel/perfil" className="text-muted hover:text-fg">
                 Mi perfil
               </Link>
