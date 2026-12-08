@@ -14,6 +14,11 @@ describe("ayuda de la app", () => {
   it("respeta el máximo de resultados", () => {
     expect(searchHelp("lead pedido mensaje comentario cliente", 2).length).toBeLessThanOrEqual(2);
   });
+  it("explica qué puede hacer el asistente", () => {
+    const [hit] = searchHelp("que puede hacer el asistente");
+    expect(hit?.text).toMatch(/confirm/i);
+    expect(hit?.text).toMatch(/no envía mensajes/i);
+  });
   it("no describe pantallas de administración", () => {
     for (const h of HELP) expect(h.text).not.toMatch(/\/admin|Configuración →|token|clave/i);
   });
