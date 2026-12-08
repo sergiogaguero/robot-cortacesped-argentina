@@ -7,6 +7,9 @@ import { addDays, arDay, arMidnight } from "@/lib/admin/period";
  * Datos de la lista "Hoy" del vendedor (y del resumen diario por email).
  * `userId` = solo lo asignado a esa persona (más lo sin asignar); null = todo el equipo.
  */
+/** Días hacia atrás que se consideran "recientes" para los mensajes sin responder de la lista Hoy. */
+export const UNANSWERED_RECENT_DAYS = 7;
+
 export async function getTodayData(userId: string | null) {
   const today = arDay(new Date());
   const endOfToday = arMidnight(addDays(today, 1));
@@ -19,7 +22,7 @@ export async function getTodayData(userId: string | null) {
       where: { AND: [mineLead, { nextFollowUpAt: { lt: endOfToday } }, { status: { notIn: ["WON", "LOST"] } }] },
       orderBy: { nextFollowUpAt: "asc" },
       take: 50,
-      select: { id: true, name: true, email: true, phone: true, source: true, status: true, nextFollowUpAt: true, nextFollowUpNote: true, productInterest: true, assignedTo: { select: { name: true } } },
+      select: { id: true, name: true, email: true, phone: true, source: true, status: true, nextFollowUpAt: true, nextFollowUpNote: true, productInterest: true, assignedTo: { select: { name: true } }, socialConversation: { select: { id: true } } },
     }),
     db.order.findMany({
       where: { AND: [mineOrder, { nextFollowUpAt: { lt: endOfToday } }, { status: { notIn: ["DELIVERED", "CANCELLED"] } }] },
@@ -31,7 +34,7 @@ export async function getTodayData(userId: string | null) {
       where: { AND: [mineLead, { status: "NEW", contactedAt: null }] },
       orderBy: { createdAt: "asc" },
       take: 30,
-      select: { id: true, name: true, email: true, phone: true, source: true, productInterest: true, createdAt: true, assignedTo: { select: { name: true } } },
+      select: { id: true, name: true, email: true, phone: true, source: true, productInterest: true, createdAt: true, assignedTo: { select: { name: true } }, socialConversation: { select: { id: true } } },
     }),
     db.order.findMany({
       where: { AND: [mineOrder, { status: "NEW", contactedAt: null }] },
@@ -55,12 +58,24 @@ export async function getTodayData(userId: string | null) {
   ]);
 
   // Sin responder = el último mensaje de la conversación es de la persona.
-  const unanswered = conversations.filter(
+  const allUnanswered = conversations.filter(
     (c) =>
       c.lastInboundAt &&
       c.lastMessageAt.getTime() <= c.lastInboundAt.getTime() &&
       (!userId || !c.lead?.assignedToId || c.lead.assignedToId === userId),
   );
+  // En la lista del día solo cuentan los recientes: los viejos ya no se pueden responder desde el panel
+  // y tapan lo urgente. Primero los que todavía están dentro de las 24 h (el que vence antes, arriba).
+  const recentFrom = Date.now() - UNANSWERED_RECENT_DAYS * 24 * 60 * 60 * 1000;
+  const unanswered = allUnanswered
+    .filter((c) => c.lastInboundAt!.getTime() >= recentFrom)
+    .sort((a, b) => {
+      const aOpen = a.lastInboundAt! >= dayAgo;
+      const bOpen = b.lastInboundAt! >= dayAgo;
+      if (aOpen !== bOpen) return aOpen ? -1 : 1;
+      return aOpen ? a.lastInboundAt!.getTime() - b.lastInboundAt!.getTime() : b.lastInboundAt!.getTime() - a.lastInboundAt!.getTime();
+    });
+  const unansweredOlder = allUnanswered.length - unanswered.length;
 
   return {
     today,
@@ -70,6 +85,7 @@ export async function getTodayData(userId: string | null) {
     newLeads,
     newOrders,
     unanswered,
+    unansweredOlder,
     pendingComments,
     pendingCommentsCount,
     total: leadFollowUps.length + orderFollowUps.length + newLeads.length + newOrders.length + unanswered.length + pendingCommentsCount,

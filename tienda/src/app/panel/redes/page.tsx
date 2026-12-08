@@ -172,6 +172,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
                   <li key={m.id} className={cn("flex", out ? "justify-end" : "justify-start")}>
                     <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-sm", out ? "bg-primary text-primary-fg" : "bg-surface-2 text-fg")}>
                       {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
+                      {!m.text && atts.length === 0 && <p className="italic opacity-80">Mensaje sin texto (reacción, sticker o contenido que Meta no comparte)</p>}
                       {atts.map((a, i) =>
                         a.type === "image" && a.url ? (
                           // eslint-disable-next-line @next/next/no-img-element

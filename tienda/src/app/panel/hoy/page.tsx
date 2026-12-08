@@ -1,10 +1,15 @@
 import Link from "next/link";
-import { Badge, Card, CardHeader, EmptyState, LeadStatusBadge, LinkButton, OrderStatusBadge, PageHeader, cn } from "@/components/ui";
+import type { OrderStatus } from "@prisma/client";
+import { Badge, Card, CardBody, CardHeader, EmptyState, LeadStatusBadge, LinkButton, OrderStatusBadge, PageHeader, StatCard, cn } from "@/components/ui";
 import { ContactButtons } from "@/components/panel/contact-buttons";
+import { Timeline } from "@/components/panel/timeline";
 import { requireStaff } from "@/lib/auth";
-import { formatDate, LEAD_SOURCE_LABEL, orderCode, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
-import { firstName, sp } from "@/lib/panel/common";
-import { getTodayData } from "@/lib/panel/today";
+import { db } from "@/lib/db";
+import { CLOSED_WON, formatDate, LEAD_SOURCE_LABEL, orderCode, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
+import { firstName, monthStartAR, sp } from "@/lib/panel/common";
+import { listActivities } from "@/lib/panel/queries";
+import { getTodayData, UNANSWERED_RECENT_DAYS } from "@/lib/panel/today";
+import { formatMoney, type Currency } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
 import { REPLY_WINDOW_MS } from "@/lib/social-parse";
 
@@ -54,8 +59,25 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   // Vendedor: por defecto lo suyo y lo sin asignar. Admin: por defecto todo.
   const onlyMine = sp(params, "ver") ? sp(params, "ver") === "mios" : user.role === "SELLER";
-  const [d, settings] = await Promise.all([getTodayData(onlyMine ? user.id : null), getSettings()]);
+  const monthStart = monthStartAR();
+  const [d, settings, ordersMonth, closed, activity] = await Promise.all([
+    getTodayData(onlyMine ? user.id : null),
+    getSettings(),
+    db.order.count({ where: { createdAt: { gte: monthStart } } }),
+    db.order.groupBy({
+      by: ["currency"],
+      where: { status: { in: CLOSED_WON as OrderStatus[] }, OR: [{ paidAt: { gte: monthStart } }, { paidAt: null, createdAt: { gte: monthStart } }] },
+      _sum: { total: true, totalARS: true },
+      _count: { _all: true },
+    }),
+    listActivities([{}], 10),
+  ]);
   const store = settings.store.name;
+  const base = settings.currency.base as Currency;
+  const closedCount = closed.reduce((s, r) => s + r._count._all, 0);
+  const closedAmounts = closed.map((r) => formatMoney(Number(r._sum.total ?? 0), r.currency as Currency));
+  const closedArs = base === "USD" ? closed.reduce((s, r) => s + Number(r._sum.totalARS ?? 0), 0) : 0;
+  const toContact = d.newLeads.length + d.newOrders.length;
   const followUps = [
     ...d.leadFollowUps.map((l) => ({ kind: "lead" as const, at: l.nextFollowUpAt!, l })),
     ...d.orderFollowUps.map((o) => ({ kind: "order" as const, at: o.nextFollowUpAt!, o })),
@@ -79,6 +101,17 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         }
       />
 
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Seguimientos para hoy" value={followUps.length} hint={followUps.length ? "Agendados para hoy o atrasados" : "Nada agendado"} />
+        <StatCard label="Leads y pedidos sin contactar" value={toContact} hint={toContact ? "Contactalos lo antes posible" : "¡Todo al día!"} />
+        <StatCard label="Pedidos del mes" value={ordersMonth} hint="Solicitudes de compra recibidas" />
+        <StatCard
+          label="Ventas cerradas del mes"
+          value={closedAmounts.length ? closedAmounts.join(" + ") : formatMoney(0, base)}
+          hint={`${closedCount} ${closedCount === 1 ? "venta" : "ventas"}${closedArs ? ` · ≈ ${formatMoney(closedArs, "ARS")}` : ""}`}
+        />
+      </div>
+
       <div className="grid gap-6 xl:grid-cols-2">
         <Section title="Seguimientos agendados" count={followUps.length} description="Leads y pedidos con próximo contacto para hoy o atrasado.">
           {followUps.length === 0 ? (
@@ -97,7 +130,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                       </span>
                     }
                     meta={`${isOverdue(f.at) ? `Atrasado (${formatDate(f.at)})` : "Hoy"} · Lead · ${LEAD_SOURCE_LABEL[f.l.source]}${f.l.nextFollowUpNote ? ` · ${f.l.nextFollowUpNote}` : ""}${f.l.assignedTo ? ` · ${f.l.assignedTo.name}` : ""}`}
-                    right={<ContactButtons phone={f.l.phone} email={f.l.email} compact waText={`Hola ${firstName(f.l.name)}, te escribimos de ${store}.`} />}
+                    right={<ContactButtons phone={f.l.phone} email={f.l.email} chatHref={f.l.socialConversation ? `/panel/redes?c=${f.l.socialConversation.id}` : null} compact waText={`Hola ${firstName(f.l.name)}, te escribimos de ${store}.`} />}
                   />
                 ) : (
                   <Item
@@ -121,7 +154,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <Section
           title="Mensajes sin responder"
           count={d.unanswered.length}
-          description="Instagram y Messenger donde el último mensaje es de la persona."
+          description={`Instagram y Messenger de los últimos ${UNANSWERED_RECENT_DAYS} días donde el último mensaje es de la persona.`}
           action={
             <LinkButton href="/panel/redes" size="sm" variant="outline">
               Ir a mensajes
@@ -129,7 +162,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           }
         >
           {d.unanswered.length === 0 ? (
-            <EmptyState title="Todo respondido" />
+            <EmptyState title="Todo respondido" description={d.unansweredOlder ? `Hay ${d.unansweredOlder} más antiguos sin respuesta en Mensajes de redes.` : undefined} />
           ) : (
             <ul className="divide-y divide-line">
               {d.unanswered.slice(0, 15).map((c) => (
@@ -141,6 +174,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   meta={`${SOCIAL_PLATFORM_LABEL[c.platform]} · ${timeAgo(c.lastInboundAt!)} · ${windowLeft(c.lastInboundAt!)}${c.lastMessagePreview ? ` · “${c.lastMessagePreview.slice(0, 60)}”` : ""}`}
                 />
               ))}
+              {(d.unanswered.length > 15 || d.unansweredOlder > 0) && (
+                <li className="px-5 py-3 text-xs text-muted">
+                  {d.unanswered.length > 15 ? `Y ${d.unanswered.length - 15} más de estos días. ` : ""}
+                  {d.unansweredOlder > 0 ? `Además hay ${d.unansweredOlder} más antiguos sin respuesta: están en Mensajes de redes.` : ""}
+                </li>
+              )}
             </ul>
           )}
         </Section>
@@ -166,7 +205,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   late={l.createdAt < d.dayAgo}
                   title={l.name ?? l.email ?? l.phone ?? "Sin nombre"}
                   meta={`${LEAD_SOURCE_LABEL[l.source]} · ${timeAgo(l.createdAt)}${l.productInterest ? ` · ${l.productInterest}` : ""}${l.assignedTo ? ` · ${l.assignedTo.name}` : " · Sin asignar"}`}
-                  right={<ContactButtons phone={l.phone} email={l.email} compact waText={`Hola ${firstName(l.name)}, te escribimos de ${store} por tu consulta${l.productInterest ? ` sobre ${l.productInterest}` : ""}.`} />}
+                  right={<ContactButtons phone={l.phone} email={l.email} chatHref={l.socialConversation ? `/panel/redes?c=${l.socialConversation.id}` : null} compact waText={`Hola ${firstName(l.name)}, te escribimos de ${store} por tu consulta${l.productInterest ? ` sobre ${l.productInterest}` : ""}.`} />}
                 />
               ))}
             </ul>
@@ -225,6 +264,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             </ul>
           )}
         </Section>
+
+        <Card>
+          <CardHeader title="Actividad reciente" description="Lo último que pasó en pedidos, leads y clientes." />
+          <CardBody>
+            <Timeline activities={activity} showContext />
+          </CardBody>
+        </Card>
       </div>
     </>
   );

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/components/ui";
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; /** Cantidad pendiente (se muestra si es mayor a 0) */ badge?: number };
 
 const ICONS = {
   home: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z",
@@ -60,6 +60,11 @@ export function PanelNav({ sections }: { sections: { title: string; items: NavIt
               >
                 <Icon name={item.icon} />
                 {item.label}
+                {item.badge ? (
+                  <span className="ml-auto rounded-full bg-primary px-1.5 text-[11px] font-bold leading-5 text-primary-fg" aria-label={`${item.badge} pendientes`}>
+                    {item.badge > 99 ? "99+" : item.badge}
+                  </span>
+                ) : null}
               </Link>
             ))}
           </div>
