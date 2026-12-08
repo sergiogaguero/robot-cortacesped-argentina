@@ -26,8 +26,10 @@ describe("propuestas del asistente", () => {
     expect(actionSummary("agregar_nota", { leadId: "l1", texto: "Pidió precio" }, { target: "Ana Pérez" })).toBe("Agregar nota a Ana Pérez: “Pidió precio”");
     expect(actionSummary("marcar_comentario_atendido", { comentarioId: "c1" }, { target: "comentario de Luis" })).toBe("Marcar como atendido el comentario de Luis");
   });
-  it("recorta una nota larga en el resumen", () => {
-    expect(actionSummary("agregar_nota", { leadId: "l1", texto: "x".repeat(500) }, { target: "Ana" }).length).toBeLessThan(200);
+  it("muestra entero el texto que se va a guardar, para que se confirme sabiendo qué es", () => {
+    const largo = `${"x".repeat(500)} FIN`;
+    expect(actionSummary("agregar_nota", { leadId: "l1", texto: largo }, { target: "Ana" })).toContain(largo);
+    expect(actionSummary("agendar_seguimiento", { entidad: "lead", id: "l1", fecha: "2026-12-10", nota: largo.slice(0, 300) }, { target: "Ana" })).toContain(largo.slice(0, 300));
   });
   it("traduce a los campos del panel", () => {
     expect(toFormEntries("agendar_seguimiento", { entidad: "pedido", id: "o1", fecha: "2026-12-10" })).toEqual({ entity: "order", id: "o1", date: "2026-12-10", note: "" });
