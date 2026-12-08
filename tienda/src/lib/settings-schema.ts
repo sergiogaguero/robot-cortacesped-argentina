@@ -17,6 +17,9 @@ export type ThemeName = (typeof THEMES)[number];
 export const PAYMENT_METHODS = ["TRANSFER", "CASH", "MERCADOPAGO", "CARD", "OTHER"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
+export const AI_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"] as const;
+export type AiModel = (typeof AI_MODELS)[number];
+
 export const settingsSchema = z.object({
   store: z
     .object({
@@ -145,6 +148,41 @@ export const settingsSchema = z.object({
       confirmToCustomer: bool(true),
       /** Resumen "Para hoy" por email a cada vendedor (todas las mañanas) */
       dailyDigest: bool(true),
+    })
+    .default({}),
+
+  /**
+   * Copiloto de IA para el vendedor (Admin → Configuración → IA). Nada de esto queda fijo en el código:
+   * modelo, tono, tope de gasto, funciones activas y límites se cambian desde el panel.
+   * La clave va en la variable de entorno ANTHROPIC_API_KEY.
+   */
+  ai: z
+    .object({
+      enabled: bool(false),
+      model: z.enum(AI_MODELS).default("claude-haiku-5-5"),
+      tone: z.string().max(500).default("Cercano y claro, de vos, sin tecnicismos. Respuestas cortas."),
+      /** Instrucciones propias del dueño: qué decir, qué no, datos que la IA tiene que conocer. */
+      instructions: z.string().max(4000).default(""),
+      /** Tope de gasto mensual en dólares. 0 = sin tope. */
+      monthlyCapUsd: z.number().min(0).max(10000).default(15),
+      /** Clasificar y resumir cada conversación */
+      triage: bool(true),
+      /** Respuesta sugerida */
+      drafts: bool(true),
+      /** Detectar teléfono, email, localidad y tamaño del jardín en los mensajes */
+      extractContact: bool(true),
+      /** Resumen diario con IA en "Hoy" y en el email */
+      dailyBrief: bool(true),
+      /** Segundos mínimos entre dos clasificaciones de la misma conversación */
+      triageMinIntervalSec: z.number().int().min(0).max(3600).default(60),
+      /** Cuántos mensajes de la conversación ve la IA (los más recientes) */
+      maxMessages: z.number().int().min(4).max(200).default(30),
+      /** Largo máximo del conocimiento de la tienda que se le pasa a la IA */
+      maxKnowledgeChars: z.number().int().min(2000).max(100000).default(24000),
+      /** Largo máximo de la respuesta sugerida */
+      draftMaxChars: z.number().int().min(100).max(2000).default(600),
+      /** Cuántos ítems por lista entran en el resumen diario */
+      briefMaxItems: z.number().int().min(3).max(100).default(20),
     })
     .default({}),
 });

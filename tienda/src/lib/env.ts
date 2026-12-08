@@ -16,6 +16,8 @@ export const env = {
   metaGraphVersion: process.env.META_GRAPH_VERSION || "v23.0",
   /** Lo manda Vercel Cron en Authorization: Bearer … */
   cronSecret: process.env.CRON_SECRET || "",
+  /** Clave de la API de Anthropic para el copiloto de IA (Admin → Configuración → IA). */
+  anthropicKey: process.env.ANTHROPIC_API_KEY || "",
   /** Deploy Hook de Vercel del sitio principal: se llama al cambiar productos para que la web los tome. */
   webDeployHook: process.env.WEB_DEPLOY_HOOK_URL || "",
 };

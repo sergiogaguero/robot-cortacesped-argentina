@@ -1,6 +1,6 @@
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { BrandingForm } from "@/components/admin/branding-form";
-import { CatalogSourceCard, CheckoutTab, CurrencyTab, FeaturesTab, GeneralTab, IntegrationsTab, NotificationsTab } from "@/components/admin/settings-sections";
+import { AiTab, CatalogSourceCard, CheckoutTab, CurrencyTab, FeaturesTab, GeneralTab, IntegrationsTab, NotificationsTab } from "@/components/admin/settings-sections";
 import { Tabs } from "@/components/admin/tabs";
 import { requireAdmin } from "@/lib/auth";
 import { saveBrandingSettings } from "@/lib/admin/settings-actions";
@@ -18,6 +18,7 @@ const TABS = [
   { key: "checkout", label: "Checkout y pagos" },
   { key: "funcionalidades", label: "Funcionalidades Argentina" },
   { key: "integraciones", label: "Integraciones" },
+  { key: "ia", label: "IA" },
   { key: "notificaciones", label: "Notificaciones" },
 ] as const;
 
@@ -74,6 +75,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         />
         </>
       )}
+
+      {tab === "ia" && <AiTab s={s.ai} keyPresent={Boolean(env.anthropicKey)} spentUsd={0} />}
 
       {tab === "notificaciones" && (
         <NotificationsTab s={s.notifications} provider={env.resendKey ? "resend" : env.smtpUrl ? "smtp" : "none"} adminEmail={user.email} notifyEmails={s.store.notifyEmails} />

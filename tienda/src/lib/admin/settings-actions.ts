@@ -14,6 +14,15 @@ import { checked, fail, list, num, ok, text, zodMessage, type ActionState } from
 
 /** Etiquetas de campos para los mensajes de error. */
 const LABELS: Record<string, string> = {
+  model: "Modelo de IA",
+  tone: "Tono",
+  instructions: "Instrucciones para la IA",
+  monthlyCapUsd: "Tope mensual",
+  triageMinIntervalSec: "Segundos entre clasificaciones",
+  maxMessages: "Mensajes que ve la IA",
+  maxKnowledgeChars: "Largo del conocimiento",
+  draftMaxChars: "Largo de la respuesta sugerida",
+  briefMaxItems: "Ítems del resumen diario",
   name: "Nombre de la tienda",
   email: "Email",
   notifyEmails: "Emails para avisos",
@@ -208,6 +217,27 @@ export async function syncCatalogNow(_prev: ActionState, _fd: FormData): Promise
   revalidatePath("/", "layout");
   const extra = res.notInSource ? ` Hay ${res.notInSource} producto${res.notInSource === 1 ? "" : "s"} activo${res.notInSource === 1 ? "" : "s"} propio${res.notInSource === 1 ? "" : "s"} que no está${res.notInSource === 1 ? "" : "n"} en el origen (no se tocaron).` : "";
   return ok(`Catálogo sincronizado: ${res.created} nuevo${res.created === 1 ? "" : "s"}, ${res.updated} actualizado${res.updated === 1 ? "" : "s"}.${extra}`);
+}
+
+// ─────────────────────────── IA ───────────────────────────
+
+export async function saveAiSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return saveSection("ai", {
+    enabled: checked(fd, "enabled"),
+    model: text(fd, "model"),
+    tone: text(fd, "tone"),
+    instructions: text(fd, "instructions"),
+    monthlyCapUsd: num(fd, "monthlyCapUsd"),
+    triage: checked(fd, "triage"),
+    drafts: checked(fd, "drafts"),
+    extractContact: checked(fd, "extractContact"),
+    dailyBrief: checked(fd, "dailyBrief"),
+    triageMinIntervalSec: num(fd, "triageMinIntervalSec"),
+    maxMessages: num(fd, "maxMessages"),
+    maxKnowledgeChars: num(fd, "maxKnowledgeChars"),
+    draftMaxChars: num(fd, "draftMaxChars"),
+    briefMaxItems: num(fd, "briefMaxItems"),
+  });
 }
 
 // ─────────────────────────── Notificaciones ───────────────────────────
