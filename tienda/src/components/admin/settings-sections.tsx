@@ -13,6 +13,7 @@ import {
   saveCatalogSource,
   saveStoreSettings,
   syncCatalogNow,
+  testAi,
   sendTestEmail,
 } from "@/lib/admin/settings-actions";
 import { formatDate, PAYMENT_METHOD_LABEL, ROLE_LABEL } from "@/lib/format";
@@ -552,6 +553,17 @@ export function AiTab({ s, keyPresent, spentUsd }: { s: Settings["ai"]; keyPrese
           </Card>
         </div>
       </ActionForm>
+
+      <Card>
+        <CardHeader title="Probar" description="Escribí una consulta como la haría un cliente y mirá qué respondería la IA. No se envía a nadie. Guardá los cambios antes de probar." />
+        <CardBody>
+          <ActionForm action={testAi} submitLabel="Probar" pendingLabel="Consultando…" submitVariant="outline">
+            <Field label="Consulta de ejemplo" htmlFor="question">
+              <Input id="question" name="question" defaultValue="¿Cuánto sale el V1000 y hacen envíos a Córdoba?" maxLength={500} />
+            </Field>
+          </ActionForm>
+        </CardBody>
+      </Card>
     </div>
   );
 }
