@@ -3,6 +3,7 @@ import { BrandingForm } from "@/components/admin/branding-form";
 import { AiTab, CatalogSourceCard, CheckoutTab, CurrencyTab, FeaturesTab, GeneralTab, IntegrationsTab, NotificationsTab } from "@/components/admin/settings-sections";
 import { Tabs } from "@/components/admin/tabs";
 import { requireAdmin } from "@/lib/auth";
+import { monthSpentUsd } from "@/lib/ai/usage";
 import { saveBrandingSettings } from "@/lib/admin/settings-actions";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -76,7 +77,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </>
       )}
 
-      {tab === "ia" && <AiTab s={s.ai} keyPresent={Boolean(env.anthropicKey)} spentUsd={0} />}
+      {tab === "ia" && <AiTab s={s.ai} keyPresent={Boolean(env.anthropicKey)} spentUsd={await monthSpentUsd().catch(() => 0)} />}
 
       {tab === "notificaciones" && (
         <NotificationsTab s={s.notifications} provider={env.resendKey ? "resend" : env.smtpUrl ? "smtp" : "none"} adminEmail={user.email} notifyEmails={s.store.notifyEmails} />
