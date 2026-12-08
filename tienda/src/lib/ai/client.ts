@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getSettings } from "@/lib/settings";
 import { capReached } from "./cost";
+import { anthropicHeaders } from "./headers";
 import { extractJson } from "./json";
 import { monthSpentUsd, recordUsage, type AiFeature } from "./usage";
 
@@ -58,7 +59,7 @@ export async function callAi<T>(opts: {
       method: "POST",
       cache: "no-store",
       signal: AbortSignal.timeout(20000),
-      headers: { "content-type": "application/json", "x-api-key": env.anthropicKey, "anthropic-version": env.anthropicVersion },
+      headers: anthropicHeaders({ key: env.anthropicKey, version: env.anthropicVersion, workspaceId: env.anthropicWorkspaceId }),
       body: JSON.stringify({
         model: ai.model,
         max_tokens: opts.maxTokens,
@@ -70,7 +71,7 @@ export async function callAi<T>(opts: {
       }),
     });
     if (!res.ok) {
-      await logError(opts.feature, `HTTP ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
+      await logError(opts.feature, `HTTP ${res.status}: ${(await res.text().catch(() => "")).slice(0, 280)}`);
       return { ok: false, reason: "api_error" };
     }
     json = (await res.json()) as ApiResponse;

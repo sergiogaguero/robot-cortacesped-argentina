@@ -18,6 +18,8 @@ export const env = {
   cronSecret: process.env.CRON_SECRET || "",
   /** Clave de la API de Anthropic para el copiloto de IA (Admin → Configuración → IA). */
   anthropicKey: process.env.ANTHROPIC_API_KEY || "",
+  /** ID del espacio de trabajo de Anthropic: solo hace falta si la clave es de toda la organización. */
+  anthropicWorkspaceId: process.env.ANTHROPIC_WORKSPACE_ID || "",
   /** Versión de la API de Anthropic (encabezado anthropic-version). */
   anthropicVersion: process.env.ANTHROPIC_VERSION || "2023-06-01",
   /** Deploy Hook de Vercel del sitio principal: se llama al cambiar productos para que la web los tome. */
