@@ -1,11 +1,12 @@
 import type { Prisma, SocialPlatform } from "@prisma/client";
-import { Alert, Badge, Card, EmptyState, LinkButton, PageHeader } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, Input, LinkButton, PageHeader } from "@/components/ui";
 import { FilterTabs, Pagination } from "@/components/panel/pagination";
 import { CommentActions, PollCommentsButton } from "@/components/panel/social-forms";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
+import { cleanQuery, commentSearchWhere } from "@/lib/panel/social-search";
 import { getSettings } from "@/lib/settings";
 import { syncRecentCommentsIfStale } from "@/lib/social-comments-sync";
 import { canPrivateReply } from "@/lib/social-parse";
@@ -22,6 +23,7 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const view = ["atendidos", "todos"].includes(sp(params, "ver")) ? sp(params, "ver") : "pendientes";
   const platform = PLATFORMS.includes(sp(params, "red").toUpperCase()) ? sp(params, "red").toUpperCase() : "";
+  const q = cleanQuery(sp(params, "q"));
   const page = Math.max(1, Number.parseInt(sp(params, "pagina") || "1", 10) || 1);
   const settings = await getSettings();
   // Meta no manda el webhook de comentarios de Instagram sin acceso avanzado: se buscan por API (cada 10 min como máximo).
@@ -29,7 +31,7 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
     await Promise.race([syncRecentCommentsIfStale().catch(() => null), new Promise((r) => setTimeout(r, 8000))]);
   }
 
-  const base: Prisma.SocialCommentWhereInput = { isOwn: false, ...(platform ? { platform: platform as SocialPlatform } : {}) };
+  const base: Prisma.SocialCommentWhereInput = { isOwn: false, ...(platform ? { platform: platform as SocialPlatform } : {}), ...commentSearchWhere(q) };
   const where: Prisma.SocialCommentWhereInput = view === "todos" ? base : { ...base, handled: view === "atendidos" };
   const [pending, done, total, comments] = await Promise.all([
     db.socialComment.count({ where: { ...base, handled: false } }),
@@ -50,6 +52,7 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
     if (v !== "pendientes") u.set("ver", v);
     const r = o.red ?? platform;
     if (r) u.set("red", r.toLowerCase());
+    if (q) u.set("q", q);
     if ((o.page ?? 1) > 1) u.set("pagina", String(o.page));
     const s = u.toString();
     return `/panel/comentarios${s ? `?${s}` : ""}`;
@@ -88,9 +91,27 @@ export default async function CommentsPage({ searchParams }: { searchParams: Pro
         </Alert>
       )}
       <FilterTabs tabs={tabs} />
+      <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
+        {view !== "pendientes" && <input type="hidden" name="ver" value={view} />}
+        {platform && <input type="hidden" name="red" value={platform.toLowerCase()} />}
+        <div className="min-w-56 flex-1 sm:max-w-md">
+          <label htmlFor="q" className="mb-1 block text-xs font-medium text-muted">
+            Buscar
+          </label>
+          <Input id="q" name="q" type="search" defaultValue={q} placeholder="Autor, texto del comentario o de la publicación" />
+        </div>
+        <Button type="submit" variant="outline">
+          Buscar
+        </Button>
+        {q && (
+          <LinkButton href={`/panel/comentarios?${new URLSearchParams({ ...(view !== "pendientes" ? { ver: view } : {}), ...(platform ? { red: platform.toLowerCase() } : {}) })}`} variant="ghost">
+            Limpiar
+          </LinkButton>
+        )}
+      </form>
       <Card>
         {comments.length === 0 ? (
-          <EmptyState title={view === "pendientes" ? "No hay comentarios pendientes" : "No hay comentarios"} description="Los comentarios nuevos en tus publicaciones aparecen acá." />
+          <EmptyState title={view === "pendientes" ? "No hay comentarios pendientes" : "No hay comentarios"} description={q ? `Nada coincide con “${q}”.` : "Los comentarios nuevos en tus publicaciones aparecen acá."} />
         ) : (
           <ul className="divide-y divide-line">
             {comments.map((c) => (

@@ -363,8 +363,8 @@ export function IntegrationsTab({
           <Checkbox
             name="social.createLeads"
             defaultChecked={s.social.createLeads}
-            label="Crear un lead con la primera consulta de cada persona"
-            hint="Si está apagado, el lead se crea a mano desde la conversación."
+            label="Crear un lead automáticamente con la primera consulta de cada persona"
+            hint="Apagado (recomendado): el lead lo crea el vendedor desde la conversación, con el botón “Crear lead”. Prendido: cada persona que escribe por primera vez entra sola como lead."
           />
           <Field label="Asignar los leads de redes a" htmlFor="social.autoAssignToId">
             <Select id="social.autoAssignToId" name="social.autoAssignToId" defaultValue={s.social.autoAssignToId} className="sm:max-w-sm">
