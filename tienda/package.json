@@ -16,7 +16,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "vercel-build": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts --if-empty && next build"
+    "vercel-build": "prisma generate && vitest run && prisma migrate deploy && tsx prisma/seed.ts --if-empty && next build"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
