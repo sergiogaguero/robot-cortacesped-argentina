@@ -116,10 +116,10 @@ export const HELP: { title: string; keywords: string[]; text: string }[] = [
   },
 ];
 
-const STOP = new Set(["como", "para", "puedo", "puede", "hacer", "hago", "quiero", "donde", "cual", "cuando", "tengo", "sobre", "desde", "esta", "este", "unos", "unas", "algo", "debo"]);
+const STOP = new Set(["como", "para", "puedo", "puede", "hacer", "hago", "quiero", "donde", "cual", "cuando", "tengo", "sobre", "desde", "esta", "este", "unos", "unas", "algo", "debo", "que", "los", "las", "una", "del", "con", "por", "mis", "mas", "hay"]);
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const words = (s: string) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !STOP.has(w));
+const words = (s: string) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w));
 /** Compara por el comienzo de la palabra, para que "agendo" encuentre "agendar". */
 const stem = (w: string) => w.slice(0, 5);
 
