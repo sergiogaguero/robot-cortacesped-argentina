@@ -32,7 +32,8 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const id = (description: string): Field => ({ zod: z.string().min(1).max(40), json: { type: "string", description }, required: true });
 const text = (description: string, max: number): Field => ({ zod: z.string().trim().min(1).max(max), json: { type: "string", description, maxLength: max }, required: true });
 const ymd = (description: string): Field => ({
-  zod: z.string().regex(YMD).refine((v) => !Number.isNaN(new Date(`${v}T12:00:00Z`).getTime())),
+  // Ida y vuelta: descarta fechas que no existen (31 de febrero), que el motor "corrige" a otro día.
+  zod: z.string().regex(YMD).refine((v) => { const d = new Date(`${v}T12:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; }),
   json: { type: "string", description: `${description} Formato AAAA-MM-DD.` },
   required: true,
 });

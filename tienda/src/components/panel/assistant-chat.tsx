@@ -3,12 +3,10 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Alert, Button, cn } from "@/components/ui";
-import { toSegments } from "@/lib/assistant/format-core";
+import { toSegments, type ChatItem } from "@/lib/assistant/format-core";
 import { askAssistantAction, cancelAssistantAction, confirmAssistantAction, newAssistantConversation } from "@/lib/panel/assistant";
 
-export type ChatItem =
-  | { kind: "message"; at: number; id: string; role: "user" | "assistant"; text: string }
-  | { kind: "action"; at: number; id: string; summary: string; status: "PENDING" | "CONFIRMED" | "CANCELLED" | "FAILED"; result: string | null };
+export type { ChatItem };
 
 const SUGGESTIONS = ["¿Qué tengo pendiente hoy?", "Leads sin contactar", "Mensajes sin responder"];
 
@@ -59,7 +57,7 @@ function ActionCard({ item }: { item: Extract<ChatItem, { kind: "action" }> }) {
     <li className="flex justify-start">
       <div className="w-full max-w-[85%] rounded-[var(--radius-md)] border border-line bg-surface p-4 text-sm">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Acción propuesta</p>
-        <p className="mt-1 font-medium text-fg">{item.summary}</p>
+        <p className="mt-1 whitespace-pre-wrap break-words font-medium text-fg">{item.summary}</p>
         {item.status === "PENDING" ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" disabled={busy} aria-busy={confirming} onClick={() => run(confirm)}>

@@ -1,13 +1,12 @@
 import "server-only";
 import type { LeadStatus, OrderStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { arDay } from "@/lib/admin/period";
 import { CLOSED_WON, orderCode } from "@/lib/format";
-import { dayBoundAR, monthStartAR } from "@/lib/panel/common";
+import { dayBoundAR, monthStartAR, todayYmdAR } from "@/lib/panel/common";
 import { listSellers, phoneDigitIds } from "@/lib/panel/queries";
 import { getTodayData } from "@/lib/panel/today";
 import { actionSummary, isActionType, type ActionType } from "./actions-core";
-import { asData } from "./format-core";
+import { asData, asDataList } from "./format-core";
 import { searchHelp } from "./help";
 import { activityRow, clip, commentRow, conversationRow, customerRow, leadRow, messageRow, orderDetail, orderRow } from "./shape-core";
 import { parseToolCall, type StaffRole } from "./tools-core";
@@ -100,7 +99,7 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
   let seller: string | null = null;
   switch (type) {
     case "agendar_seguimiento": {
-      if (String(input.fecha) < arDay(new Date())) return fail("Esa fecha ya pasó. Pedí una fecha de hoy en adelante.");
+      if (String(input.fecha) < todayYmdAR()) return fail("Esa fecha ya pasó. Pedí una fecha de hoy en adelante.");
       if (input.entidad === "pedido") {
         const order = await db.order.findUnique({ where: { id: String(input.id) }, select: { number: true, name: true } });
         if (!order) return notFound("ese pedido");
@@ -204,26 +203,32 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
       if (range) and.push({ createdAt: range });
       const where: Prisma.LeadWhereInput = { AND: and };
       const [total, rows] = await Promise.all([db.lead.count({ where }), db.lead.findMany({ where, orderBy: { createdAt: "desc" }, take, select: LEAD_SELECT })]);
-      return { content: asData(name, { total, mostrados: rows.length, leads: rows.map(leadRow) }) };
+      return { content: asDataList(name, { total }, "leads", rows.map(leadRow), { keep: "first" }) };
     }
 
     case "ver_lead": {
       const { leadId } = call.input as { leadId: string };
       const lead = await db.lead.findUnique({
         where: { id: leadId },
-        select: { ...LEAD_SELECT, campaign: true, socialConversation: { select: { id: true, messages: { orderBy: { createdAt: "desc" }, take: 15, select: MESSAGE_SELECT } } } },
+        select: { ...LEAD_SELECT, campaign: true, socialConversation: { select: { id: true, messages: { orderBy: { createdAt: "desc" }, take: 10, select: MESSAGE_SELECT } } } },
       });
       if (!lead) return notFound("ese lead");
       const activities = await db.activity.findMany({ where: { leadId }, orderBy: { createdAt: "desc" }, take: 15, select: ACTIVITY_SELECT });
       return {
-        content: asData(name, {
-          ...leadRow(lead),
-          campana: lead.campaign,
-          actividad: activities.map(activityRow),
-          conversacion: lead.socialConversation
-            ? { id: lead.socialConversation.id, enlace: `/panel/redes?c=${lead.socialConversation.id}`, ultimosMensajes: [...lead.socialConversation.messages].reverse().map(messageRow) }
-            : null,
-        }),
+        // Los mensajes van antes que la actividad: si no entra todo, se recorta la actividad más vieja.
+        content: asDataList(
+          name,
+          {
+            ...leadRow(lead),
+            campana: lead.campaign,
+            conversacion: lead.socialConversation
+              ? { id: lead.socialConversation.id, enlace: `/panel/redes?c=${lead.socialConversation.id}`, ultimosMensajes: [...lead.socialConversation.messages].reverse().map(messageRow) }
+              : null,
+          },
+          "actividad",
+          activities.map(activityRow),
+          { keep: "first", maxChars: 12000 },
+        ),
       };
     }
 
@@ -235,7 +240,7 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
       // "Sin responder" compara dos columnas: se filtra acá, sobre una tanda acotada de las más recientes.
       const rows = await db.socialConversation.findMany({ where, orderBy: { lastMessageAt: "desc" }, take: i.sinResponder ? 200 : take, select: CONVERSATION_SELECT });
       const shaped = rows.map(conversationRow).filter((c) => !i.sinResponder || c.sinResponder);
-      return { content: asData(name, { encontradas: shaped.length, mostradas: Math.min(shaped.length, take), conversaciones: shaped.slice(0, take) }) };
+      return { content: asDataList(name, { encontradas: shaped.length }, "conversaciones", shaped.slice(0, take), { keep: "first" }) };
     }
 
     case "ver_conversacion": {
@@ -245,7 +250,8 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
         select: { ...CONVERSATION_SELECT, messages: { orderBy: { createdAt: "desc" }, take: 30, select: MESSAGE_SELECT } },
       });
       if (!c) return notFound("esa conversación");
-      return { content: asData(name, { ...conversationRow(c), mensajes: [...c.messages].reverse().map(messageRow) }, 9000) };
+      // Si no entran los 30, se conservan los más nuevos.
+      return { content: asDataList(name, conversationRow(c), "mensajes", [...c.messages].reverse().map(messageRow), { keep: "last", maxChars: 9000 }) };
     }
 
     case "comentarios_pendientes": {
@@ -254,7 +260,7 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
         db.socialComment.count({ where }),
         db.socialComment.findMany({ where, orderBy: { createdAt: "desc" }, take, select: { id: true, platform: true, authorName: true, text: true, createdAt: true, privateRepliedAt: true } }),
       ]);
-      return { content: asData(name, { total, mostrados: rows.length, comentarios: rows.map(commentRow) }) };
+      return { content: asDataList(name, { total }, "comentarios", rows.map(commentRow), { keep: "first" }) };
     }
 
     case "buscar_pedidos": {
@@ -272,7 +278,7 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
       if (range) and.push({ createdAt: range });
       const where: Prisma.OrderWhereInput = { AND: and };
       const [total, rows] = await Promise.all([db.order.count({ where }), db.order.findMany({ where, orderBy: { createdAt: "desc" }, take, select: ORDER_SELECT })]);
-      return { content: asData(name, { total, mostrados: rows.length, pedidos: rows.map(orderRow) }) };
+      return { content: asDataList(name, { total }, "pedidos", rows.map(orderRow), { keep: "first" }) };
     }
 
     case "ver_pedido": {
@@ -307,7 +313,7 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
         db.customer.count({ where }),
         db.customer.findMany({ where, orderBy: { updatedAt: "desc" }, take, select: { id: true, name: true, email: true, phone: true, city: true, province: true, tags: true, _count: { select: { orders: true, leads: true } } } }),
       ]);
-      return { content: asData(name, { total, mostrados: rows.length, clientes: rows.map(customerRow) }) };
+      return { content: asDataList(name, { total }, "clientes", rows.map(customerRow), { keep: "first" }) };
     }
 
     case "listar_vendedores": {

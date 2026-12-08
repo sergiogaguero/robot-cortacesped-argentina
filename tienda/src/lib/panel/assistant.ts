@@ -21,12 +21,13 @@ export async function askAssistantAction(_prev: ActionState, fd: FormData): Prom
   return res.ok ? { ok: true } : { error: res.error };
 }
 
-/** Borra la conversación del usuario y descarta las propuestas que no confirmó. */
+/** Borra la conversación del usuario y sus propuestas. No reinicia el cupo de preguntas por hora. */
 export async function newAssistantConversation(_prev: ActionState, _fd: FormData): Promise<ActionState> {
   const user = await requireStaff();
   await db.$transaction([
     db.assistantMessage.deleteMany({ where: { userId: user.id } }),
-    db.assistantAction.updateMany({ where: { userId: user.id, status: "PENDING" }, data: { status: "CANCELLED", resolvedAt: new Date() } }),
+    // Las tarjetas son parte de la conversación: se van con ella (lo que se ejecutó ya quedó en Auditoría).
+    db.assistantAction.deleteMany({ where: { userId: user.id } }),
   ]);
   revalidatePath("/panel/asistente");
   return { ok: true };

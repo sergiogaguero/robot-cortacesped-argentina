@@ -7,6 +7,7 @@ import { capReached } from "./cost";
 import { anthropicHeaders } from "./headers";
 import type { AiFailure } from "./failure";
 import { extractJson } from "./json";
+import { assistantSystem } from "./system-core";
 import type { Block, Msg, Turn } from "./tool-loop-core";
 import { monthSpentUsd, recordUsage, type AiFeature } from "./usage";
 
@@ -99,7 +100,7 @@ export async function callAi<T>(opts: {
 export async function sendMessages(opts: {
   feature: AiFeature;
   system: string;
-  /** Conocimiento de la tienda: bloque aparte con caché */
+  /** Conocimiento de la tienda: va antes de las instrucciones y con caché, para que la regla de alcance quede última */
   knowledge?: string;
   messages: Msg[];
   tools: { name: string; description: string; input_schema: Record<string, unknown> }[];
@@ -122,10 +123,7 @@ export async function sendMessages(opts: {
       body: JSON.stringify({
         model: ai.model,
         max_tokens: opts.maxTokens,
-        system: [
-          { type: "text", text: opts.system },
-          ...(opts.knowledge ? [{ type: "text", text: opts.knowledge, cache_control: { type: "ephemeral" } }] : []),
-        ],
+        system: assistantSystem(opts.system, opts.knowledge ?? ""),
         tools: opts.tools,
         messages: opts.messages,
       }),

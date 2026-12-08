@@ -14,23 +14,22 @@ export const isActionType = (v: string): v is ActionType => (ACTION_TYPES as str
 const PROPOSAL_TTL_MS = 24 * 60 * 60 * 1000;
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
-const cut = (s: string, max: number) => (s.length > max ? `${s.slice(0, max)}…` : s);
 /** "2026-12-10" → "10/12/2026" */
 const dmy = (ymd: string) => ymd.split("-").reverse().join("/");
 
-/** Lo que la persona lee en la tarjeta antes de confirmar. */
+/** Lo que la persona lee en la tarjeta antes de confirmar. Los textos que se van a guardar van enteros. */
 export function actionSummary(type: ActionType, params: Record<string, unknown>, names: { target: string; seller?: string | null }): string {
   switch (type) {
     case "agendar_seguimiento": {
       const note = str(params.nota).trim();
-      return `Agendar seguimiento de ${names.target} para el ${dmy(str(params.fecha))}${note ? ` — ${cut(note, 120)}` : ""}`;
+      return `Agendar seguimiento de ${names.target} para el ${dmy(str(params.fecha))}${note ? ` — ${note}` : ""}`;
     }
     case "cambiar_estado_lead":
       return `Pasar a ${names.target} a “${LEAD_STATUS_LABEL[str(params.estado)] ?? str(params.estado)}”`;
     case "asignar_lead":
       return names.seller ? `Asignar a ${names.target} a ${names.seller}` : `Dejar a ${names.target} sin asignar`;
     case "agregar_nota":
-      return `Agregar nota a ${names.target}: “${cut(str(params.texto).trim(), 120)}”`;
+      return `Agregar nota a ${names.target}: “${str(params.texto).trim()}”`;
     case "marcar_comentario_atendido":
       return `Marcar como atendido el ${names.target}`;
   }

@@ -41,6 +41,7 @@ model User {
   auditLogs      AuditLog[]
   assistantMessages AssistantMessage[]
   assistantActions  AssistantAction[]
+  assistantQuotas   AssistantQuota[]
 }
 
 // ─────────────────────────── Catálogo ───────────────────────────
@@ -612,4 +613,16 @@ model AssistantAction {
   resolvedAt DateTime?
 
   @@index([userId, createdAt])
+}
+
+/// Preguntas al asistente por persona y por hora de reloj. Vive aparte de la conversación para que
+/// borrarla no reinicie el límite.
+model AssistantQuota {
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Inicio de la hora (UTC)
+  hour   DateTime
+  count  Int      @default(0)
+
+  @@id([userId, hour])
 }
