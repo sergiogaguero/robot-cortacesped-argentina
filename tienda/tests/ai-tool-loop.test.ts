@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CUT_MESSAGE, runToolLoop, type Msg, type Turn } from "@/lib/ai/tool-loop-core";
+import { CUT_MESSAGE, LENGTH_MESSAGE, runToolLoop, type Msg, type Turn } from "@/lib/ai/tool-loop-core";
 
 const text = (t: string): Turn => ({ ok: true, content: [{ type: "text", text: t }], stopReason: "end_turn" });
 const use = (name: string, id = "t1"): Turn => ({ ok: true, content: [{ type: "tool_use", id, name, input: {} }], stopReason: "tool_use" });
@@ -84,6 +84,20 @@ describe("ciclo de herramientas", () => {
     const s = script([use("buscar_leads"), { ok: false, reason: "api_error" }]);
     const r = await runToolLoop({ messages: [{ role: "user", content: "x" }], send: s.send, runTool: okTool, maxSteps: 6, deadlineAt: far });
     expect(r).toMatchObject({ ok: true, text: CUT_MESSAGE, toolsUsed: ["buscar_leads"] });
+  });
+  it("si la respuesta se cortó por largo, lo avisa en vez de mostrarla como completa", async () => {
+    const cortada: Turn = { ok: true, content: [{ type: "text", text: "Los menos prometedores: - @ana: pregun" }], stopReason: "max_tokens" };
+    const r = await runToolLoop({ messages: [{ role: "user", content: "x" }], send: script([cortada]).send, runTool: okTool, maxSteps: 6, deadlineAt: far });
+    expect(r).toEqual({ ok: true, text: `Los menos prometedores: - @ana: pregun\n\n${LENGTH_MESSAGE}`, toolsUsed: [], cut: "length" });
+  });
+  it("una respuesta completa no lleva aviso", async () => {
+    const r = await runToolLoop({ messages: [{ role: "user", content: "x" }], send: script([text("Listo.")]).send, runTool: okTool, maxSteps: 6, deadlineAt: far });
+    expect(r).toMatchObject({ text: "Listo.", cut: "none" });
+  });
+  it("si se corta por pasos después de un texto a medias, agrega el aviso a ese texto", async () => {
+    const conPreambulo: Turn = { ok: true, content: [{ type: "text", text: "Voy a buscar los leads." }, { type: "tool_use", id: "t1", name: "buscar_leads", input: {} }], stopReason: "tool_use" };
+    const r = await runToolLoop({ messages: [{ role: "user", content: "x" }], send: script([conPreambulo]).send, runTool: okTool, maxSteps: 2, deadlineAt: far });
+    expect(r).toMatchObject({ ok: true, cut: "steps", text: `Voy a buscar los leads.\n\n${CUT_MESSAGE}` });
   });
   it("no modifica la lista de mensajes que recibe", async () => {
     const msgs: Msg[] = [{ role: "user", content: "x" }];
