@@ -102,6 +102,11 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
             <ExternalButton href={inboxUrl} variant="outline" size="sm">
               Abrir Business Suite ↗
             </ExternalButton>
+            {user.role === "ADMIN" && (
+              <a href="/panel/redes/export" className="text-sm text-primary underline" title="Descargar todas las conversaciones con sus mensajes en una planilla">
+                Exportar
+              </a>
+            )}
             <ImportHistoryButton />
           </>
         }
