@@ -99,7 +99,7 @@ export function asDataList(tool: string, base: Record<string, unknown>, key: str
   return out.length > maxChars ? asData(tool, { ...base, mostrados: kept.length, recortado: true, [key]: kept }, maxChars) : out;
 }
 
-const ACTION_TOOLS = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido"];
+const ACTION_TOOLS = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead"];
 const CLAIMS_PROPOSAL = /propus|propuesta|falta\s+(que\s+)?confirm|toc[aá]\s+(en\s+)?confirmar|pendiente de confirm/i;
 
 /**
@@ -113,7 +113,7 @@ export function proposalNote(text: string, toolsUsed: string[]): string {
 
 export type ChatItem =
   | { kind: "message"; at: number; id: string; role: "user" | "assistant"; text: string }
-  | { kind: "action"; at: number; id: string; summary: string; status: "PENDING" | "CONFIRMED" | "CANCELLED" | "FAILED"; result: string | null };
+  | { kind: "action"; at: number; id: string; /** Nombre de la acción (para marcar las que no se pueden deshacer) */ type?: string; summary: string; status: "PENDING" | "CONFIRMED" | "CANCELLED" | "FAILED"; result: string | null };
 
 /**
  * Mensajes y propuestas en una sola línea de tiempo. Las propuestas anteriores al primer mensaje visible no
@@ -122,13 +122,13 @@ export type ChatItem =
  */
 export function buildTimeline(
   messages: { id: string; role: string; text: string; createdAt: Date }[],
-  actions: { id: string; summary: string; status: "PENDING" | "CONFIRMED" | "CANCELLED" | "FAILED"; result: string | null; createdAt: Date }[],
+  actions: { id: string; type?: string; summary: string; status: "PENDING" | "CONFIRMED" | "CANCELLED" | "FAILED"; result: string | null; createdAt: Date }[],
 ): ChatItem[] {
   if (!messages.length) return [];
   const oldest = Math.min(...messages.map((m) => m.createdAt.getTime()));
   const items: ChatItem[] = [
     ...messages.map((m) => ({ kind: "message" as const, at: m.createdAt.getTime(), id: m.id, role: m.role === "assistant" ? ("assistant" as const) : ("user" as const), text: m.text })),
-    ...actions.filter((a) => a.createdAt.getTime() >= oldest).map((a) => ({ kind: "action" as const, at: a.createdAt.getTime(), id: a.id, summary: a.summary, status: a.status, result: a.result })),
+    ...actions.filter((a) => a.createdAt.getTime() >= oldest).map((a) => ({ kind: "action" as const, at: a.createdAt.getTime(), id: a.id, type: a.type, summary: a.summary, status: a.status, result: a.result })),
   ];
   return items.sort((x, y) => x.at - y.at);
 }

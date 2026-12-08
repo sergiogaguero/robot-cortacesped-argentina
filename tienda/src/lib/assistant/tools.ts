@@ -136,6 +136,14 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
       target = lead.label;
       break;
     }
+    case "borrar_lead": {
+      // Tercer control, además de parseToolCall y del que hace el panel al ejecutar.
+      if (user.role !== "ADMIN") return fail("No tenés permiso para eso.");
+      const lead = await leadName(input.leadId);
+      if (!lead) return notFound("ese lead");
+      target = lead.label;
+      break;
+    }
     case "marcar_comentario_atendido": {
       const comment = await db.socialComment.findUnique({ where: { id: String(input.comentarioId) }, select: { authorName: true, handled: true } });
       if (!comment) return notFound("ese comentario");
