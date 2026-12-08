@@ -10,6 +10,7 @@ import {
   saveIntegrationSettings,
   saveNotificationSettings,
   saveAiSettings,
+  saveAssistantSettings,
   saveCatalogSource,
   saveStoreSettings,
   syncCatalogNow,
@@ -472,7 +473,7 @@ const AI_MODEL_LABEL: Record<string, string> = {
   "claude-sonnet-5-5": "Claude Sonnet 5.5 — más fino, unas 15 veces más caro",
 };
 
-export function AiTab({ s, keyPresent, spentUsd }: { s: Settings["ai"]; keyPresent: boolean; spentUsd: number }) {
+export function AiTab({ s, assistant, keyPresent, spentUsd }: { s: Settings["ai"]; assistant: Settings["assistant"]; keyPresent: boolean; spentUsd: number }) {
   const capReached = s.monthlyCapUsd > 0 && spentUsd >= s.monthlyCapUsd;
   return (
     <div className="space-y-6">
@@ -553,6 +554,47 @@ export function AiTab({ s, keyPresent, spentUsd }: { s: Settings["ai"]; keyPrese
           </Card>
         </div>
       </ActionForm>
+
+      <Card>
+        <CardHeader
+          title="Asistente del vendedor"
+          description="Un chat en el panel para preguntar por leads, mensajes, comentarios, pedidos y clientes, y por cómo usar la app. Necesita que la IA esté activada."
+        />
+        <CardBody>
+          <ActionForm action={saveAssistantSettings}>
+            <div className="space-y-4">
+              <Checkbox name="enabled" defaultChecked={assistant.enabled} label="Activar el asistente" hint="Aparece como “Asistente” en el menú del panel de ventas." />
+              <Checkbox
+                name="allowActions"
+                defaultChecked={assistant.allowActions}
+                label="Permitir que proponga acciones"
+                hint="Agendar seguimientos, cambiar el estado de un lead, asignarlo, dejar notas. Nada se ejecuta sin que la persona toque Confirmar."
+              />
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Field label="Preguntas por hora" htmlFor="maxQuestionsPerHour" hint="Máximo por persona.">
+                  <Input id="maxQuestionsPerHour" name="maxQuestionsPerHour" type="number" min={1} max={500} defaultValue={assistant.maxQuestionsPerHour} />
+                </Field>
+                <Field label="Largo de la pregunta" htmlFor="maxQuestionChars" hint="En caracteres.">
+                  <Input id="maxQuestionChars" name="maxQuestionChars" type="number" min={100} max={4000} step={100} defaultValue={assistant.maxQuestionChars} />
+                </Field>
+                <Field label="Pasos por pregunta" htmlFor="maxSteps" hint="Consultas a la IA que puede encadenar para responder.">
+                  <Input id="maxSteps" name="maxSteps" type="number" min={1} max={12} defaultValue={assistant.maxSteps} />
+                </Field>
+                <Field label="Intercambios que recuerda" htmlFor="historyTurns" hint="Preguntas y respuestas anteriores que tiene en cuenta.">
+                  <Input id="historyTurns" name="historyTurns" type="number" min={0} max={20} defaultValue={assistant.historyTurns} />
+                </Field>
+                <Field label="Resultados por búsqueda" htmlFor="maxResults" hint="Cuántos leads, pedidos o mensajes trae cada consulta.">
+                  <Input id="maxResults" name="maxResults" type="number" min={3} max={30} defaultValue={assistant.maxResults} />
+                </Field>
+              </div>
+              <p className="text-xs text-muted">
+                No se configuran a propósito: los temas (solo la tienda, las ventas y el panel) y la lista de consultas y acciones que puede hacer. No tiene acceso a esta configuración, a las integraciones, a los usuarios
+                ni a la auditoría, y usa los permisos de quien le pregunta.
+              </p>
+            </div>
+          </ActionForm>
+        </CardBody>
+      </Card>
 
       <Card>
         <CardHeader title="Probar" description="Escribí una consulta como la haría un cliente y mirá qué respondería la IA. No se envía a nadie. Guardá los cambios antes de probar." />

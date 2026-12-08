@@ -77,7 +77,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </>
       )}
 
-      {tab === "ia" && <AiTab s={s.ai} keyPresent={Boolean(env.anthropicKey)} spentUsd={await monthSpentUsd().catch(() => 0)} />}
+      {tab === "ia" && <AiTab s={s.ai} assistant={s.assistant} keyPresent={Boolean(env.anthropicKey)} spentUsd={await monthSpentUsd().catch(() => 0)} />}
 
       {tab === "notificaciones" && (
         <NotificationsTab s={s.notifications} provider={env.resendKey ? "resend" : env.smtpUrl ? "smtp" : "none"} adminEmail={user.email} notifyEmails={s.store.notifyEmails} />

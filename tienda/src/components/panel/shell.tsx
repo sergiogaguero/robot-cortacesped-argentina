@@ -15,6 +15,9 @@ const SELLER_NAV: NavItem[] = [
   { href: "/panel/productos", label: "Productos", icon: "box" },
 ];
 
+/** Solo aparece si la IA y el asistente están activados. */
+const ASSISTANT_ITEM: NavItem = { href: "/panel/asistente", label: "Asistente", icon: "spark" };
+
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Métricas", icon: "chart" },
   { href: "/admin/redes", label: "Métricas de redes", icon: "heart" },
@@ -43,7 +46,8 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
     "/panel/redes": unreadChats,
     "/panel/comentarios": pendingComments,
   };
-  const sellerNav = SELLER_NAV.map((i) => ({ ...i, badge: badges[i.href] }));
+  const assistantOn = s.ai.enabled && s.assistant.enabled;
+  const sellerNav = [...(assistantOn ? [ASSISTANT_ITEM] : []), ...SELLER_NAV].map((i) => ({ ...i, badge: badges[i.href] }));
   const sections = [{ title: "Ventas y CRM", items: sellerNav }, ...(user.role === "ADMIN" ? [{ title: "Administración", items: ADMIN_NAV }] : [])];
   return (
     <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[240px_1fr]">

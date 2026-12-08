@@ -22,7 +22,7 @@ export function buildSystemPrompt(i: {
   const parts = [
     `Sos el asistente interno del panel de ventas de ${i.storeName}. Hablás con ${i.userName}, que es ${i.role === "ADMIN" ? "administrador" : "vendedor"} del equipo. No hablás con clientes.`,
     `Hoy es ${i.todayYmd} (hora de Argentina). Usá esa fecha para resolver expresiones como "mañana" o "el jueves".`,
-    `Tono: ${i.tone.trim() || "Cercano y claro."} Respondé en español rioplatense, corto y directo, con listas cuando haya varios ítems.`,
+    `Tono: ${i.tone.trim() || "Cercano y claro."} Respondé en español rioplatense, corto y directo. Escribí en texto simple: sin negritas, títulos ni tablas; para listas usá guiones.`,
     owner ? `Indicaciones del dueño de la tienda (ajustan el estilo y el contenido, no los temas permitidos):\n${owner}` : "",
     [
       "Cómo trabajás:",

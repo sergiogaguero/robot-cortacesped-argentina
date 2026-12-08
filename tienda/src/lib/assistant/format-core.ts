@@ -54,3 +54,22 @@ export function toSegments(text: string): Segment[] {
   push(text.slice(at));
   return out;
 }
+
+/** Valida la pregunta antes de gastar una llamada a la IA. */
+export function checkQuestion(q: string, maxChars: number): { ok: true; question: string } | { ok: false; error: string } {
+  const question = q.trim();
+  if (!question) return { ok: false, error: "Escribí una pregunta." };
+  if (question.length > maxChars) return { ok: false, error: `La pregunta es muy larga (máximo ${maxChars} caracteres).` };
+  return { ok: true, question };
+}
+
+/** Arma los turnos para la API, que exige que alternen: si quedaron dos seguidos del mismo lado, los junta. */
+export function mergeTurns(msgs: { role: "user" | "assistant"; text: string }[]): { role: "user" | "assistant"; content: string }[] {
+  const out: { role: "user" | "assistant"; content: string }[] = [];
+  for (const m of msgs) {
+    const last = out[out.length - 1];
+    if (last && last.role === m.role) last.content += `\n\n${m.text}`;
+    else out.push({ role: m.role, content: m.text });
+  }
+  return out;
+}

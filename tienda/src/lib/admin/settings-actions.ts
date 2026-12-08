@@ -26,6 +26,11 @@ const LABELS: Record<string, string> = {
   maxKnowledgeChars: "Largo del conocimiento",
   draftMaxChars: "Largo de la respuesta sugerida",
   briefMaxItems: "Ítems del resumen diario",
+  maxSteps: "Pasos por pregunta",
+  historyTurns: "Intercambios que recuerda",
+  maxResults: "Resultados por búsqueda",
+  maxQuestionsPerHour: "Preguntas por hora",
+  maxQuestionChars: "Largo de la pregunta",
   name: "Nombre de la tienda",
   email: "Email",
   notifyEmails: "Emails para avisos",
@@ -240,6 +245,18 @@ export async function saveAiSettings(_prev: ActionState, fd: FormData): Promise<
     maxKnowledgeChars: num(fd, "maxKnowledgeChars"),
     draftMaxChars: num(fd, "draftMaxChars"),
     briefMaxItems: num(fd, "briefMaxItems"),
+  });
+}
+
+export async function saveAssistantSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return saveSection("assistant", {
+    enabled: checked(fd, "enabled"),
+    allowActions: checked(fd, "allowActions"),
+    maxSteps: num(fd, "maxSteps"),
+    historyTurns: num(fd, "historyTurns"),
+    maxResults: num(fd, "maxResults"),
+    maxQuestionsPerHour: num(fd, "maxQuestionsPerHour"),
+    maxQuestionChars: num(fd, "maxQuestionChars"),
   });
 }
 
