@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { Prisma, SocialPlatform } from "@prisma/client";
-import { Alert, Badge, Card, CardHeader, EmptyState, ExternalButton, LeadStatusBadge, LinkButton, PageHeader, cn } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, EmptyState, ExternalButton, Input, LeadStatusBadge, LinkButton, PageHeader, cn } from "@/components/ui";
 import { FilterTabs } from "@/components/panel/pagination";
 import { CreateSocialLeadButton, ImportHistoryButton, SocialReplyForm } from "@/components/panel/social-forms";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
+import { cleanQuery, conversationSearchWhere } from "@/lib/panel/social-search";
 import { getSettings } from "@/lib/settings";
 import { canReply, REPLY_WINDOW_MS } from "@/lib/social-parse";
 import { getQuickReplyData } from "@/lib/quick-replies-server";
@@ -36,12 +37,14 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
   const platform = PLATFORMS.includes(sp(params, "red").toUpperCase()) ? sp(params, "red").toUpperCase() : "";
   const unreadOnly = sp(params, "sinleer") === "1";
   const selectedId = sp(params, "c");
+  const q = cleanQuery(sp(params, "q"));
   const settings = await getSettings();
   const pageId = settings.integrations.metaLeads.pageId;
 
   const where: Prisma.SocialConversationWhereInput = {
     ...(platform ? { platform: platform as SocialPlatform } : {}),
     ...(unreadOnly ? { unread: { gt: 0 } } : {}),
+    ...conversationSearchWhere(q),
   };
   const [conversations, counts, unreadTotal] = await Promise.all([
     db.socialConversation.findMany({ where, orderBy: { lastMessageAt: "desc" }, take: 300, include: { lead: { select: { id: true, status: true } } } }),
@@ -65,6 +68,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
     const r = o.red ?? platform;
     if (r) u.set("red", r.toLowerCase());
     if (o.sinleer ?? unreadOnly) u.set("sinleer", "1");
+    if (q) u.set("q", q);
     if (o.c) u.set("c", o.c);
     const s = u.toString();
     return `/panel/redes${s ? `?${s}` : ""}`;
@@ -82,7 +86,11 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         title="Mensajes de redes"
-        description="Mensajes directos de Instagram y Messenger. La primera consulta de cada persona entra también como lead."
+        description={
+          settings.integrations.social.createLeads
+            ? "Mensajes directos de Instagram y Messenger. La primera consulta de cada persona entra también como lead (se cambia en Admin → Configuración → Integraciones)."
+            : "Mensajes directos de Instagram y Messenger. Para pasar una conversación a lead, abrila y usá “Crear lead”."
+        }
         actions={
           <>
             <LinkButton href={qs({ sinleer: !unreadOnly })} variant={unreadOnly ? "primary" : "outline"} size="sm">
@@ -104,10 +112,28 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
         </Alert>
       )}
       <FilterTabs tabs={tabs} />
+      <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
+        {platform && <input type="hidden" name="red" value={platform.toLowerCase()} />}
+        {unreadOnly && <input type="hidden" name="sinleer" value="1" />}
+        <div className="min-w-56 flex-1 sm:max-w-md">
+          <label htmlFor="q" className="mb-1 block text-xs font-medium text-muted">
+            Buscar
+          </label>
+          <Input id="q" name="q" type="search" defaultValue={q} placeholder="Nombre, usuario o texto de un mensaje" />
+        </div>
+        <Button type="submit" variant="outline">
+          Buscar
+        </Button>
+        {q && (
+          <LinkButton href={`/panel/redes${platform || unreadOnly ? `?${new URLSearchParams({ ...(platform ? { red: platform.toLowerCase() } : {}), ...(unreadOnly ? { sinleer: "1" } : {}) })}` : ""}`} variant="ghost">
+            Limpiar
+          </LinkButton>
+        )}
+      </form>
       <div className="grid gap-4 lg:grid-cols-[minmax(260px,340px)_1fr]">
         <Card className={cn("overflow-hidden", selected && "hidden lg:block")}>
           {conversations.length === 0 ? (
-            <EmptyState title="No hay conversaciones" description={platform || unreadOnly ? "Probá con otros filtros." : "Cuando alguien escriba por Instagram o Messenger aparece acá."} />
+            <EmptyState title="No hay conversaciones" description={q ? `Nada coincide con “${q}”.` : platform || unreadOnly ? "Probá con otros filtros." : "Cuando alguien escriba por Instagram o Messenger aparece acá."} />
           ) : (
             <ul className="max-h-[70vh] divide-y divide-line overflow-y-auto">
               {conversations.map((c) => (

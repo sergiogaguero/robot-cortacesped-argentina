@@ -1,0 +1,29 @@
+/**
+ * Filtros del buscador de "Mensajes de redes" y "Comentarios" (sin acceso a la base: se puede probar solo).
+ */
+import type { Prisma } from "@prisma/client";
+
+const MAX_QUERY = 80;
+
+/** Texto de búsqueda listo para usar: sin espacios de más, sin la arroba inicial y con largo acotado. */
+export function cleanQuery(q: string): string {
+  return q.trim().replace(/^@+/, "").slice(0, MAX_QUERY).trim();
+}
+
+const contains = (q: string) => ({ contains: q, mode: "insensitive" as const });
+
+/** Conversaciones cuyo nombre, cuenta o algún mensaje contiene el texto. */
+export function conversationSearchWhere(raw: string): Prisma.SocialConversationWhereInput {
+  const q = cleanQuery(raw);
+  if (!q) return {};
+  const c = contains(q);
+  return { OR: [{ participantName: c }, { participantUsername: c }, { lastMessagePreview: c }, { messages: { some: { text: c } } }] };
+}
+
+/** Comentarios cuyo autor, texto o publicación contiene el texto. */
+export function commentSearchWhere(raw: string): Prisma.SocialCommentWhereInput {
+  const q = cleanQuery(raw);
+  if (!q) return {};
+  const c = contains(q);
+  return { OR: [{ authorName: c }, { text: c }, { mediaCaption: c }] };
+}
