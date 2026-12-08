@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanQuery, commentSearchWhere, conversationSearchWhere } from "@/lib/panel/social-search";
+import { awaitingReply, cleanQuery, commentSearchWhere, conversationSearchWhere } from "@/lib/panel/social-search";
 import { settingsSchema } from "@/lib/settings-schema";
 
 describe("buscador de mensajes y comentarios", () => {
@@ -26,5 +26,18 @@ describe("buscador de mensajes y comentarios", () => {
 describe("leads desde mensajes de redes", () => {
   it("por defecto no se crean solos: los crea la persona desde la conversación", () => {
     expect(settingsSchema.parse({}).integrations.social.createLeads).toBe(false);
+  });
+});
+
+describe("conversaciones esperando respuesta", () => {
+  const t = (s: string) => new Date(`2026-12-08T${s}:00Z`);
+  it("espera respuesta si lo último que hay es un mensaje de la persona", () => {
+    expect(awaitingReply({ lastInboundAt: t("10:00"), lastMessageAt: t("10:00") })).toBe(true);
+  });
+  it("no espera si después respondimos nosotros", () => {
+    expect(awaitingReply({ lastInboundAt: t("10:00"), lastMessageAt: t("10:05") })).toBe(false);
+  });
+  it("no espera si la persona nunca escribió", () => {
+    expect(awaitingReply({ lastInboundAt: null, lastMessageAt: t("10:05") })).toBe(false);
   });
 });
