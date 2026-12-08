@@ -6,6 +6,8 @@
 import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, SHIPPING_METHOD_LABEL, SOCIAL_PLATFORM_LABEL, formatDate, orderCode } from "@/lib/format";
 import { ACTIVITY_LABEL } from "@/lib/panel/common";
 
+const PAYMENT_STATUS_LABEL: Record<string, string> = { PENDING: "Pendiente", PAID: "Pagado", REFUNDED: "Devuelto" };
+
 type Num = number | string | { toString(): string };
 
 export const clip = (s: string | null | undefined, max = 300): string => {
@@ -140,7 +142,7 @@ export function orderDetail(
 ) {
   return {
     ...orderRow(o),
-    estadoPago: { PENDING: "Pendiente", PAID: "Pagado", REFUNDED: "Devuelto" }[o.paymentStatus] ?? o.paymentStatus,
+    estadoPago: PAYMENT_STATUS_LABEL[o.paymentStatus] ?? o.paymentStatus,
     medioDePago: PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod,
     entrega: SHIPPING_METHOD_LABEL[o.shippingMethod] ?? o.shippingMethod,
     localidad: [o.city, o.province].filter(Boolean).join(", ") || null,
