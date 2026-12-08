@@ -31,6 +31,7 @@ const LABELS: Record<string, string> = {
   maxResults: "Resultados por búsqueda",
   maxQuestionsPerHour: "Preguntas por hora",
   maxQuestionChars: "Largo de la pregunta",
+  maxAnswerTokens: "Largo de la respuesta",
   name: "Nombre de la tienda",
   email: "Email",
   notifyEmails: "Emails para avisos",
@@ -257,6 +258,7 @@ export async function saveAssistantSettings(_prev: ActionState, fd: FormData): P
     maxResults: num(fd, "maxResults"),
     maxQuestionsPerHour: num(fd, "maxQuestionsPerHour"),
     maxQuestionChars: num(fd, "maxQuestionChars"),
+    maxAnswerTokens: num(fd, "maxAnswerTokens"),
   });
 }
 

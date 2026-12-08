@@ -134,8 +134,15 @@ export function AssistantChat({ items, name, maxChars }: { items: ChatItem[]; na
             )}
             {pendingQuestion && <Bubble role="user">{pendingQuestion}</Bubble>}
             {asking && (
-              <li className="text-sm text-muted" role="status">
-                Consultando el panel…
+              <li className="flex justify-start" role="status" aria-live="polite">
+                <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface px-4 py-3 text-sm text-muted">
+                  <span className="flex gap-1" aria-hidden="true">
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary [animation-delay:-0.3s]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary [animation-delay:-0.15s]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary" />
+                  </span>
+                  El asistente está pensando… puede tardar hasta un minuto.
+                </div>
               </li>
             )}
           </ul>

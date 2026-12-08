@@ -202,6 +202,8 @@ export const settingsSchema = z.object({
       maxResults: z.number().int().min(3).max(30).default(10),
       maxQuestionsPerHour: z.number().int().min(1).max(500).default(30),
       maxQuestionChars: z.number().int().min(100).max(4000).default(1000),
+      /** Largo máximo de cada respuesta, en tokens (unas 3 letras cada uno). Si se queda corto, la respuesta sale cortada. */
+      maxAnswerTokens: z.number().int().min(500).max(8000).default(3000),
     })
     .default({}),
 });

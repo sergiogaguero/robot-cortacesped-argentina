@@ -16,8 +16,11 @@ export type Turn = { ok: true; content: Block[]; stopReason: string } | { ok: fa
 
 export const CUT_MESSAGE = "No llegué a terminar la consulta. Probá con una pregunta más puntual.";
 
+/** Aviso cuando la IA llegó al largo máximo de respuesta y el texto quedó por la mitad. */
+export const LENGTH_MESSAGE = "(La respuesta se cortó por ser muy larga. Pedime que siga o hacé una pregunta más puntual.)";
+
 export type LoopResult =
-  | { ok: true; text: string; toolsUsed: string[]; /** Por qué se cortó antes de terminar, si pasó */ cut: "none" | "steps" | "time" | "error" }
+  | { ok: true; text: string; toolsUsed: string[]; /** Por qué se cortó antes de terminar, si pasó */ cut: "none" | "steps" | "time" | "error" | "length" }
   | { ok: false; reason: AiFailure };
 
 export async function runToolLoop(o: {
@@ -35,7 +38,8 @@ export async function runToolLoop(o: {
   const msgs = [...o.messages];
   const toolsUsed: string[] = [];
   let lastText = "";
-  const stop = (cut: "steps" | "time" | "error"): LoopResult => ({ ok: true, text: lastText || CUT_MESSAGE, toolsUsed, cut });
+  // Si se corta con un texto a medias (por ejemplo "Voy a buscar…"), el aviso va pegado a ese texto.
+  const stop = (cut: "steps" | "time" | "error"): LoopResult => ({ ok: true, text: lastText ? `${lastText}\n\n${CUT_MESSAGE}` : CUT_MESSAGE, toolsUsed, cut });
 
   for (let step = 0; ; step++) {
     if (step >= o.maxSteps) return stop("steps");
@@ -49,7 +53,11 @@ export async function runToolLoop(o: {
       .join("")
       .trim();
     const uses = turn.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
-    if (!uses.length) return { ok: true, text: lastText || CUT_MESSAGE, toolsUsed, cut: "none" };
+    if (!uses.length) {
+      // La IA llegó al tope de largo: el texto está incompleto y hay que decirlo.
+      if (turn.stopReason === "max_tokens") return { ok: true, text: lastText ? `${lastText}\n\n${LENGTH_MESSAGE}` : LENGTH_MESSAGE, toolsUsed, cut: "length" };
+      return { ok: true, text: lastText || CUT_MESSAGE, toolsUsed, cut: "none" };
+    }
 
     const results: Block[] = [];
     for (const u of uses) {

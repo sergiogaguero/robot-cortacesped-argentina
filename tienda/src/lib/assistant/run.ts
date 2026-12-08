@@ -87,7 +87,7 @@ export async function askAssistant(user: ToolUser, rawQuestion: string): Promise
         knowledge: knowledge || undefined,
         messages: m,
         tools,
-        maxTokens: 1200,
+        maxTokens: cfg.maxAnswerTokens,
         timeoutMs: Math.max(3000, Math.min(20_000, startedAt + HARD_LIMIT_MS - Date.now())),
       }),
     runTool: (name, input) => runTool(name, input, user, { allowActions, maxResults: cfg.maxResults }),
