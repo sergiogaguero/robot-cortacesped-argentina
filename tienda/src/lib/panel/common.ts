@@ -78,6 +78,11 @@ export function monthStartAR(now = new Date()): Date {
   return new Date(`${y}-${m}-01T00:00:00${AR_OFFSET}`);
 }
 
+/** Fecha de hoy en Argentina, "AAAA-MM-DD". */
+export function todayYmdAR(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 /** "AAAA-MM-DD" → inicio / fin de ese día en hora de Argentina. Devuelve null si es inválida. */
 export function dayBoundAR(ymd: string | undefined, end = false): Date | null {
   if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;

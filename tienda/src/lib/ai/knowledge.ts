@@ -7,7 +7,8 @@ import { getSettings } from "@/lib/settings";
 import { buildKnowledge } from "./knowledge-core";
 
 /** Lee de la base todo lo que la IA puede saber de la tienda y lo devuelve como texto. */
-export async function loadKnowledge(): Promise<string> {
+export async function loadKnowledge(opts: { /** false = sin las instrucciones del dueño ni el tono (el asistente del vendedor los recibe por otro lado) */ owner?: boolean } = {}): Promise<string> {
+  const owner = opts.owner ?? true;
   const settings = await getSettings();
   const [products, zones, replies] = await Promise.all([
     listActiveProducts({ sort: "superficie" }),
@@ -47,8 +48,8 @@ export async function loadKnowledge(): Promise<string> {
       }),
       payments: settings.checkout.paymentMethods.map((m) => PAYMENT_METHOD_LABEL[m] ?? m),
       quickReplies: replies,
-      instructions: settings.ai.instructions,
-      tone: settings.ai.tone,
+      instructions: owner ? settings.ai.instructions : "",
+      tone: owner ? settings.ai.tone : "",
     },
     settings.ai.maxKnowledgeChars,
   );

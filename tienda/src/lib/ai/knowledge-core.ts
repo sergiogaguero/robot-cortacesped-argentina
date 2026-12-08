@@ -49,7 +49,7 @@ const section = (title: string, lines: string[]) => (lines.length ? `## ${title}
  */
 export function buildKnowledge(input: KnowledgeInput, maxChars: number): string {
   const instructions = input.instructions.trim() ? `## Instrucciones del dueño\n${input.instructions.trim()}` : "";
-  const head = section(`Tienda: ${input.store.name}`, [...input.store.contact.map((c) => `- ${c}`), `- Tono: ${input.tone}`]);
+  const head = section(`Tienda: ${input.store.name}`, [...input.store.contact.map((c) => `- ${c}`), ...(input.tone.trim() ? [`- Tono: ${input.tone}`] : [])]);
   const shipping = section("Envíos", input.shipping.map((s) => `- ${s}`));
   const payments = section("Medios de pago", input.payments.map((s) => `- ${s}`));
   const replyLines = input.quickReplies.map((r) => `- ${r.title}: ${r.body.replace(/\s+/g, " ").trim()}`);

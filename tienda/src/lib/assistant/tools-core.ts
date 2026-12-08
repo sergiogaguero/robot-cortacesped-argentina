@@ -1,0 +1,156 @@
+/**
+ * Lista cerrada de herramientas del asistente del vendedor (sin acceso a la base: se puede probar sola).
+ *
+ * Es la única puerta que tiene la IA hacia el CRM: lo que no está acá, no lo puede hacer. Agregar o quitar
+ * una herramienta obliga a tocar la lista aprobada de tests/assistant-tools.test.ts. A propósito no hay
+ * ninguna que lea o cambie ajustes de la tienda, cuentas del equipo, credenciales ni registros internos.
+ */
+import { z } from "zod";
+
+export type StaffRole = "ADMIN" | "SELLER";
+
+export type ToolDef = {
+  name: string;
+  /** read = consulta; action = propone un cambio que la persona tiene que confirmar */
+  kind: "read" | "action";
+  adminOnly: boolean;
+  /** Texto que se muestra mientras se ejecuta ("Buscando leads…") */
+  label: string;
+  /** Lo que lee la IA para decidir cuándo usarla */
+  description: string;
+  input: z.ZodTypeAny;
+  /** JSON Schema de la entrada, tal como se manda a la API */
+  inputSchema: Record<string, unknown>;
+};
+
+type Field = { zod: z.ZodTypeAny; json: Record<string, unknown>; required: boolean };
+
+const LEAD_STATUSES = ["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"] as const;
+const ORDER_STATUSES = ["NEW", "CONTACTED", "AWAITING_PAYMENT", "PAID", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+
+const id = (description: string): Field => ({ zod: z.string().min(1).max(40), json: { type: "string", description }, required: true });
+const text = (description: string, max: number): Field => ({ zod: z.string().trim().min(1).max(max), json: { type: "string", description, maxLength: max }, required: true });
+const ymd = (description: string): Field => ({
+  // Ida y vuelta: descarta fechas que no existen (31 de febrero), que el motor "corrige" a otro día.
+  zod: z.string().regex(YMD).refine((v) => { const d = new Date(`${v}T12:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; }),
+  json: { type: "string", description: `${description} Formato AAAA-MM-DD.` },
+  required: true,
+});
+const oneOf = <T extends readonly [string, ...string[]]>(values: T, description: string): Field => ({ zod: z.enum(values), json: { type: "string", enum: [...values], description }, required: true });
+const flag = (description: string): Field => ({ zod: z.boolean(), json: { type: "boolean", description }, required: true });
+const opt = (f: Field): Field => ({ ...f, zod: f.zod.optional(), required: false });
+
+function def(name: string, kind: ToolDef["kind"], label: string, description: string, fields: Record<string, Field> = {}, adminOnly = false): ToolDef {
+  const shape: Record<string, z.ZodTypeAny> = {};
+  const properties: Record<string, unknown> = {};
+  const required: string[] = [];
+  for (const [key, f] of Object.entries(fields)) {
+    shape[key] = f.zod;
+    properties[key] = f.json;
+    if (f.required) required.push(key);
+  }
+  return { name, kind, adminOnly, label, description, input: z.object(shape).strict(), inputSchema: { type: "object", properties, required, additionalProperties: false } };
+}
+
+const LEAD_STATUS_HELP = "NEW = nuevo, CONTACTED = contactado, QUALIFIED = calificado, WON = ganado, LOST = perdido.";
+const PROPOSAL = "No ejecuta nada: deja la propuesta pendiente y la persona la confirma o la cancela con un botón.";
+
+export const TOOLS: ToolDef[] = [
+  def("pendientes_hoy", "read", "Revisando los pendientes de hoy…", "Lo que hay para hacer hoy, igual que la pantalla Hoy: seguimientos agendados, mensajes de redes sin responder, leads y pedidos nuevos sin contactar y comentarios sin atender."),
+  def("buscar_leads", "read", "Buscando leads…", "Busca leads (posibles clientes). Sin filtros devuelve los más recientes.", {
+    texto: opt(text("Nombre, email, teléfono, producto de interés o parte del mensaje.", 120)),
+    estado: opt(oneOf(LEAD_STATUSES, LEAD_STATUS_HELP)),
+    sinContactar: opt(flag("true = solo los que todavía nadie contactó.")),
+    asignado: opt(oneOf(["mios", "sin_asignar", "todos"] as const, "mios = asignados a quien pregunta.")),
+    desde: opt(ymd("Creados desde este día.")),
+    hasta: opt(ymd("Creados hasta este día.")),
+  }),
+  def("ver_lead", "read", "Abriendo el lead…", "Ficha completa de un lead: datos, estado, seguimiento agendado, actividad y los últimos mensajes de su conversación de redes.", {
+    leadId: id("Identificador del lead, tal como vino en una búsqueda."),
+  }),
+  def("buscar_conversaciones", "read", "Buscando conversaciones…", "Busca conversaciones de mensajes directos de Instagram y Facebook. Sin filtros devuelve las de actividad más reciente.", {
+    texto: opt(text("Nombre o cuenta de la persona, o parte del último mensaje.", 120)),
+    sinResponder: opt(flag("true = solo aquellas donde el último mensaje es de la persona.")),
+  }),
+  def("ver_conversacion", "read", "Leyendo la conversación…", "Los últimos mensajes de una conversación de redes, en orden.", {
+    conversationId: id("Identificador de la conversación, tal como vino en una búsqueda."),
+  }),
+  def("comentarios_pendientes", "read", "Revisando comentarios…", "Comentarios de publicaciones de Instagram y Facebook que todavía nadie atendió."),
+  def("buscar_pedidos", "read", "Buscando pedidos…", "Busca pedidos de la tienda. Sin filtros devuelve los más recientes.", {
+    texto: opt(text("Número de pedido, nombre, email o teléfono de quien compró.", 120)),
+    estado: opt(oneOf(ORDER_STATUSES, "NEW = nuevo, CONTACTED = contactado, AWAITING_PAYMENT = esperando pago, PAID = pagado, PREPARING = en preparación, SHIPPED = enviado, DELIVERED = entregado, CANCELLED = cancelado.")),
+    desde: opt(ymd("Creados desde este día.")),
+    hasta: opt(ymd("Creados hasta este día.")),
+  }),
+  def("ver_pedido", "read", "Abriendo el pedido…", "Detalle de un pedido: productos, importes, estado, pago, envío, seguimiento agendado y actividad.", {
+    pedidoId: id("Identificador del pedido, tal como vino en una búsqueda."),
+  }),
+  def("buscar_clientes", "read", "Buscando clientes…", "Busca clientes por nombre, email o teléfono.", {
+    texto: text("Nombre, email o teléfono.", 120),
+  }),
+  def("listar_vendedores", "read", "Consultando el equipo…", "Personas del equipo de ventas a las que se puede asignar un lead. Devuelve solo nombre e identificador."),
+  def("ayuda_app", "read", "Buscando en la ayuda…", "Instrucciones de uso del panel de ventas: cómo se hace cada tarea paso a paso. Usala para toda pregunta del tipo “cómo hago…”.", {
+    consulta: text("Qué se quiere hacer, en pocas palabras.", 200),
+  }),
+  def("ventas_del_mes", "read", "Calculando las ventas…", "Resumen del mes en curso: pedidos recibidos, ventas cerradas e importe total.", {}, true),
+
+  def("agendar_seguimiento", "action", "Preparando el seguimiento…", `Propone agendar el próximo contacto de un lead o de un pedido. ${PROPOSAL}`, {
+    entidad: oneOf(["lead", "pedido"] as const, "A qué se le agenda el seguimiento."),
+    id: id("Identificador del lead o del pedido."),
+    fecha: ymd("Día del próximo contacto."),
+    nota: opt(text("Qué hay que hacer ese día.", 300)),
+  }),
+  def("cambiar_estado_lead", "action", "Preparando el cambio de estado…", `Propone pasar un lead a otro estado. ${PROPOSAL}`, {
+    leadId: id("Identificador del lead."),
+    estado: oneOf(LEAD_STATUSES, LEAD_STATUS_HELP),
+  }),
+  def("asignar_lead", "action", "Preparando la asignación…", `Propone asignar un lead a una persona del equipo de ventas, o dejarlo sin asignar. ${PROPOSAL}`, {
+    leadId: id("Identificador del lead."),
+    vendedorId: {
+      zod: z.string().min(1).max(40).nullable(),
+      json: { type: ["string", "null"], description: "Identificador de la persona (de listar_vendedores), o null para dejarlo sin asignar." },
+      required: true,
+    },
+  }),
+  def("agregar_nota", "action", "Preparando la nota…", `Propone dejar una nota interna en la ficha de un lead. ${PROPOSAL}`, {
+    leadId: id("Identificador del lead."),
+    texto: text("Texto de la nota.", 2000),
+  }),
+  def("marcar_comentario_atendido", "action", "Preparando el cambio…", `Propone dar por atendido un comentario de redes. ${PROPOSAL}`, {
+    comentarioId: id("Identificador del comentario."),
+  }),
+];
+
+const BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
+
+const allowed = (t: ToolDef, role: StaffRole, opts: { allowActions: boolean }) => (!t.adminOnly || role === "ADMIN") && (t.kind === "read" || opts.allowActions);
+
+/** Herramientas que se le ofrecen a la IA para este usuario. */
+export function toolsFor(role: StaffRole, opts: { allowActions: boolean }): ToolDef[] {
+  return TOOLS.filter((t) => allowed(t, role, opts));
+}
+
+/**
+ * Valida una llamada pedida por la IA antes de ejecutarla. No alcanza con no ofrecerle una herramienta:
+ * el permiso y los parámetros se vuelven a chequear acá, en el servidor, en cada ejecución.
+ */
+export function parseToolCall(
+  name: string,
+  raw: unknown,
+  role: StaffRole,
+  opts: { allowActions: boolean },
+): { ok: true; def: ToolDef; input: unknown } | { ok: false; error: string } {
+  const tool = BY_NAME.get(name);
+  if (!tool) return { ok: false, error: "Esa herramienta no existe." };
+  if (tool.adminOnly && role !== "ADMIN") return { ok: false, error: "No tenés permiso para eso." };
+  if (tool.kind === "action" && !opts.allowActions) return { ok: false, error: "Las acciones del asistente están desactivadas." };
+  const parsed = tool.input.safeParse(raw ?? {});
+  if (!parsed.success) return { ok: false, error: `Parámetros inválidos: ${parsed.error.issues.map((i) => `${i.path.join(".") || "entrada"} (${i.code})`).join(", ")}` };
+  return { ok: true, def: tool, input: parsed.data };
+}
+
+/** Formato de herramientas que pide la API de Anthropic. */
+export function apiTools(defs: ToolDef[]): { name: string; description: string; input_schema: Record<string, unknown> }[] {
+  return defs.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
+}

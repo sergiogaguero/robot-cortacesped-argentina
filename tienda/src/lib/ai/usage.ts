@@ -4,7 +4,7 @@ import { monthStartAR } from "@/lib/panel/common";
 import { estimateCostUsd, type Usage } from "./cost";
 
 /** Para qué se usó la IA: sirve para ver en qué se va el gasto. */
-export type AiFeature = "triage" | "draft" | "brief" | "test";
+export type AiFeature = "triage" | "draft" | "brief" | "test" | "assistant";
 
 /** Registra una llamada a la IA con su costo estimado. Si falla el registro, no se frena la función. */
 export async function recordUsage(feature: AiFeature, model: string, u: Usage): Promise<void> {

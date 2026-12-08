@@ -185,6 +185,25 @@ export const settingsSchema = z.object({
       briefMaxItems: z.number().int().min(3).max(100).default(20),
     })
     .default({}),
+  /**
+   * Asistente del vendedor: chat del panel que consulta el CRM y propone acciones. Además de estar activado
+   * acá, necesita que la IA esté activada. Los temas permitidos y la lista de herramientas no se configuran.
+   */
+  assistant: z
+    .object({
+      enabled: bool(true),
+      /** Deja que proponga acciones (seguimientos, estados, notas). Siempre con confirmación del usuario. */
+      allowActions: bool(true),
+      /** Máximo de llamadas a la IA por pregunta */
+      maxSteps: z.number().int().min(1).max(12).default(6),
+      /** Cuántos intercambios anteriores recuerda */
+      historyTurns: z.number().int().min(0).max(20).default(6),
+      /** Resultados por búsqueda */
+      maxResults: z.number().int().min(3).max(30).default(10),
+      maxQuestionsPerHour: z.number().int().min(1).max(500).default(30),
+      maxQuestionChars: z.number().int().min(100).max(4000).default(1000),
+    })
+    .default({}),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

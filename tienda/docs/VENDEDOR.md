@@ -24,3 +24,26 @@ Se usan desde el selector "⚡ Respuesta rápida" en Mensajes de redes y Comenta
 ## Respuesta privada a comentarios
 
 En Panel → Comentarios, "Responder por privado" manda un mensaje directo a quien comentó (ideal para "Precio?"). Meta permite **uno por comentario y dentro de los 7 días**. Si la persona contesta, la conversación aparece en Mensajes de redes y se crea el lead.
+
+## Asistente (Panel → Asistente)
+
+Un chat para preguntarle al panel en lenguaje natural. También se abre con el botón flotante de abajo a la derecha. Se activa en Admin → Configuración → IA (necesita la IA activada).
+
+**Qué se le puede preguntar**
+
+- Pendientes: "¿Qué tengo pendiente hoy?", "¿Qué mensajes están sin responder?"
+- Leads, pedidos y clientes: "Leads sin contactar de esta semana", "¿Qué dijo Martín en su último mensaje?", "Pedidos esperando pago"
+- Comentarios de redes sin atender
+- Cómo usar el panel: "¿Cómo cargo un pedido a mano?", "¿Cómo exporto los clientes?"
+- Borradores: "Armame una respuesta para Ana sobre el envío" (lo redacta; se envía desde Mensajes de redes)
+
+**Acciones**: puede proponer agendar un seguimiento, cambiar el estado de un lead, asignarlo, dejar una nota o dar por atendido un comentario. Cada propuesta aparece como una tarjeta con "Confirmar" y "Cancelar": no se hace nada hasta confirmar, y queda en el historial y en Auditoría igual que si se hubiera hecho a mano. Una propuesta sin confirmar vence a las 24 h.
+
+**Qué no hace**
+
+- No envía mensajes a clientes, no borra nada y no cambia pedidos, precios ni productos.
+- No responde temas ajenos a la tienda, las ventas y el panel.
+- No tiene acceso a la configuración, las integraciones, los usuarios ni la auditoría.
+- Usa los permisos de quien pregunta: un vendedor no ve por el asistente nada que no pueda ver en el panel (las ventas del mes son solo para administradores).
+
+**Límites** (Admin → Configuración → IA → Asistente del vendedor): preguntas por hora por persona, largo de la pregunta, pasos por pregunta, intercambios que recuerda y resultados por búsqueda. El gasto cuenta para el tope mensual de IA. La conversación es privada de cada persona y se borra con "Nueva conversación".
