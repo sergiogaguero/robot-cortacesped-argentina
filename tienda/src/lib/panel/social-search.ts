@@ -27,3 +27,8 @@ export function commentSearchWhere(raw: string): Prisma.SocialCommentWhereInput 
   const c = contains(q);
   return { OR: [{ authorName: c }, { text: c }, { mediaCaption: c }] };
 }
+
+/** La conversación espera respuesta nuestra: lo último que hay es un mensaje de la persona. */
+export function awaitingReply(c: { lastInboundAt: Date | null; lastMessageAt: Date }): boolean {
+  return Boolean(c.lastInboundAt && c.lastMessageAt.getTime() <= c.lastInboundAt.getTime());
+}
