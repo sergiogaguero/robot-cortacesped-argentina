@@ -44,7 +44,7 @@ export const getCurrentUser = cache(async () => {
   if (!session) return null;
   const user = await db.user.findUnique({
     where: { id: session.sub },
-    select: { id: true, email: true, name: true, role: true, active: true, phone: true, mustChangePassword: true },
+    select: { id: true, email: true, name: true, role: true, active: true, phone: true, mustChangePassword: true, colorMode: true },
   });
   if (!user || !user.active) return null;
   return user;
