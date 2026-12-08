@@ -7,7 +7,7 @@ import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
-import { cleanQuery, conversationSearchWhere } from "@/lib/panel/social-search";
+import { awaitingReply, cleanQuery, conversationSearchWhere } from "@/lib/panel/social-search";
 import { getSettings } from "@/lib/settings";
 import { canReply, REPLY_WINDOW_MS } from "@/lib/social-parse";
 import { getQuickReplyData } from "@/lib/quick-replies-server";
@@ -36,6 +36,8 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
   const params = await searchParams;
   const platform = PLATFORMS.includes(sp(params, "red").toUpperCase()) ? sp(params, "red").toUpperCase() : "";
   const unreadOnly = sp(params, "sinleer") === "1";
+  /** Solo las que esperan respuesta nuestra (lo último es un mensaje de la persona) */
+  const awaitingOnly = sp(params, "esperan") === "1";
   const selectedId = sp(params, "c");
   const q = cleanQuery(sp(params, "q"));
   const settings = await getSettings();
@@ -46,11 +48,15 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
     ...(unreadOnly ? { unread: { gt: 0 } } : {}),
     ...conversationSearchWhere(q),
   };
-  const [conversations, counts, unreadTotal] = await Promise.all([
-    db.socialConversation.findMany({ where, orderBy: { lastMessageAt: "desc" }, take: 300, include: { lead: { select: { id: true, status: true } } } }),
+  // "Esperan respuesta" compara dos columnas: se filtra acá, sobre una tanda más grande.
+  const [found, counts, unreadTotal, replyState] = await Promise.all([
+    db.socialConversation.findMany({ where, orderBy: { lastMessageAt: "desc" }, take: awaitingOnly ? 3000 : 300, include: { lead: { select: { id: true, status: true } } } }),
     db.socialConversation.groupBy({ by: ["platform"], _count: { _all: true } }),
     db.socialConversation.count({ where: { unread: { gt: 0 } } }),
+    db.socialConversation.findMany({ where: { lastInboundAt: { not: null } }, select: { lastInboundAt: true, lastMessageAt: true }, take: 20000 }),
   ]);
+  const conversations = awaitingOnly ? found.filter(awaitingReply).slice(0, 300) : found;
+  const awaitingTotal = replyState.filter(awaitingReply).length;
 
   let selected = selectedId
     ? await db.socialConversation.findUnique({
@@ -63,11 +69,12 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
     selected = { ...selected, unread: 0 };
   }
 
-  const qs = (o: { red?: string; sinleer?: boolean; c?: string }) => {
+  const qs = (o: { red?: string; sinleer?: boolean; esperan?: boolean; c?: string }) => {
     const u = new URLSearchParams();
     const r = o.red ?? platform;
     if (r) u.set("red", r.toLowerCase());
     if (o.sinleer ?? unreadOnly) u.set("sinleer", "1");
+    if (o.esperan ?? awaitingOnly) u.set("esperan", "1");
     if (q) u.set("q", q);
     if (o.c) u.set("c", o.c);
     const s = u.toString();
@@ -93,6 +100,9 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
         }
         actions={
           <>
+            <LinkButton href={qs({ esperan: !awaitingOnly })} variant={awaitingOnly ? "primary" : "outline"} size="sm">
+              {awaitingOnly ? "Mostrando las que esperan respuesta" : `⚠ Esperan respuesta (${awaitingTotal})`}
+            </LinkButton>
             <LinkButton href={qs({ sinleer: !unreadOnly })} variant={unreadOnly ? "primary" : "outline"} size="sm">
               {unreadOnly ? "Mostrando sin leer" : `Sin leer (${unreadTotal})`}
             </LinkButton>
@@ -120,6 +130,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         {platform && <input type="hidden" name="red" value={platform.toLowerCase()} />}
         {unreadOnly && <input type="hidden" name="sinleer" value="1" />}
+        {awaitingOnly && <input type="hidden" name="esperan" value="1" />}
         <div className="min-w-56 flex-1 sm:max-w-md">
           <label htmlFor="q" className="mb-1 block text-xs font-medium text-muted">
             Buscar
@@ -130,7 +141,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
           Buscar
         </Button>
         {q && (
-          <LinkButton href={`/panel/redes${platform || unreadOnly ? `?${new URLSearchParams({ ...(platform ? { red: platform.toLowerCase() } : {}), ...(unreadOnly ? { sinleer: "1" } : {}) })}` : ""}`} variant="ghost">
+          <LinkButton href={`/panel/redes${platform || unreadOnly || awaitingOnly ? `?${new URLSearchParams({ ...(platform ? { red: platform.toLowerCase() } : {}), ...(unreadOnly ? { sinleer: "1" } : {}), ...(awaitingOnly ? { esperan: "1" } : {}) })}` : ""}`} variant="ghost">
             Limpiar
           </LinkButton>
         )}
@@ -138,12 +149,15 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
       <div className="grid gap-4 lg:grid-cols-[minmax(260px,340px)_1fr]">
         <Card className={cn("overflow-hidden", selected && "hidden lg:block")}>
           {conversations.length === 0 ? (
-            <EmptyState title="No hay conversaciones" description={q ? `Nada coincide con “${q}”.` : platform || unreadOnly ? "Probá con otros filtros." : "Cuando alguien escriba por Instagram o Messenger aparece acá."} />
+            <EmptyState title="No hay conversaciones" description={q ? `Nada coincide con “${q}”.` : platform || unreadOnly || awaitingOnly ? "Probá con otros filtros." : "Cuando alguien escriba por Instagram o Messenger aparece acá."} />
           ) : (
             <ul className="max-h-[70vh] divide-y divide-line overflow-y-auto">
               {conversations.map((c) => (
                 <li key={c.id}>
-                  <Link href={qs({ c: c.id })} className={cn("block px-4 py-3 hover:bg-surface-2", c.id === selected?.id && "bg-primary-soft")}>
+                  <Link
+                    href={qs({ c: c.id })}
+                    className={cn("block border-l-4 px-4 py-3 hover:bg-surface-2", awaitingReply(c) ? "border-l-warning" : "border-l-transparent", c.id === selected?.id && "bg-primary-soft")}
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <span className={cn("truncate text-sm", c.unread > 0 ? "font-bold text-fg" : "font-medium text-fg")}>{displayName(c)}</span>
                       <span className="shrink-0 text-xs text-muted" title={formatDate(c.lastMessageAt, true)}>
@@ -155,6 +169,11 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
                       <span className={cn("truncate text-xs", c.unread > 0 ? "text-fg" : "text-muted")}>{c.lastMessagePreview ?? ""}</span>
                       {c.unread > 0 && <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-fg">{c.unread}</span>}
                     </div>
+                    {awaitingReply(c) && (
+                      <div className="mt-1.5">
+                        <Badge tone="warning">⚠ Esperando respuesta</Badge>
+                      </div>
+                    )}
                   </Link>
                 </li>
               ))}
