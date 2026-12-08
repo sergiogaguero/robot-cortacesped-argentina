@@ -47,3 +47,7 @@ Un chat para preguntarle al panel en lenguaje natural. También se abre con el b
 - Usa los permisos de quien pregunta: un vendedor no ve por el asistente nada que no pueda ver en el panel (las ventas del mes son solo para administradores).
 
 **Límites** (Admin → Configuración → IA → Asistente del vendedor): preguntas por hora por persona, largo de la pregunta, pasos por pregunta, intercambios que recuerda y resultados por búsqueda. El gasto cuenta para el tope mensual de IA. La conversación es privada de cada persona y se borra con "Nueva conversación".
+
+## Modo claro u oscuro
+
+Cada persona elige cómo ve el panel: con el botón "☾ Oscuro / ☀ Claro" abajo del menú, o en Mi perfil → Apariencia. Por defecto es claro. La preferencia se guarda en la cuenta (vale en cualquier dispositivo) y no cambia la tienda pública.

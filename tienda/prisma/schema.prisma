@@ -30,6 +30,8 @@ model User {
   active       Boolean   @default(true)
   /// Tiene que elegir una contraseña nueva al ingresar (contraseña inicial o restablecida por un admin).
   mustChangePassword Boolean @default(false)
+  /// Modo del panel elegido por el usuario: light | dark
+  colorMode    String    @default("light")
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

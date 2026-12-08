@@ -1,9 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { hashPassword, requireStaff, verifyPassword } from "@/lib/auth";
+import { COLOR_MODE_LABEL, parseColorMode } from "./color-mode";
 import type { ActionState } from "./common";
 
 const profileSchema = z.object({
@@ -38,4 +40,18 @@ export async function changePassword(_prev: ActionState, fd: FormData): Promise<
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(parsed.data.next), mustChangePassword: false } });
   await audit(user.id, "password_change", "user", user.id);
   return { ok: true, message: "Contraseña actualizada" };
+}
+
+/** Guarda el modo claro u oscuro del panel para el usuario de la sesión. */
+export async function setColorMode(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const mode = parseColorMode(fd.get("colorMode"));
+  await db.user.update({ where: { id: user.id }, data: { colorMode: mode } });
+  revalidatePath("/", "layout");
+  return { ok: true, message: `Modo ${COLOR_MODE_LABEL[mode].toLowerCase()} activado` };
+}
+
+/** Igual que setColorMode, para el botón rápido del menú (formulario sin estado). */
+export async function switchColorMode(fd: FormData): Promise<void> {
+  await setColorMode(undefined, fd);
 }

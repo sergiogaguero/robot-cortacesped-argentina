@@ -115,6 +115,11 @@ export const HELP: { title: string; keywords: string[]; text: string }[] = [
     text: "Panel → Asistente (o el botón flotante de abajo a la derecha). Le podés preguntar por tus pendientes, leads, mensajes y comentarios de redes, pedidos y clientes, y cómo se hace algo en el panel. También puede proponer acciones: agendar un seguimiento, cambiar el estado de un lead, asignarlo, dejar una nota o dar por atendido un comentario. A un administrador, además, le puede proponer borrar un lead. Cada acción aparece como una tarjeta y no se hace hasta que tocás Confirmar; una propuesta sin confirmar vence a las 24 horas. No envía mensajes a clientes (te arma el borrador y lo enviás vos desde la bandeja), no borra pedidos ni clientes y no cambia pedidos, precios ni productos. Solo responde sobre la tienda, las ventas y el panel, y la conversación la ves solo vos.",
   },
   {
+    title: "Modo claro u oscuro del panel",
+    keywords: ["modo", "oscuro", "claro", "tema", "apariencia", "noche", "colores"],
+    text: "Cada persona elige cómo ve el panel: con el botón “☾ Oscuro / ☀ Claro” abajo del menú, o en Mi perfil → Apariencia. Por defecto es claro. Se guarda en tu cuenta y no cambia lo que ven las demás personas ni la tienda.",
+  },
+  {
     title: "Cambiar mis datos o mi contraseña",
     keywords: ["perfil", "contrasena", "nombre", "telefono", "datos", "cuenta"],
     text: "Panel → Mi perfil (abajo a la izquierda). En “Mis datos” cambiás nombre y teléfono; en “Cambiar contraseña” ponés la actual y la nueva dos veces.",

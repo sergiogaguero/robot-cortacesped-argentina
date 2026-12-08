@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { CurrentUser } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/format";
 import { db } from "@/lib/db";
+import { panelTheme, parseColorMode } from "@/lib/panel/color-mode";
+import { switchColorMode } from "@/lib/panel/profile";
 import { getSettings } from "@/lib/settings";
 import { AssistantFab } from "./assistant-fab";
 import { PanelNav, type NavItem } from "./nav";
@@ -47,11 +49,14 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
     "/panel/redes": unreadChats,
     "/panel/comentarios": pendingComments,
   };
+  // Modo claro u oscuro elegido por la persona. Se aplica solo dentro del panel.
+  const mode = parseColorMode(user.colorMode);
+  const theme = panelTheme(mode, s.branding.theme);
   const assistantOn = s.ai.enabled && s.assistant.enabled;
   const sellerNav = [...(assistantOn ? [ASSISTANT_ITEM] : []), ...SELLER_NAV].map((i) => ({ ...i, badge: badges[i.href] }));
   const sections = [{ title: "Ventas y CRM", items: sellerNav }, ...(user.role === "ADMIN" ? [{ title: "Administración", items: ADMIN_NAV }] : [])];
   return (
-    <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[240px_1fr]">
+    <div data-theme={theme} className="min-h-dvh bg-bg text-fg lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
         <div className="flex h-full flex-col">
           <Link href="/panel/hoy" className="flex items-center gap-3 py-4 pr-24 pl-5 lg:pr-5">
@@ -65,13 +70,19 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
             <p className="truncate text-xs text-muted">
               {ROLE_LABEL[user.role]} · {user.email}
             </p>
-            <div className="mt-3 flex gap-3 text-xs">
+            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
               <Link href="/panel/perfil" className="text-muted hover:text-fg">
                 Mi perfil
               </Link>
               <Link href="/" className="text-muted hover:text-fg">
                 Ver tienda ↗
               </Link>
+              <form action={switchColorMode}>
+                <input type="hidden" name="colorMode" value={mode === "dark" ? "light" : "dark"} />
+                <button className="text-muted hover:text-fg" title="Cambiar entre modo claro y oscuro">
+                  {mode === "dark" ? "☀ Claro" : "☾ Oscuro"}
+                </button>
+              </form>
               <form action="/salir" method="post">
                 <button className="text-muted hover:text-danger">Salir</button>
               </form>
