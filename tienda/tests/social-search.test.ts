@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awaitingReply, cleanQuery, commentSearchWhere, conversationSearchWhere } from "@/lib/panel/social-search";
+import { awaitingReply, chatHref, cleanQuery, commentSearchWhere, conversationSearchWhere } from "@/lib/panel/social-search";
 import { settingsSchema } from "@/lib/settings-schema";
 
 describe("buscador de mensajes y comentarios", () => {
@@ -39,5 +39,15 @@ describe("conversaciones esperando respuesta", () => {
   });
   it("no espera si la persona nunca escribió", () => {
     expect(awaitingReply({ lastInboundAt: null, lastMessageAt: t("10:05") })).toBe(false);
+  });
+});
+
+describe("enlace del lead a su chat", () => {
+  it("arma el enlace a la conversación de redes", () => {
+    expect(chatHref({ id: "c1" })).toBe("/panel/redes?c=c1");
+  });
+  it("un lead que no vino de redes no tiene chat", () => {
+    expect(chatHref(null)).toBeNull();
+    expect(chatHref(undefined)).toBeNull();
   });
 });
