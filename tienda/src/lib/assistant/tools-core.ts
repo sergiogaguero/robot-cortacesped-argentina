@@ -120,6 +120,14 @@ export const TOOLS: ToolDef[] = [
   def("marcar_comentario_atendido", "action", "Preparando el cambio…", `Propone dar por atendido un comentario de redes. ${PROPOSAL}`, {
     comentarioId: id("Identificador del comentario."),
   }),
+  def(
+    "borrar_lead",
+    "action",
+    "Preparando el borrado…",
+    `Propone borrar un lead junto con todo su historial. No se puede deshacer. Usala solo si lo piden de forma explícita y para un lead puntual. ${PROPOSAL}`,
+    { leadId: id("Identificador del lead a borrar.") },
+    true,
+  ),
 ];
 
 const BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));

@@ -19,6 +19,11 @@ describe("instrucciones del asistente", () => {
   it("sin acciones permitidas, dice que no puede modificar nada", () => {
     expect(buildSystemPrompt({ ...base, allowActions: false })).toMatch(/no pod[eé]s modificar/i);
   });
+  it("solo al administrador le dice que puede proponer borrar un lead", () => {
+    expect(buildSystemPrompt({ ...base, role: "ADMIN" })).toMatch(/borrar un lead/i);
+    expect(buildSystemPrompt(base)).toMatch(/no pod[eé]s borrar/i);
+    expect(buildSystemPrompt(base)).not.toMatch(/proponer borrar un lead/i);
+  });
   it("pone la fecha de hoy para resolver 'el jueves'", () => {
     expect(buildSystemPrompt(base)).toContain("2026-12-08");
   });

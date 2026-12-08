@@ -4,9 +4,9 @@
  */
 import { LEAD_STATUS_LABEL } from "@/lib/format";
 
-export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido";
+export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido" | "borrar_lead";
 
-export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido"];
+export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead"];
 
 export const isActionType = (v: string): v is ActionType => (ACTION_TYPES as string[]).includes(v);
 
@@ -32,6 +32,8 @@ export function actionSummary(type: ActionType, params: Record<string, unknown>,
       return `Agregar nota a ${names.target}: “${str(params.texto).trim()}”`;
     case "marcar_comentario_atendido":
       return `Marcar como atendido el ${names.target}`;
+    case "borrar_lead":
+      return `Borrar el lead de ${names.target} con todo su historial. No se puede deshacer.`;
   }
 }
 
@@ -56,5 +58,8 @@ export function toFormEntries(type: ActionType, params: Record<string, unknown>)
       return { leadId: str(params.leadId), type: "NOTE", message: str(params.texto) };
     case "marcar_comentario_atendido":
       return { commentId: str(params.comentarioId), handled: "1" };
+    case "borrar_lead":
+      // El borrado del listado de leads: exige ser administrador y la casilla de confirmación, y no redirige.
+      return { ids: str(params.leadId), op: "delete", confirmDelete: "on" };
   }
 }

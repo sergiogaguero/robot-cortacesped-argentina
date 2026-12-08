@@ -20,7 +20,7 @@ Martín la semana pasada?", "agendame llamarlo el jueves", "¿cómo cargo un ped
 ## No objetivos
 
 - Enviar mensajes a clientes desde el asistente. Redacta; el envío sigue siendo desde la bandeja.
-- Borrar leads, clientes o pedidos, ni tocar precios, productos, cupones, usuarios o configuración.
+- Borrar clientes o pedidos, ni tocar precios, productos, cupones, usuarios o configuración. (Borrar un lead sí, solo administradores: ver abajo.)
 - Crear o modificar pedidos.
 - Voz, adjuntos o imágenes.
 
@@ -129,6 +129,7 @@ configurables.
 | `asignar_lead` | Asignar un lead a un vendedor |
 | `agregar_nota` | Dejar una nota en un lead |
 | `marcar_comentario_atendido` | Dar por atendido un comentario |
+| `borrar_lead` (solo administradores, pedido del dueño el 2026-12-08) | Borrar un lead puntual con su historial; tarjeta en rojo, irreversible |
 
 ## Lo que ve el vendedor
 

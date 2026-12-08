@@ -568,7 +568,7 @@ export function AiTab({ s, assistant, keyPresent, spentUsd }: { s: Settings["ai"
                 name="allowActions"
                 defaultChecked={assistant.allowActions}
                 label="Permitir que proponga acciones"
-                hint="Agendar seguimientos, cambiar el estado de un lead, asignarlo, dejar notas. Nada se ejecuta sin que la persona toque Confirmar."
+                hint="Agendar seguimientos, cambiar el estado de un lead, asignarlo, dejar notas y, solo a administradores, borrar un lead. Nada se ejecuta sin que la persona toque Confirmar."
               />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Field label="Preguntas por hora" htmlFor="maxQuestionsPerHour" hint="Máximo por persona.">

@@ -1,7 +1,7 @@
 import "server-only";
 import type { ActionState } from "@/lib/panel/common";
 import { setFollowUp } from "@/lib/panel/follow-ups";
-import { addLeadActivity, assignLead, updateLeadStatus } from "@/lib/panel/leads";
+import { addLeadActivity, assignLead, bulkLeads, updateLeadStatus } from "@/lib/panel/leads";
 import { setCommentHandled } from "@/lib/panel/social";
 import { toFormEntries, type ActionType } from "./actions-core";
 
@@ -14,6 +14,8 @@ const PANEL_ACTION: Record<ActionType, PanelAction> = {
   asignar_lead: assignLead,
   agregar_nota: addLeadActivity,
   marcar_comentario_atendido: setCommentHandled,
+  // bulkLeads vuelve a exigir que quien confirma sea administrador.
+  borrar_lead: bulkLeads,
 };
 
 /** Ejecuta una propuesta ya confirmada. Corre con la sesión de quien confirma (las acciones del panel la exigen). */

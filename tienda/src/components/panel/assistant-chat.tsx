@@ -53,15 +53,17 @@ function ActionCard({ item }: { item: Extract<ChatItem, { kind: "action" }> }) {
     startTransition(() => fn(fd));
   };
   const error = confirmState?.error ?? cancelState?.error;
+  /** Acciones que no se pueden deshacer: se marcan en rojo. */
+  const destructive = item.type === "borrar_lead";
   return (
     <li className="flex justify-start">
       <div className="w-full max-w-[85%] rounded-[var(--radius-md)] border border-line bg-surface p-4 text-sm">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Acción propuesta</p>
+        <p className={cn("text-[11px] font-semibold uppercase tracking-wider", destructive ? "text-danger" : "text-muted")}>{destructive ? "Acción propuesta · no se puede deshacer" : "Acción propuesta"}</p>
         <p className="mt-1 whitespace-pre-wrap break-words font-medium text-fg">{item.summary}</p>
         {item.status === "PENDING" ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" disabled={busy} aria-busy={confirming} onClick={() => run(confirm)}>
-              {confirming ? "Haciendo…" : "Confirmar"}
+            <Button type="button" size="sm" variant={destructive ? "danger" : "primary"} disabled={busy} aria-busy={confirming} onClick={() => run(confirm)}>
+              {confirming ? "Haciendo…" : destructive ? "Sí, borrar" : "Confirmar"}
             </Button>
             <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => run(cancel)}>
               Cancelar

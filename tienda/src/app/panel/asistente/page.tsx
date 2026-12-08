@@ -27,7 +27,7 @@ export default async function AssistantPage() {
 
   const [messages, actions] = await Promise.all([
     db.assistantMessage.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 40, select: { id: true, role: true, text: true, createdAt: true } }),
-    db.assistantAction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, summary: true, status: true, result: true, createdAt: true } }),
+    db.assistantAction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, type: true, summary: true, status: true, result: true, createdAt: true } }),
   ]);
   const items = buildTimeline(messages, actions);
 

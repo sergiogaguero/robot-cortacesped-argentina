@@ -6,6 +6,7 @@ const APROBADAS = [
   "agregar_nota",
   "asignar_lead",
   "ayuda_app",
+  "borrar_lead",
   "buscar_clientes",
   "buscar_conversaciones",
   "buscar_leads",
@@ -32,6 +33,13 @@ describe("herramientas del asistente", () => {
   it("el vendedor no recibe las de administrador", () => {
     expect(toolsFor("SELLER", on).map((t) => t.name)).not.toContain("ventas_del_mes");
     expect(toolsFor("ADMIN", on).map((t) => t.name)).toContain("ventas_del_mes");
+  });
+  it("borrar un lead es solo para administradores", () => {
+    expect(toolsFor("SELLER", on).map((t) => t.name)).not.toContain("borrar_lead");
+    expect(toolsFor("ADMIN", on).map((t) => t.name)).toContain("borrar_lead");
+    expect(parseToolCall("borrar_lead", { leadId: "l1" }, "SELLER", on)).toEqual({ ok: false, error: "No tenés permiso para eso." });
+    expect(parseToolCall("borrar_lead", { leadId: "l1" }, "ADMIN", on).ok).toBe(true);
+    expect(parseToolCall("borrar_lead", { leadId: "l1" }, "ADMIN", { allowActions: false }).ok).toBe(false);
   });
   it("con acciones apagadas solo quedan las de consulta", () => {
     const tools = toolsFor("ADMIN", { allowActions: false });
