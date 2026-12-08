@@ -9,9 +9,11 @@ import {
   saveFeatureSettings,
   saveIntegrationSettings,
   saveNotificationSettings,
+  saveAiSettings,
   saveCatalogSource,
   saveStoreSettings,
   syncCatalogNow,
+  testAi,
   sendTestEmail,
 } from "@/lib/admin/settings-actions";
 import { formatDate, PAYMENT_METHOD_LABEL, ROLE_LABEL } from "@/lib/format";
@@ -460,6 +462,109 @@ export function CatalogSourceCard({ s, lastSync }: { s: Settings["integrations"]
         )}
       </CardBody>
     </Card>
+  );
+}
+
+// ─────────────────────────── IA ───────────────────────────
+
+const AI_MODEL_LABEL: Record<string, string> = {
+  "claude-haiku-5-5": "Claude Haiku 5.5 — rápido y económico (recomendado)",
+  "claude-sonnet-5-5": "Claude Sonnet 5.5 — más fino, unas 15 veces más caro",
+};
+
+export function AiTab({ s, keyPresent, spentUsd }: { s: Settings["ai"]; keyPresent: boolean; spentUsd: number }) {
+  const capReached = s.monthlyCapUsd > 0 && spentUsd >= s.monthlyCapUsd;
+  return (
+    <div className="space-y-6">
+      {!keyPresent && (
+        <Alert tone="warning">
+          Falta la variable <code>ANTHROPIC_API_KEY</code> en Vercel. Sin la clave, la IA no funciona aunque esté activada.
+        </Alert>
+      )}
+      {capReached && (
+        <Alert tone="warning">
+          Se alcanzó el tope de este mes (US$ {spentUsd.toFixed(2)} de US$ {s.monthlyCapUsd}). La IA queda en pausa hasta el mes que viene o hasta que subas el tope.
+        </Alert>
+      )}
+      <ActionForm action={saveAiSettings}>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Copiloto de IA" description="Ayuda al vendedor a priorizar, resumir y responder. Nada se le envía a un cliente sin que alguien toque Enviar." />
+            <CardBody className="space-y-4">
+              <Checkbox name="enabled" defaultChecked={s.enabled} label="Activar la IA" hint="Apagada, el panel funciona igual que siempre." />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Modelo" htmlFor="model">
+                  <Select id="model" name="model" defaultValue={s.model}>
+                    {Object.entries(AI_MODEL_LABEL).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Tope mensual (US$)" htmlFor="monthlyCapUsd" hint={`Gastado este mes: US$ ${spentUsd.toFixed(2)}. Al llegar al tope la IA se pausa sola. 0 = sin tope.`}>
+                  <Input id="monthlyCapUsd" name="monthlyCapUsd" type="number" min={0} step="0.5" defaultValue={s.monthlyCapUsd} />
+                </Field>
+              </div>
+              <Field label="Tono" htmlFor="tone" hint="Cómo tiene que escribir la IA.">
+                <Input id="tone" name="tone" defaultValue={s.tone} maxLength={500} />
+              </Field>
+              <Field
+                label="Instrucciones para la IA"
+                htmlFor="instructions"
+                hint="Lo que tiene que saber o respetar: promociones vigentes, qué no prometer, cómo derivar a una persona. El catálogo, los precios, los envíos y las respuestas rápidas ya los toma sola."
+              >
+                <Textarea id="instructions" name="instructions" defaultValue={s.instructions} rows={6} maxLength={4000} />
+              </Field>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Qué hace" description="Cada función se prende o se apaga por separado." />
+            <CardBody className="space-y-3">
+              <Checkbox name="triage" defaultChecked={s.triage} label="Clasificar y resumir cada conversación" hint="Intención, temperatura y un resumen de una línea, para ordenar la bandeja por prioridad." />
+              <Checkbox name="drafts" defaultChecked={s.drafts} label="Sugerir la respuesta" hint="Un borrador con datos reales de la tienda, que el vendedor edita y envía." />
+              <Checkbox name="extractContact" defaultChecked={s.extractContact} label="Detectar datos del cliente" hint="Teléfono, email, localidad y tamaño del jardín que la persona haya escrito." />
+              <Checkbox name="dailyBrief" defaultChecked={s.dailyBrief} label="Resumen diario" hint="Lo importante del día, arriba de Hoy y en el email de la mañana." />
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Límites" description="Valores avanzados. Los que vienen cargados funcionan bien para la mayoría." />
+            <CardBody>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Field label="Segundos entre clasificaciones" htmlFor="triageMinIntervalSec" hint="Mínimo entre dos clasificaciones de la misma conversación.">
+                  <Input id="triageMinIntervalSec" name="triageMinIntervalSec" type="number" min={0} max={3600} defaultValue={s.triageMinIntervalSec} />
+                </Field>
+                <Field label="Mensajes que ve la IA" htmlFor="maxMessages" hint="Los más recientes de cada conversación.">
+                  <Input id="maxMessages" name="maxMessages" type="number" min={4} max={200} defaultValue={s.maxMessages} />
+                </Field>
+                <Field label="Largo de la respuesta sugerida" htmlFor="draftMaxChars" hint="En caracteres.">
+                  <Input id="draftMaxChars" name="draftMaxChars" type="number" min={100} max={2000} defaultValue={s.draftMaxChars} />
+                </Field>
+                <Field label="Largo del conocimiento" htmlFor="maxKnowledgeChars" hint="Caracteres de catálogo, envíos y respuestas rápidas que se le pasan.">
+                  <Input id="maxKnowledgeChars" name="maxKnowledgeChars" type="number" min={2000} max={100000} step={1000} defaultValue={s.maxKnowledgeChars} />
+                </Field>
+                <Field label="Ítems del resumen diario" htmlFor="briefMaxItems" hint="Máximo por lista.">
+                  <Input id="briefMaxItems" name="briefMaxItems" type="number" min={3} max={100} defaultValue={s.briefMaxItems} />
+                </Field>
+              </div>
+            </CardBody>
+          </Card>
+        </div>
+      </ActionForm>
+
+      <Card>
+        <CardHeader title="Probar" description="Escribí una consulta como la haría un cliente y mirá qué respondería la IA. No se envía a nadie. Guardá los cambios antes de probar." />
+        <CardBody>
+          <ActionForm action={testAi} submitLabel="Probar" pendingLabel="Consultando…" submitVariant="outline">
+            <Field label="Consulta de ejemplo" htmlFor="question">
+              <Input id="question" name="question" defaultValue="¿Cuánto sale el V1000 y hacen envíos a Córdoba?" maxLength={500} />
+            </Field>
+          </ActionForm>
+        </CardBody>
+      </Card>
+    </div>
   );
 }
 

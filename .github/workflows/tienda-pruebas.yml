@@ -1,0 +1,31 @@
+name: Tienda · pruebas y tipos
+
+on:
+  push:
+    paths:
+      - "tienda/**"
+      - ".github/workflows/tienda-pruebas.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tienda
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tienda/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Pruebas
+        run: npx vitest run
+      - name: Tipos
+        run: npx tsc --noEmit
