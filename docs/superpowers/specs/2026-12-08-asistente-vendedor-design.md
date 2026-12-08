@@ -116,6 +116,7 @@ configurables.
 | `comentarios_pendientes` | Comentarios de redes sin atender |
 | `buscar_pedidos` / `ver_pedido` | Pedidos por estado, cliente o fecha, y el detalle de uno |
 | `buscar_clientes` | Clientes por nombre, email o teléfono |
+| `listar_vendedores` | Personas del equipo de ventas a las que se puede asignar un lead (solo nombre) |
 | `ayuda_app` | Fragmentos del manual del vendedor para responder cómo se hace algo |
 | `ventas_del_mes` (solo administradores) | Pedidos y ventas cerradas del período |
 
