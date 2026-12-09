@@ -11,10 +11,12 @@ const APROBADAS = [
   "buscar_conversaciones",
   "buscar_leads",
   "buscar_pedidos",
+  "buscar_productos",
   "cambiar_estado_lead",
   "comentarios_pendientes",
   "crear_cliente",
   "crear_lead",
+  "crear_pedido",
   "listar_vendedores",
   "marcar_comentario_atendido",
   "pendientes_hoy",
@@ -50,6 +52,19 @@ describe("herramientas del asistente", () => {
     expect(parseToolCall("crear_lead", { nombre: "Ana", origen: "WHATSAPP", asignarme: true }, "SELLER", on).ok).toBe(true);
     expect(parseToolCall("crear_lead", { nombre: "Ana", origen: "OTRO" }, "SELLER", on).ok).toBe(false);
     expect(parseToolCall("crear_lead", { nombre: "Ana" }, "SELLER", { allowActions: false }).ok).toBe(false);
+  });
+  it("puede proponer un pedido con hasta 5 productos", () => {
+    const base = { nombre: "Ana Pérez", telefono: "2494000000", productos: [{ productoId: "p1", cantidad: 2 }], entrega: "PICKUP", medioDePago: "TRANSFER" };
+    expect(parseToolCall("crear_pedido", base, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("crear_pedido", { ...base, productos: [{ productoId: "p1", varianteId: "v1", cantidad: 1 }] }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("crear_pedido", { ...base, productos: [] }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_pedido", { ...base, productos: [{ productoId: "p1", cantidad: 0 }] }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_pedido", { ...base, productos: [{ productoId: "p1", cantidad: 21 }] }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_pedido", { ...base, productos: Array.from({ length: 6 }, () => ({ productoId: "p1", cantidad: 1 })) }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_pedido", { ...base, medioDePago: "MERCADOPAGO" }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_pedido", { ...base, productos: [{ productoId: "p1", cantidad: 1, precio: 1 }] }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_pedido", { ...base, descuento: 500 }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_pedido", { ...base, telefono: undefined }, "SELLER", on).ok).toBe(false);
   });
   it("con acciones apagadas solo quedan las de consulta", () => {
     const tools = toolsFor("ADMIN", { allowActions: false });

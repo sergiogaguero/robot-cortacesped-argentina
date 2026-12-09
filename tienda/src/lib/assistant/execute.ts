@@ -2,6 +2,7 @@ import "server-only";
 import type { ActionState } from "@/lib/panel/common";
 import { createCustomer } from "@/lib/panel/customers";
 import { setFollowUp } from "@/lib/panel/follow-ups";
+import { createPanelOrder } from "@/lib/panel/order-create";
 import { addLeadActivity, assignLead, bulkLeads, createLead, updateLeadStatus } from "@/lib/panel/leads";
 import { setCommentHandled } from "@/lib/panel/social";
 import { redirectTarget, toFormEntries, type ActionType } from "./actions-core";
@@ -19,9 +20,11 @@ const PANEL_ACTION: Record<ActionType, PanelAction> = {
   borrar_lead: bulkLeads,
   crear_lead: createLead,
   crear_cliente: createCustomer,
+  // Usa los precios del catálogo y descuenta stock, igual que "Nuevo pedido". No avisa al comprador.
+  crear_pedido: createPanelOrder,
 };
 
-const CREATED_LABEL: Partial<Record<ActionType, string>> = { crear_lead: "Lead creado", crear_cliente: "Cliente creado" };
+const CREATED_LABEL: Partial<Record<ActionType, string>> = { crear_lead: "Lead creado", crear_cliente: "Cliente creado", crear_pedido: "Pedido creado" };
 
 /** Ejecuta una propuesta ya confirmada. Corre con la sesión de quien confirma (las acciones del panel la exigen). */
 export async function executeAction(type: ActionType, params: Record<string, unknown>): Promise<ActionState> {
