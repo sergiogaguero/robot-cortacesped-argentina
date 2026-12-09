@@ -120,6 +120,26 @@ export const TOOLS: ToolDef[] = [
   def("marcar_comentario_atendido", "action", "Preparando el cambio…", `Propone dar por atendido un comentario de redes. ${PROPOSAL}`, {
     comentarioId: id("Identificador del comentario."),
   }),
+  def("crear_lead", "action", "Preparando el lead…", `Propone cargar un lead nuevo (un posible comprador). Hace falta al menos nombre, email o teléfono. Usá solo los datos que te dieron; no inventes ninguno. ${PROPOSAL}`, {
+    nombre: opt(text("Nombre de la persona.", 120)),
+    email: opt(text("Email.", 160)),
+    telefono: opt(text("Teléfono.", 40)),
+    interes: opt(text("Producto o modelo que le interesa.", 160)),
+    mensaje: opt(text("Consulta o comentario de la persona.", 2000)),
+    origen: opt(oneOf(["MANUAL", "WHATSAPP", "INSTAGRAM"] as const, "Por dónde llegó. MANUAL si no se sabe.")),
+    asignarme: opt(flag("true = dejarlo asignado a quien pregunta.")),
+  }),
+  def("crear_cliente", "action", "Preparando el cliente…", `Propone dar de alta la ficha de un cliente. El nombre es obligatorio. Usá solo los datos que te dieron; no inventes ninguno. ${PROPOSAL}`, {
+    nombre: text("Nombre y apellido o razón social.", 120),
+    email: opt(text("Email.", 160)),
+    telefono: opt(text("Teléfono.", 40)),
+    provincia: opt(text("Provincia.", 80)),
+    ciudad: opt(text("Ciudad o localidad.", 120)),
+    direccion: opt(text("Calle y número.", 200)),
+    codigoPostal: opt(text("Código postal.", 20)),
+    documento: opt(text("Número de documento o CUIT.", 30)),
+    notas: opt(text("Notas internas.", 2000)),
+  }),
   def(
     "borrar_lead",
     "action",

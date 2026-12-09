@@ -129,6 +129,7 @@ configurables.
 | `asignar_lead` | Asignar un lead a un vendedor |
 | `agregar_nota` | Dejar una nota en un lead |
 | `marcar_comentario_atendido` | Dar por atendido un comentario |
+| `crear_lead` y `crear_cliente` (pedido del dueño el 2026-12-09) | Dar de alta un lead o un cliente con los datos que dio la persona |
 | `borrar_lead` (solo administradores, pedido del dueño el 2026-12-08) | Borrar un lead puntual con su historial; tarjeta en rojo, irreversible |
 
 ## Lo que ve el vendedor
