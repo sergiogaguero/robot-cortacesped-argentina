@@ -20,7 +20,7 @@ import { parseToolCall, type StaffRole } from "./tools-core";
  */
 
 export type ToolUser = { id: string; name: string; role: StaffRole };
-export type ToolConfig = { allowActions: boolean; maxResults: number };
+export type ToolConfig = { allowActions: boolean; maxResults: number; /** Moneda de los precios del catálogo */ currency: string };
 export type ToolOutput = { content: string; isError?: boolean };
 
 const LEAD_SELECT = {
@@ -89,7 +89,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Las herramientas de acción no cambian nada: verifican que el destino exista y dejan una propuesta pendiente.
  * El cambio lo hace confirmAssistantAction, cuando la persona toca Confirmar.
  */
-async function proposeAction(type: ActionType, input: Record<string, unknown>, user: ToolUser): Promise<ToolOutput> {
+async function proposeAction(type: ActionType, input: Record<string, unknown>, user: ToolUser, cfg: ToolConfig): Promise<ToolOutput> {
   const fail = (content: string): ToolOutput => ({ content, isError: true });
   const leadName = async (id: unknown) => {
     const lead = await db.lead.findUnique({ where: { id: String(id) }, select: { name: true, email: true, phone: true, status: true, assignedToId: true } });
@@ -98,6 +98,7 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
 
   let target = "";
   let seller: string | null = null;
+  let detail: string | undefined;
   switch (type) {
     case "agendar_seguimiento": {
       if (String(input.fecha) < todayYmdAR()) return fail("Esa fecha ya pasó. Pedí una fecha de hoy en adelante.");
@@ -152,6 +153,34 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
       target = String(input.nombre);
       break;
     }
+    case "crear_pedido": {
+      if (input.email && !EMAIL.test(String(input.email))) return fail("Ese email no es válido. Pedile a la persona que lo revise.");
+      if (input.entrega === "DELIVERY" && (!input.direccion || !input.ciudad || !input.provincia)) return fail("Para un envío a domicilio hacen falta dirección, ciudad y provincia. Pedile esos datos a la persona.");
+      if (input.leadId && !(await db.lead.findUnique({ where: { id: String(input.leadId) }, select: { id: true } }))) return notFound("ese lead");
+      const wanted = input.productos as { productoId: string; varianteId?: string; cantidad: number }[];
+      const products = await db.product.findMany({
+        where: { id: { in: wanted.map((w) => w.productoId) }, status: "ACTIVE" },
+        select: { id: true, name: true, price: true, inStock: true, variants: { where: { active: true }, select: { id: true, name: true, price: true } } },
+      });
+      const money = (n: number) => `${cfg.currency} ${n.toLocaleString("es-AR")}`;
+      const lines: string[] = [];
+      let total = 0;
+      for (const w of wanted) {
+        const p = products.find((x) => x.id === w.productoId);
+        if (!p) return fail("Uno de los productos no existe o no está a la venta. Buscalo de nuevo con buscar_productos.");
+        if (!p.inStock) return fail(`${p.name} figura sin stock: no se puede cargar en un pedido.`);
+        const v = w.varianteId ? p.variants.find((x) => x.id === w.varianteId) : null;
+        if (w.varianteId && !v) return fail(`Esa variante de ${p.name} no existe. Buscala de nuevo con buscar_productos.`);
+        if (!w.varianteId && p.variants.length) return fail(`${p.name} tiene variantes: preguntale a la persona cuál quiere (${p.variants.map((x) => x.name).join(", ")}).`);
+        const unit = v?.price ?? p.price;
+        if (unit == null) return fail(`${p.name} no tiene precio cargado: el pedido hay que hacerlo desde Panel → Pedidos.`);
+        total += Number(unit) * w.cantidad;
+        lines.push(`- ${w.cantidad} × ${p.name}${v ? ` (${v.name})` : ""} — ${money(Number(unit))} c/u`);
+      }
+      detail = `${lines.join("\n")}\nTotal de productos: ${money(total)} (el envío y los cupones se calculan al crear el pedido)`;
+      target = String(input.nombre);
+      break;
+    }
     case "borrar_lead": {
       // Tercer control, además de parseToolCall y del que hace el panel al ejecutar.
       if (user.role !== "ADMIN") return fail("No tenés permiso para eso.");
@@ -172,7 +201,7 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
   const pending = await db.assistantAction.count({ where: { userId: user.id, status: "PENDING" } });
   if (pending >= MAX_PENDING) return fail("Hay muchas propuestas sin resolver. Pedile a la persona que confirme o cancele las que tiene pendientes.");
 
-  const summary = actionSummary(type, input, { target, seller });
+  const summary = actionSummary(type, input, { target, seller, detail });
   const action = await db.assistantAction.create({ data: { userId: user.id, type, params: input as Prisma.InputJsonObject, summary }, select: { id: true } });
   return { content: asData(type, { propuesta: action.id, resumen: summary, estado: "Pendiente: todavía no se hizo. La persona tiene que tocar Confirmar en la tarjeta." }) };
 }
@@ -180,7 +209,7 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
 export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: ToolConfig): Promise<ToolOutput> {
   const call = parseToolCall(name, raw, user.role, { allowActions: cfg.allowActions });
   if (!call.ok) return { content: call.error, isError: true };
-  if (call.def.kind === "action") return isActionType(name) ? proposeAction(name, call.input as Record<string, unknown>, user) : { content: "Esa herramienta no existe.", isError: true };
+  if (call.def.kind === "action") return isActionType(name) ? proposeAction(name, call.input as Record<string, unknown>, user, cfg) : { content: "Esa herramienta no existe.", isError: true };
   const take = cfg.maxResults;
 
   switch (name) {
@@ -338,6 +367,34 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
         db.customer.findMany({ where, orderBy: { updatedAt: "desc" }, take, select: { id: true, name: true, email: true, phone: true, city: true, province: true, tags: true, _count: { select: { orders: true, leads: true } } } }),
       ]);
       return { content: asDataList(name, { total }, "clientes", rows.map(customerRow), { keep: "first" }) };
+    }
+
+    case "buscar_productos": {
+      const { texto } = call.input as { texto?: string };
+      const rows = await db.product.findMany({
+        where: { status: "ACTIVE", ...(texto ? { OR: [{ name: contains(texto) }, { brand: contains(texto) }, { model: contains(texto) }] } : {}) },
+        orderBy: { sortOrder: "asc" },
+        take,
+        select: { id: true, name: true, brand: true, price: true, inStock: true, coverageM2: true, variants: { where: { active: true }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true, price: true } } },
+      });
+      return {
+        content: asDataList(
+          name,
+          { moneda: cfg.currency },
+          "productos",
+          rows.map((p) => ({
+            productoId: p.id,
+            enlace: "/panel/productos",
+            nombre: p.name,
+            marca: p.brand,
+            precio: p.price == null ? null : Number(p.price),
+            hayStock: p.inStock,
+            coberturaM2: p.coverageM2,
+            variantes: p.variants.map((v) => ({ varianteId: v.id, nombre: v.name, precio: v.price == null ? null : Number(v.price) })),
+          })),
+          { keep: "first" },
+        ),
+      };
     }
 
     case "listar_vendedores": {

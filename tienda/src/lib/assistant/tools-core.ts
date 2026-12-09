@@ -89,6 +89,9 @@ export const TOOLS: ToolDef[] = [
   def("buscar_clientes", "read", "Buscando clientes…", "Busca clientes por nombre, email o teléfono.", {
     texto: text("Nombre, email o teléfono.", 120),
   }),
+  def("buscar_productos", "read", "Buscando productos…", "Productos a la venta con su identificador, precio y variantes. Usala antes de proponer un pedido, para obtener el identificador exacto de cada producto.", {
+    texto: opt(text("Nombre, marca o modelo. Vacío = todo el catálogo.", 120)),
+  }),
   def("listar_vendedores", "read", "Consultando el equipo…", "Personas del equipo de ventas a las que se puede asignar un lead. Devuelve solo nombre e identificador."),
   def("ayuda_app", "read", "Buscando en la ayuda…", "Instrucciones de uso del panel de ventas: cómo se hace cada tarea paso a paso. Usala para toda pregunta del tipo “cómo hago…”.", {
     consulta: text("Qué se quiere hacer, en pocas palabras.", 200),
@@ -140,6 +143,49 @@ export const TOOLS: ToolDef[] = [
     documento: opt(text("Número de documento o CUIT.", 30)),
     notas: opt(text("Notas internas.", 2000)),
   }),
+  def(
+    "crear_pedido",
+    "action",
+    "Preparando el pedido…",
+    `Propone cargar un pedido. Los precios salen del catálogo: no se pueden indicar precios ni descuentos. Antes de usarla tené confirmados con la persona el comprador (nombre y teléfono), los productos y cantidades, la entrega y el medio de pago. ${PROPOSAL}`,
+    {
+      nombre: text("Nombre del comprador.", 120),
+      telefono: text("Teléfono del comprador.", 40),
+      email: opt(text("Email del comprador.", 160)),
+      productos: {
+        zod: z
+          .array(z.object({ productoId: z.string().min(1).max(40), varianteId: z.string().min(1).max(40).optional(), cantidad: z.number().int().min(1).max(20) }).strict())
+          .min(1)
+          .max(5),
+        json: {
+          type: "array",
+          minItems: 1,
+          maxItems: 5,
+          description: "Productos del pedido, con los identificadores que devolvió buscar_productos.",
+          items: {
+            type: "object",
+            properties: {
+              productoId: { type: "string", description: "Identificador del producto." },
+              varianteId: { type: "string", description: "Identificador de la variante, si el producto tiene variantes." },
+              cantidad: { type: "integer", minimum: 1, maximum: 20 },
+            },
+            required: ["productoId", "cantidad"],
+            additionalProperties: false,
+          },
+        },
+        required: true,
+      },
+      entrega: oneOf(["PICKUP", "DELIVERY"] as const, "PICKUP = retiro o entrega a coordinar; DELIVERY = envío a domicilio."),
+      provincia: opt(text("Provincia de entrega.", 80)),
+      ciudad: opt(text("Ciudad de entrega.", 80)),
+      direccion: opt(text("Calle y número de entrega.", 200)),
+      codigoPostal: opt(text("Código postal.", 12)),
+      medioDePago: oneOf(["TRANSFER", "CASH", "CARD", "OTHER"] as const, "TRANSFER = transferencia, CASH = efectivo, CARD = tarjeta, OTHER = a convenir."),
+      cupon: opt(text("Código de cupón, si el comprador tiene uno.", 40)),
+      notas: opt(text("Lo acordado con el comprador.", 1000)),
+      leadId: opt(id("Identificador del lead del que sale el pedido, si hay uno.")),
+    },
+  ),
   def(
     "borrar_lead",
     "action",
