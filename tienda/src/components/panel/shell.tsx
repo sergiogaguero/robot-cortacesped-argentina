@@ -90,7 +90,8 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
           </div>
         </div>
       </aside>
-      <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+      {/* Con el asistente activo se deja lugar abajo para que su botón flotante no tape los botones del final de la página. */}
+      <main className={`min-w-0 px-4 py-6 sm:px-8 sm:py-8 ${assistantOn ? "pb-28 sm:pb-28" : ""}`}>{children}</main>
       {assistantOn && <AssistantFab />}
     </div>
   );

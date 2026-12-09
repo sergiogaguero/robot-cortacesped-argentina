@@ -3,13 +3,23 @@
 import { revalidatePath } from "next/cache";
 import { canResolve, isActionType } from "@/lib/assistant/actions-core";
 import { executeAction } from "@/lib/assistant/execute";
+import type { ChatItem } from "@/lib/assistant/format-core";
 import { askAssistant } from "@/lib/assistant/run";
+import { loadThread } from "@/lib/assistant/thread";
 import { parseToolCall } from "@/lib/assistant/tools-core";
 import { audit } from "@/lib/audit";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import type { ActionState } from "./common";
+import { firstName, type ActionState } from "./common";
+
+/** Conversación del usuario de la sesión, para abrir el asistente desde cualquier pantalla sin salir de ella. */
+export async function getAssistantThread(): Promise<{ on: boolean; items: ChatItem[]; maxChars: number; name: string }> {
+  const user = await requireStaff();
+  const settings = await getSettings();
+  const on = settings.ai.enabled && settings.assistant.enabled;
+  return { on, items: on ? await loadThread(user.id) : [], maxChars: settings.assistant.maxQuestionChars, name: firstName(user.name) };
+}
 
 /** Pregunta al asistente del vendedor. Corre con el usuario de la sesión y sus permisos. */
 export async function askAssistantAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, Button, cn } from "@/components/ui";
 import { mergeDictation, toSegments, type ChatItem } from "@/lib/assistant/format-core";
+import type { ActionState } from "@/lib/panel/common";
 import { askAssistantAction, cancelAssistantAction, confirmAssistantAction, newAssistantConversation } from "@/lib/panel/assistant";
 
 export type { ChatItem };
@@ -71,10 +72,22 @@ function Bubble({ role, children }: { role: "user" | "assistant"; children: Reac
   );
 }
 
+type OnChanged = () => Promise<void> | void;
+type ServerAction = (prev: ActionState, fd: FormData) => Promise<ActionState>;
+
+/** Corre la acción y después avisa para que se vuelva a cargar la conversación (lo usa el panel desplegable). */
+const thenRefresh =
+  (action: ServerAction, onChanged?: OnChanged): ServerAction =>
+  async (prev, fd) => {
+    const result = await action(prev, fd);
+    await onChanged?.();
+    return result;
+  };
+
 /** Propuesta del asistente: no se hace nada hasta que la persona toca Confirmar. */
-function ActionCard({ item }: { item: Extract<ChatItem, { kind: "action" }> }) {
-  const [confirmState, confirm, confirming] = useActionState(confirmAssistantAction, undefined);
-  const [cancelState, cancel, cancelling] = useActionState(cancelAssistantAction, undefined);
+function ActionCard({ item, onChanged }: { item: Extract<ChatItem, { kind: "action" }>; onChanged?: OnChanged }) {
+  const [confirmState, confirm, confirming] = useActionState(thenRefresh(confirmAssistantAction, onChanged), undefined);
+  const [cancelState, cancel, cancelling] = useActionState(thenRefresh(cancelAssistantAction, onChanged), undefined);
   const busy = confirming || cancelling;
   const run = (fn: (fd: FormData) => void) => {
     const fd = new FormData();
@@ -110,9 +123,24 @@ function ActionCard({ item }: { item: Extract<ChatItem, { kind: "action" }> }) {
   );
 }
 
-export function AssistantChat({ items, name, maxChars }: { items: ChatItem[]; name: string; maxChars: number }) {
-  const [state, ask, asking] = useActionState(askAssistantAction, undefined);
-  const [, reset, resetting] = useActionState(newAssistantConversation, undefined);
+export function AssistantChat({
+  items,
+  name,
+  maxChars,
+  onChanged,
+  variant = "page",
+}: {
+  items: ChatItem[];
+  name: string;
+  maxChars: number;
+  /** Se llama después de cada pregunta o acción, para recargar la conversación cuando no la trae la página */
+  onChanged?: OnChanged;
+  /** "drawer": ocupa todo el alto del panel desplegable */
+  variant?: "page" | "drawer";
+}) {
+  const [state, ask, asking] = useActionState(thenRefresh(askAssistantAction, onChanged), undefined);
+  const [, reset, resetting] = useActionState(thenRefresh(newAssistantConversation, onChanged), undefined);
+  const drawer = variant === "drawer";
   const [draft, setDraft] = useState("");
   /** Pregunta recién enviada, para mostrarla mientras llega la respuesta */
   const [sent, setSent] = useState<string | null>(null);
@@ -181,8 +209,8 @@ export function AssistantChat({ items, name, maxChars }: { items: ChatItem[]; na
   const empty = items.length === 0 && !pendingQuestion;
 
   return (
-    <div className="flex flex-col rounded-[var(--radius-md)] border border-line bg-surface-2">
-      <div className="max-h-[60dvh] min-h-[280px] overflow-y-auto p-4">
+    <div className={cn("flex flex-col bg-surface-2", drawer ? "h-full min-h-0" : "rounded-[var(--radius-md)] border border-line")}>
+      <div className={cn("overflow-y-auto p-4", drawer ? "min-h-0 flex-1" : "max-h-[60dvh] min-h-[280px]")}>
         {empty ? (
           <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-4 text-center">
             <p className="text-sm text-muted">{name ? `Hola, ${name}. ` : ""}¿En qué te ayudo?</p>
@@ -198,7 +226,7 @@ export function AssistantChat({ items, name, maxChars }: { items: ChatItem[]; na
           <ul className="space-y-3">
             {items.map((m) =>
               m.kind === "action" ? (
-                <ActionCard key={`a-${m.id}`} item={m} />
+                <ActionCard key={`a-${m.id}`} item={m} onChanged={onChanged} />
               ) : (
                 <Bubble key={m.id} role={m.role}>
                   {m.role === "assistant" ? <AssistantText text={m.text} /> : m.text}
@@ -280,11 +308,11 @@ export function AssistantChat({ items, name, maxChars }: { items: ChatItem[]; na
             type="button"
             disabled={asking || resetting}
             onClick={() => {
-              if (window.confirm("¿Borrar esta conversación y empezar una nueva?")) startTransition(() => reset(new FormData()));
+              if (window.confirm("¿Limpiar el chat? Se borra esta conversación con el asistente.")) startTransition(() => reset(new FormData()));
             }}
-            className="text-xs text-muted hover:text-fg disabled:opacity-50"
+            className="rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-1.5 text-xs font-medium text-fg hover:border-danger hover:text-danger disabled:opacity-50"
           >
-            Nueva conversación
+            {resetting ? "Limpiando…" : "🗑 Limpiar chat"}
           </button>
         </div>
       )}

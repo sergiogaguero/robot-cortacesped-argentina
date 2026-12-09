@@ -1,8 +1,7 @@
 import { Alert, PageHeader } from "@/components/ui";
 import { AssistantChat } from "@/components/panel/assistant-chat";
-import { buildTimeline } from "@/lib/assistant/format-core";
+import { loadThread } from "@/lib/assistant/thread";
 import { requireStaff } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { firstName } from "@/lib/panel/common";
 import { getSettings } from "@/lib/settings";
 
@@ -25,11 +24,7 @@ export default async function AssistantPage() {
     );
   }
 
-  const [messages, actions] = await Promise.all([
-    db.assistantMessage.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 40, select: { id: true, role: true, text: true, createdAt: true } }),
-    db.assistantAction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, type: true, summary: true, status: true, result: true, createdAt: true } }),
-  ]);
-  const items = buildTimeline(messages, actions);
+  const items = await loadThread(user.id);
 
   return (
     <>
