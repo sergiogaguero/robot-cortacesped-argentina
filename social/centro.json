@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-08T15:08:25.897Z",
+  "syncedAt": "2026-12-09T00:08:19.807Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1112,13 +1112,29 @@
     "2026-12-07-historia-48-encuesta-fiestas#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/48-encuesta-fiestas.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
       "intento": "2026-12-07T18:40:19.761Z"
+    },
+    "2026-12-08-reel-40-feriado": {
+      "mediaId": "18105644549061306",
+      "publicado": "2026-12-08T22:39:43.024Z"
+    },
+    "2026-12-08-reel-40-feriado#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/40-feriado.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-08T23:39:37.354Z"
+    },
+    "2026-12-08-historia-reel-40-feriado": {
+      "mediaId": "18445466422178888",
+      "publicado": "2026-12-08T23:40:17.235Z"
+    },
+    "2026-12-08-historia-reel-40-feriado#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/40-feriado.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-08T23:40:18.934Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "139 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
+      "detail": "141 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
     },
     {
       "cls": "warn",
