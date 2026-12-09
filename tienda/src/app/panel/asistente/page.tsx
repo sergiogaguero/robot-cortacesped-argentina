@@ -1,5 +1,6 @@
 import { Alert, PageHeader } from "@/components/ui";
 import { AssistantChat } from "@/components/panel/assistant-chat";
+import { FullHeight } from "@/components/panel/full-height";
 import { loadThread } from "@/lib/assistant/thread";
 import { requireStaff } from "@/lib/auth";
 import { firstName } from "@/lib/panel/common";
@@ -28,12 +29,14 @@ export default async function AssistantPage() {
 
   return (
     <>
-      <PageHeader title="Asistente" description="Preguntale sobre tus leads, mensajes, comentarios, pedidos y clientes, o cómo hacer algo en el panel. Solo vos ves esta conversación." />
-      <AssistantChat
-        items={items}
-        name={firstName(user.name)}
-        maxChars={settings.assistant.maxQuestionChars}
-      />
+      <div className="mb-3">
+        <h1 className="text-2xl font-bold text-fg">Asistente</h1>
+        <p className="mt-1 hidden text-sm text-muted sm:block">Preguntale sobre tus leads, mensajes, comentarios, pedidos y clientes, o cómo hacer algo en el panel. Solo vos ves esta conversación.</p>
+      </div>
+      {/* El chat ocupa el resto de la pantalla: la página no se desplaza, solo los mensajes. */}
+      <FullHeight>
+        <AssistantChat items={items} name={firstName(user.name)} maxChars={settings.assistant.maxQuestionChars} variant="fill" />
+      </FullHeight>
     </>
   );
 }
