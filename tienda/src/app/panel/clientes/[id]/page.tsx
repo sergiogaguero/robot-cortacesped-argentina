@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { CLOSED_WON, formatDate, LEAD_SOURCE_LABEL, orderCode, timeAgo } from "@/lib/format";
 import { formatMoney, type Currency } from "@/lib/pricing";
 import { firstName } from "@/lib/panel/common";
+import { leadRowClass, orderRowClass } from "@/lib/panel/row-tone";
 import { addCustomerActivity, updateCustomer } from "@/lib/panel/customers";
 import { listActivities } from "@/lib/panel/queries";
 import { getSettings } from "@/lib/settings";
@@ -116,7 +117,7 @@ export default async function CustomerDetailPage({ params }: Props) {
                 </thead>
                 <tbody>
                   {customer.orders.map((o) => (
-                    <tr key={o.id} className="hover:bg-surface-2">
+                    <tr key={o.id} className={orderRowClass(o.status) || "hover:bg-surface-2"}>
                       <Td className="font-semibold">
                         <Link href={`/panel/pedidos/${o.id}`} className="text-primary hover:underline">
                           {orderCode(o.number)}
@@ -149,7 +150,7 @@ export default async function CustomerDetailPage({ params }: Props) {
                 </thead>
                 <tbody>
                   {customer.leads.map((l) => (
-                    <tr key={l.id} className="hover:bg-surface-2">
+                    <tr key={l.id} className={leadRowClass(l.status) || "hover:bg-surface-2"}>
                       <Td className="whitespace-nowrap">
                         <Link href={`/panel/leads/${l.id}`} className="text-primary hover:underline">
                           {formatDate(l.createdAt)}

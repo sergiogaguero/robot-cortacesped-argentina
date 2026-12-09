@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { formatDate, LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
 import { listSellers, phoneDigitIds } from "@/lib/panel/queries";
+import { leadRowClass } from "@/lib/panel/row-tone";
 import { chatHref } from "@/lib/panel/social-search";
 import { ClickableRow, LeadsBulkForm, SelectAllCheckbox } from "@/components/panel/lead-forms";
 
@@ -154,7 +155,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             </thead>
             <tbody>
               {leads.map((l) => (
-                <ClickableRow key={l.id} href={`/panel/leads/${l.id}`} className="hover:bg-surface-2">
+                <ClickableRow key={l.id} href={`/panel/leads/${l.id}`} className={leadRowClass(l.status) || "hover:bg-surface-2"}>
                   <Td className="w-8">
                     <input type="checkbox" name="ids" value={l.id} aria-label={`Elegir ${l.name ?? "lead"}`} className="h-4 w-4 accent-[var(--color-primary)]" />
                   </Td>
