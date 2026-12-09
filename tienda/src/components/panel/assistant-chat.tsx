@@ -1,12 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, Button, cn } from "@/components/ui";
-import { toSegments, type ChatItem } from "@/lib/assistant/format-core";
+import { mergeDictation, toSegments, type ChatItem } from "@/lib/assistant/format-core";
 import { askAssistantAction, cancelAssistantAction, confirmAssistantAction, newAssistantConversation } from "@/lib/panel/assistant";
 
 export type { ChatItem };
+
+/** Lo mínimo que se usa del reconocimiento de voz del navegador (Chrome y Safari lo exponen con prefijo). */
+type Recognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+type RecognitionCtor = new () => Recognition;
+
+function recognitionCtor(): RecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+const DICTATION_ERROR: Record<string, string> = {
+  "not-allowed": "El navegador no tiene permiso para usar el micrófono. Habilitalo para este sitio y probá de nuevo.",
+  "service-not-allowed": "El dictado por voz está desactivado en este dispositivo.",
+  "audio-capture": "No se encontró un micrófono.",
+  network: "No se pudo conectar con el servicio de dictado. Revisá la conexión.",
+};
+
+const noSubscribe = () => () => {};
 
 const SUGGESTIONS = ["¿Qué tengo pendiente hoy?", "Leads sin contactar", "Mensajes sin responder"];
 
@@ -89,13 +118,57 @@ export function AssistantChat({ items, name, maxChars }: { items: ChatItem[]; na
   const [sent, setSent] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
+  // Dictado por voz: lo hace el navegador (gratis). Si no lo soporta, el botón no aparece.
+  const canDictate = useSyncExternalStore(noSubscribe, () => recognitionCtor() !== null, () => false);
+  const [listening, setListening] = useState(false);
+  const [dictationError, setDictationError] = useState<string | null>(null);
+  const recRef = useRef<Recognition | null>(null);
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [items.length, asking]);
 
+  useEffect(() => () => recRef.current?.abort(), []);
+
+  function toggleDictation() {
+    if (listening) {
+      recRef.current?.stop();
+      return;
+    }
+    const Ctor = recognitionCtor();
+    if (!Ctor) return;
+    const rec = new Ctor();
+    const base = draft;
+    rec.lang = "es-AR";
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.onresult = (e) => {
+      let said = "";
+      for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript;
+      // Lo dictado queda en la caja para revisarlo: no se envía solo.
+      setDraft(mergeDictation(base, said, maxChars));
+    };
+    rec.onerror = (e) => {
+      if (e.error !== "no-speech" && e.error !== "aborted") setDictationError(DICTATION_ERROR[e.error] ?? "No se pudo usar el dictado por voz.");
+    };
+    rec.onend = () => {
+      setListening(false);
+      recRef.current = null;
+    };
+    recRef.current = rec;
+    setDictationError(null);
+    try {
+      rec.start();
+      setListening(true);
+    } catch {
+      setDictationError("No se pudo iniciar el dictado por voz.");
+    }
+  }
+
   function send(question: string) {
     const q = question.trim();
     if (!q || asking) return;
+    recRef.current?.stop();
     setSent(q);
     setDraft("");
     const fd = new FormData();
@@ -150,6 +223,16 @@ export function AssistantChat({ items, name, maxChars }: { items: ChatItem[]; na
         <div ref={endRef} />
       </div>
 
+      {listening && (
+        <p className="mx-4 mb-2 text-xs text-muted" role="status">
+          Escuchando… hablá y después revisá el texto antes de enviar.
+        </p>
+      )}
+      {dictationError && (
+        <Alert tone="warning" className="mx-4 mb-3">
+          {dictationError}
+        </Alert>
+      )}
       {state?.error && !asking && (
         <Alert tone="danger" className="mx-4 mb-3">
           {state.error}
@@ -181,6 +264,11 @@ export function AssistantChat({ items, name, maxChars }: { items: ChatItem[]; na
           placeholder="Escribí tu pregunta… (Enter para enviar)"
           className="min-h-[44px] flex-1 resize-none rounded-[var(--radius-sm)] border border-line bg-bg px-3 py-2 text-sm text-fg outline-none focus:border-primary"
         />
+        {canDictate && (
+          <Button type="button" variant={listening ? "danger" : "outline"} onClick={toggleDictation} disabled={asking} aria-pressed={listening} title="Dictar la pregunta por voz">
+            {listening ? "■ Detener" : "🎤 Dictar"}
+          </Button>
+        )}
         <Button type="submit" disabled={asking || !draft.trim()} aria-busy={asking}>
           {asking ? "Pensando…" : "Enviar"}
         </Button>

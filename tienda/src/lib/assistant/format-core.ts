@@ -132,3 +132,11 @@ export function buildTimeline(
   ];
   return items.sort((x, y) => x.at - y.at);
 }
+
+/** Une lo que ya estaba escrito con lo que se va dictando por voz, sin pasar el largo máximo de la pregunta. */
+export function mergeDictation(base: string, transcript: string, maxChars: number): string {
+  const said = transcript.trim();
+  if (!said) return base;
+  const start = base.trimEnd();
+  return (start ? `${start} ${said}` : said).slice(0, maxChars);
+}

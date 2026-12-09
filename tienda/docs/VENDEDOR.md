@@ -51,3 +51,5 @@ Un chat para preguntarle al panel en lenguaje natural. También se abre con el b
 ## Modo claro u oscuro
 
 Cada persona elige cómo ve el panel: con el botón "☾ Oscuro / ☀ Claro" abajo del menú, o en Mi perfil → Apariencia. Por defecto es claro. La preferencia se guarda en la cuenta (vale en cualquier dispositivo) y no cambia la tienda pública.
+
+**Dictado por voz**: en Chrome, Safari y Samsung Internet aparece el botón "🎤 Dictar" junto a "Enviar". Lo que decís queda escrito en la caja para revisarlo y corregirlo antes de enviar; no se envía solo. La conversión de voz a texto la hace el navegador (no tiene costo ni usa el tope de IA); en Chrome el audio pasa por el servicio de dictado de Google. En Firefox el botón no aparece.
