@@ -56,6 +56,23 @@ describe("propuestas del asistente", () => {
     expect(redirectTarget({ digest: "NEXT_REDIRECT;push;https://malo.com/panel/x;307;" })).toBeNull();
     expect(redirectTarget(null)).toBeNull();
   });
+  it("el pedido muestra comprador, productos con precio, entrega y pago antes de confirmar", () => {
+    const p = { nombre: "Ana Pérez", telefono: "2494000000", productos: [{ productoId: "p1", varianteId: "v1", cantidad: 2 }, { productoId: "p2", cantidad: 1 }], entrega: "DELIVERY", direccion: "Calle 1", ciudad: "Tandil", provincia: "Buenos Aires", codigoPostal: "7000", medioDePago: "TRANSFER", notas: "Entregar el viernes" };
+    const detail = "- 2 × TerraMow V1000 — USD 2.100 c/u\nTotal de productos: USD 4.200 (el envío y los cupones se calculan al crear el pedido)";
+    expect(actionSummary("crear_pedido", p, { target: "Ana Pérez", detail })).toBe(
+      `Crear un pedido para Ana Pérez · tel. 2494000000\n${detail}\nEntrega: Envío a domicilio — Calle 1, Tandil, Buenos Aires (CP 7000)\nPago: Transferencia bancaria\nNotas: Entregar el viernes`,
+    );
+    expect(toFormEntries("crear_pedido", p)).toEqual({
+      leadId: "", name: "Ana Pérez", email: "", phone: "2494000000", shippingMethod: "DELIVERY", province: "Buenos Aires", city: "Tandil", address: "Calle 1", zip: "7000",
+      paymentMethod: "TRANSFER", couponCode: "", notes: "Entregar el viernes", item0: "p1:v1", qty0: "2", item1: "p2", qty1: "1",
+    });
+  });
+  it("un pedido con retiro no pide dirección", () => {
+    const s = actionSummary("crear_pedido", { nombre: "Ana", telefono: "1", productos: [], entrega: "PICKUP", medioDePago: "CASH", cupon: "VERANO" }, { target: "Ana", detail: "- 1 × X — USD 1 c/u" });
+    expect(s).toContain("Entrega: Retiro / entrega a coordinar");
+    expect(s).toContain("Pago: Efectivo");
+    expect(s).toContain("Cupón: VERANO");
+  });
   it("traduce a los campos del panel", () => {
     expect(toFormEntries("agendar_seguimiento", { entidad: "pedido", id: "o1", fecha: "2026-12-10" })).toEqual({ entity: "order", id: "o1", date: "2026-12-10", note: "" });
     expect(toFormEntries("agendar_seguimiento", { entidad: "lead", id: "l1", fecha: "2026-12-10", nota: "Llamar" })).toEqual({ entity: "lead", id: "l1", date: "2026-12-10", note: "Llamar" });
