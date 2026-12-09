@@ -274,8 +274,9 @@ export function AssistantChat({
         </Alert>
       )}
 
+      {/* El texto ocupa todo el ancho y los botones van abajo: así se escribe cómodo también en el celular. */}
       <form
-        className="flex items-end gap-2 border-t border-line bg-surface p-3"
+        className="space-y-2 border-t border-line bg-surface p-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(draft);
@@ -296,17 +297,31 @@ export function AssistantChat({
           }}
           rows={2}
           maxLength={maxChars}
-          placeholder="Escribí tu pregunta… (Enter para enviar)"
-          className="min-h-[44px] flex-1 resize-none rounded-[var(--radius-sm)] border border-line bg-bg px-3 py-2 text-sm text-fg outline-none focus:border-primary"
+          placeholder="Escribí tu pregunta…"
+          className="block min-h-[56px] w-full resize-none rounded-[var(--radius-sm)] border border-line bg-bg px-3 py-2 text-base text-fg outline-none focus:border-primary sm:text-sm"
         />
-        {canDictate && (
-          <Button type="button" variant={listening ? "danger" : "outline"} onClick={toggleDictation} disabled={asking} aria-pressed={listening} title="Dictar la pregunta por voz">
-            {listening ? "■ Detener" : "🎤 Dictar"}
+        <div className="flex items-center gap-2">
+          {canDictate && (
+            <button
+              type="button"
+              onClick={toggleDictation}
+              disabled={asking}
+              aria-pressed={listening}
+              aria-label={listening ? "Detener el dictado" : "Dictar la pregunta por voz"}
+              title={listening ? "Detener el dictado" : "Dictar la pregunta por voz"}
+              className={cn(
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-lg disabled:opacity-50",
+                listening ? "border-danger bg-danger text-white" : "border-line bg-surface text-fg hover:border-primary",
+              )}
+            >
+              <span aria-hidden="true">{listening ? "■" : "🎤"}</span>
+            </button>
+          )}
+          <span className="hidden text-xs text-muted sm:inline">Enter para enviar · Shift + Enter para otra línea</span>
+          <Button type="submit" disabled={asking || !draft.trim()} aria-busy={asking} className="ml-auto">
+            {asking ? "Pensando…" : "Enviar"}
           </Button>
-        )}
-        <Button type="submit" disabled={asking || !draft.trim()} aria-busy={asking}>
-          {asking ? "Pensando…" : "Enviar"}
-        </Button>
+        </div>
       </form>
 
       {!empty && (
