@@ -142,12 +142,14 @@ export function AssistantChat({
   maxChars: number;
   /** Se llama después de cada pregunta o acción, para recargar la conversación cuando no la trae la página */
   onChanged?: OnChanged;
-  /** "drawer": ocupa todo el alto del panel desplegable */
-  variant?: "page" | "drawer";
+  /** "drawer": ocupa todo el alto del panel desplegable; "fill": ocupa todo el alto de su contenedor, con borde */
+  variant?: "page" | "drawer" | "fill";
 }) {
   const [state, ask, asking] = useActionState(thenRefresh(askAssistantAction, onChanged), undefined);
   const [, reset, resetting] = useActionState(thenRefresh(newAssistantConversation, onChanged), undefined);
   const drawer = variant === "drawer";
+  /** Ocupa todo el alto disponible: solo se desplazan los mensajes */
+  const fill = drawer || variant === "fill";
   const [draft, setDraft] = useState("");
   /** Pregunta recién enviada, para mostrarla mientras llega la respuesta */
   const [sent, setSent] = useState<string | null>(null);
@@ -216,8 +218,8 @@ export function AssistantChat({
   const empty = items.length === 0 && !pendingQuestion;
 
   return (
-    <div className={cn("flex flex-col bg-surface-2", drawer ? "h-full min-h-0" : "rounded-[var(--radius-md)] border border-line")}>
-      <div className={cn("overflow-y-auto p-4", drawer ? "min-h-0 flex-1" : "max-h-[60dvh] min-h-[280px]")}>
+    <div className={cn("flex flex-col overflow-hidden bg-surface-2", fill ? "h-full min-h-0" : "", drawer ? "" : "rounded-[var(--radius-md)] border border-line")}>
+      <div className={cn("overflow-y-auto overscroll-contain p-4", fill ? "min-h-0 flex-1" : "max-h-[60dvh] min-h-[280px]")}>
         {empty ? (
           <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-4 text-center">
             <p className="text-sm text-muted">{name ? `Hola, ${name}. ` : ""}¿En qué te ayudo?</p>
@@ -298,7 +300,7 @@ export function AssistantChat({
           rows={2}
           maxLength={maxChars}
           placeholder="Escribí tu pregunta…"
-          className="block min-h-[56px] w-full resize-none rounded-[var(--radius-sm)] border border-line bg-bg px-3 py-2 text-base text-fg outline-none focus:border-primary sm:text-sm"
+          className="block max-h-32 min-h-[52px] w-full resize-none rounded-[var(--radius-sm)] border border-line bg-bg px-3 py-2 text-base text-fg outline-none focus:border-primary sm:text-sm"
         />
         <div className="flex items-center gap-2">
           {canDictate && (
@@ -317,27 +319,25 @@ export function AssistantChat({
               <span aria-hidden="true">{listening ? "■" : "🎤"}</span>
             </button>
           )}
-          <span className="hidden text-xs text-muted sm:inline">Enter para enviar · Shift + Enter para otra línea</span>
+          {!empty && (
+            <button
+              type="button"
+              disabled={asking || resetting}
+              onClick={() => {
+                if (window.confirm("¿Limpiar el chat? Se borra esta conversación con el asistente.")) startTransition(() => reset(new FormData()));
+              }}
+              className="rounded-[var(--radius-sm)] px-2 py-1.5 text-xs font-medium text-muted hover:text-danger disabled:opacity-50"
+            >
+              {resetting ? "Limpiando…" : "🗑 Limpiar chat"}
+            </button>
+          )}
+          <span className="hidden text-xs text-muted lg:inline">Enter para enviar · Shift + Enter para otra línea</span>
           <Button type="submit" disabled={asking || !draft.trim()} aria-busy={asking} className="ml-auto">
             {asking ? "Pensando…" : "Enviar"}
           </Button>
         </div>
       </form>
 
-      {!empty && (
-        <div className="flex justify-end border-t border-line px-3 py-2">
-          <button
-            type="button"
-            disabled={asking || resetting}
-            onClick={() => {
-              if (window.confirm("¿Limpiar el chat? Se borra esta conversación con el asistente.")) startTransition(() => reset(new FormData()));
-            }}
-            className="rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-1.5 text-xs font-medium text-fg hover:border-danger hover:text-danger disabled:opacity-50"
-          >
-            {resetting ? "Limpiando…" : "🗑 Limpiar chat"}
-          </button>
-        </div>
-      )}
     </div>
   );
 }
