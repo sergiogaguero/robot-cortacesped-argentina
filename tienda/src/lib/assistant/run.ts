@@ -90,7 +90,7 @@ export async function askAssistant(user: ToolUser, rawQuestion: string): Promise
         maxTokens: cfg.maxAnswerTokens,
         timeoutMs: Math.max(3000, Math.min(20_000, startedAt + HARD_LIMIT_MS - Date.now())),
       }),
-    runTool: (name, input) => runTool(name, input, user, { allowActions, maxResults: cfg.maxResults }),
+    runTool: (name, input) => runTool(name, input, user, { allowActions, maxResults: cfg.maxResults, currency: settings.currency.base }),
     maxSteps: cfg.maxSteps,
     deadlineAt: startedAt + LOOP_BUDGET_MS,
   });

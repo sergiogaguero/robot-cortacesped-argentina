@@ -2,11 +2,11 @@
  * Propuestas de acción del asistente (sin acceso a la base: se puede probar solo).
  * El asistente nunca ejecuta un cambio: deja una propuesta, y la persona que la pidió la confirma o la cancela.
  */
-import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL } from "@/lib/format";
+import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, PAYMENT_METHOD_LABEL, SHIPPING_METHOD_LABEL } from "@/lib/format";
 
-export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido" | "borrar_lead" | "crear_lead" | "crear_cliente";
+export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido" | "borrar_lead" | "crear_lead" | "crear_cliente" | "crear_pedido";
 
-export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead", "crear_lead", "crear_cliente"];
+export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead", "crear_lead", "crear_cliente", "crear_pedido"];
 
 export const isActionType = (v: string): v is ActionType => (ACTION_TYPES as string[]).includes(v);
 
@@ -18,7 +18,11 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const dmy = (ymd: string) => ymd.split("-").reverse().join("/");
 
 /** Lo que la persona lee en la tarjeta antes de confirmar. Los textos que se van a guardar van enteros. */
-export function actionSummary(type: ActionType, params: Record<string, unknown>, names: { target: string; seller?: string | null }): string {
+export function actionSummary(
+  type: ActionType,
+  params: Record<string, unknown>,
+  names: { target: string; seller?: string | null; /** Renglones ya armados con datos del catálogo (productos y precios de un pedido) */ detail?: string },
+): string {
   switch (type) {
     case "agendar_seguimiento": {
       const note = str(params.nota).trim();
@@ -61,6 +65,20 @@ export function actionSummary(type: ActionType, params: Record<string, unknown>,
         str(params.notas).trim() ? `nota: “${str(params.notas).trim()}”` : "",
       ];
       return `Dar de alta al cliente ${parts.filter(Boolean).join(" · ")}`;
+    }
+    case "crear_pedido": {
+      const where = [str(params.direccion).trim(), str(params.ciudad).trim(), str(params.provincia).trim()].filter(Boolean).join(", ");
+      const zip = str(params.codigoPostal).trim();
+      const delivery = params.entrega === "DELIVERY";
+      const lines = [
+        `Crear un pedido para ${str(params.nombre).trim()} · tel. ${str(params.telefono).trim()}${str(params.email).trim() ? ` · ${str(params.email).trim()}` : ""}`,
+        names.detail ?? "",
+        `Entrega: ${SHIPPING_METHOD_LABEL[delivery ? "DELIVERY" : "PICKUP"]}${delivery && where ? ` — ${where}${zip ? ` (CP ${zip})` : ""}` : ""}`,
+        `Pago: ${PAYMENT_METHOD_LABEL[str(params.medioDePago)] ?? str(params.medioDePago)}`,
+        str(params.cupon).trim() ? `Cupón: ${str(params.cupon).trim().toUpperCase()}` : "",
+        str(params.notas).trim() ? `Notas: ${str(params.notas).trim()}` : "",
+      ];
+      return lines.filter(Boolean).join("\n");
     }
     case "borrar_lead":
       return `Borrar el lead de ${names.target} con todo su historial. No se puede deshacer.`;
@@ -111,6 +129,29 @@ export function toFormEntries(type: ActionType, params: Record<string, unknown>)
         notes: str(params.notas),
         source: "asistente",
       };
+    case "crear_pedido": {
+      const out: Record<string, string> = {
+        leadId: str(params.leadId),
+        name: str(params.nombre),
+        email: str(params.email),
+        phone: str(params.telefono),
+        shippingMethod: str(params.entrega),
+        province: str(params.provincia),
+        city: str(params.ciudad),
+        address: str(params.direccion),
+        zip: str(params.codigoPostal),
+        paymentMethod: str(params.medioDePago),
+        couponCode: str(params.cupon),
+        notes: str(params.notas),
+      };
+      // Mismos campos que el formulario "Nuevo pedido": item0…item4 con "producto:variante" y su cantidad.
+      const items = Array.isArray(params.productos) ? (params.productos as Record<string, unknown>[]) : [];
+      items.slice(0, 5).forEach((it, i) => {
+        out[`item${i}`] = str(it.varianteId) ? `${str(it.productoId)}:${str(it.varianteId)}` : str(it.productoId);
+        out[`qty${i}`] = String(it.cantidad ?? 1);
+      });
+      return out;
+    }
     case "borrar_lead":
       // El borrado del listado de leads: exige ser administrador y la casilla de confirmación, y no redirige.
       return { ids: str(params.leadId), op: "delete", confirmDelete: "on" };
