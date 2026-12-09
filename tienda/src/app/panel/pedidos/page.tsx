@@ -4,6 +4,7 @@ import { FilterTabs, Pagination } from "@/components/panel/pagination";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, ORDER_STATUS_LABEL, ORDER_STATUSES, orderCode, PAYMENT_METHOD_LABEL, timeAgo } from "@/lib/format";
+import { orderRowClass } from "@/lib/panel/row-tone";
 import { formatMoney, type Currency } from "@/lib/pricing";
 import { orderFiltersQuery, orderWhere, parseOrderFilters, withStatus } from "@/lib/panel/queries";
 
@@ -128,7 +129,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             </thead>
             <tbody>
               {orders.map((o) => (
-                <tr key={o.id} className="hover:bg-surface-2">
+                <tr key={o.id} className={orderRowClass(o.status) || "hover:bg-surface-2"}>
                   <Td className="font-semibold whitespace-nowrap">
                     <Link href={`/panel/pedidos/${o.id}`} className="text-primary hover:underline">
                       {orderCode(o.number)}
