@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { LEAD_STATUSES, ORDER_STATUSES } from "@/lib/format";
+import { LEAD_STATUS_LABEL, ORDER_STATUSES } from "@/lib/format";
+
+const LEAD_STATUSES = Object.keys(LEAD_STATUS_LABEL);
 import { leadRowClass, orderRowClass } from "@/lib/panel/row-tone";
 
 describe("color de fila según el estado", () => {
