@@ -37,7 +37,7 @@ Un chat para preguntarle al panel en lenguaje natural. También se abre con el b
 - Cómo usar el panel: "¿Cómo cargo un pedido a mano?", "¿Cómo exporto los clientes?"
 - Borradores: "Armame una respuesta para Ana sobre el envío" (lo redacta; se envía desde Mensajes de redes)
 
-**Acciones**: puede proponer agendar un seguimiento, cambiar el estado de un lead, asignarlo, dejar una nota o dar por atendido un comentario. A un administrador también le puede proponer **borrar un lead** (de a uno, con tarjeta en rojo y botón "Sí, borrar"; no se puede deshacer). Cada propuesta aparece como una tarjeta con "Confirmar" y "Cancelar": no se hace nada hasta confirmar, y queda en el historial y en Auditoría igual que si se hubiera hecho a mano. Una propuesta sin confirmar vence a las 24 h.
+**Acciones**: puede proponer cargar un lead nuevo, dar de alta un cliente (con los datos que le dictes o escribas), agendar un seguimiento, cambiar el estado de un lead, asignarlo, dejar una nota o dar por atendido un comentario. A un administrador también le puede proponer **borrar un lead** (de a uno, con tarjeta en rojo y botón "Sí, borrar"; no se puede deshacer). Cada propuesta aparece como una tarjeta con "Confirmar" y "Cancelar": no se hace nada hasta confirmar, y queda en el historial y en Auditoría igual que si se hubiera hecho a mano. Una propuesta sin confirmar vence a las 24 h.
 
 **Qué no hace**
 

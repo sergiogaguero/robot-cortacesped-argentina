@@ -2,11 +2,11 @@
  * Propuestas de acción del asistente (sin acceso a la base: se puede probar solo).
  * El asistente nunca ejecuta un cambio: deja una propuesta, y la persona que la pidió la confirma o la cancela.
  */
-import { LEAD_STATUS_LABEL } from "@/lib/format";
+import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL } from "@/lib/format";
 
-export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido" | "borrar_lead";
+export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido" | "borrar_lead" | "crear_lead" | "crear_cliente";
 
-export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead"];
+export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead", "crear_lead", "crear_cliente"];
 
 export const isActionType = (v: string): v is ActionType => (ACTION_TYPES as string[]).includes(v);
 
@@ -32,6 +32,36 @@ export function actionSummary(type: ActionType, params: Record<string, unknown>,
       return `Agregar nota a ${names.target}: “${str(params.texto).trim()}”`;
     case "marcar_comentario_atendido":
       return `Marcar como atendido el ${names.target}`;
+    case "crear_lead": {
+      const name = str(params.nombre).trim();
+      const email = str(params.email).trim();
+      const phone = str(params.telefono).trim();
+      const origin = str(params.origen);
+      const parts = [
+        name || email || phone,
+        name && email ? email : "",
+        (name || email) && phone ? `tel. ${phone}` : "",
+        str(params.interes).trim() ? `interés: ${str(params.interes).trim()}` : "",
+        str(params.mensaje).trim() ? `mensaje: “${str(params.mensaje).trim()}”` : "",
+        origin && origin !== "MANUAL" ? `origen: ${LEAD_SOURCE_LABEL[origin] ?? origin}` : "",
+        params.asignarme === true ? "asignado a vos" : "",
+      ];
+      return `Cargar un lead nuevo: ${parts.filter(Boolean).join(" · ")}`;
+    }
+    case "crear_cliente": {
+      const place = [str(params.ciudad).trim(), str(params.provincia).trim()].filter(Boolean).join(", ");
+      const parts = [
+        str(params.nombre).trim(),
+        str(params.email).trim(),
+        str(params.telefono).trim() ? `tel. ${str(params.telefono).trim()}` : "",
+        str(params.direccion).trim(),
+        place,
+        str(params.codigoPostal).trim() ? `CP ${str(params.codigoPostal).trim()}` : "",
+        str(params.documento).trim() ? `doc. ${str(params.documento).trim()}` : "",
+        str(params.notas).trim() ? `nota: “${str(params.notas).trim()}”` : "",
+      ];
+      return `Dar de alta al cliente ${parts.filter(Boolean).join(" · ")}`;
+    }
     case "borrar_lead":
       return `Borrar el lead de ${names.target} con todo su historial. No se puede deshacer.`;
   }
@@ -58,8 +88,42 @@ export function toFormEntries(type: ActionType, params: Record<string, unknown>)
       return { leadId: str(params.leadId), type: "NOTE", message: str(params.texto) };
     case "marcar_comentario_atendido":
       return { commentId: str(params.comentarioId), handled: "1" };
+    case "crear_lead":
+      return {
+        source: str(params.origen) || "MANUAL",
+        name: str(params.nombre),
+        email: str(params.email),
+        phone: str(params.telefono),
+        productInterest: str(params.interes),
+        message: str(params.mensaje),
+        assignToMe: params.asignarme === true ? "on" : "",
+      };
+    case "crear_cliente":
+      return {
+        name: str(params.nombre),
+        email: str(params.email),
+        phone: str(params.telefono),
+        province: str(params.provincia),
+        city: str(params.ciudad),
+        address: str(params.direccion),
+        zip: str(params.codigoPostal),
+        docNumber: str(params.documento),
+        notes: str(params.notas),
+        source: "asistente",
+      };
     case "borrar_lead":
       // El borrado del listado de leads: exige ser administrador y la casilla de confirmación, y no redirige.
       return { ids: str(params.leadId), op: "delete", confirmDelete: "on" };
   }
+}
+
+/**
+ * Las altas del panel terminan llevando a la ficha recién creada. Cuando eso pasa al ejecutar una propuesta,
+ * no es un error: es la señal de que se creó. Devuelve la ruta de esa ficha, o null si no es ese caso.
+ */
+export function redirectTarget(err: unknown): string | null {
+  const digest = typeof err === "object" && err !== null && "digest" in err ? (err as { digest?: unknown }).digest : null;
+  if (typeof digest !== "string" || !digest.startsWith("NEXT_REDIRECT;")) return null;
+  const href = digest.split(";")[2] ?? "";
+  return /^\/panel\/[A-Za-z0-9\-_/]+$/.test(href) ? href : null;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionSummary, canResolve, toFormEntries } from "@/lib/assistant/actions-core";
+import { actionSummary, canResolve, redirectTarget, toFormEntries } from "@/lib/assistant/actions-core";
 
 const now = new Date("2026-12-08T15:00:00Z");
 const pend = { userId: "u1", status: "PENDING", createdAt: new Date("2026-12-08T14:00:00Z") };
@@ -34,6 +34,27 @@ describe("propuestas del asistente", () => {
   it("el borrado avisa que no se puede deshacer y usa el borrado del panel", () => {
     expect(actionSummary("borrar_lead", { leadId: "l1" }, { target: "Ana Pérez" })).toBe("Borrar el lead de Ana Pérez con todo su historial. No se puede deshacer.");
     expect(toFormEntries("borrar_lead", { leadId: "l1" })).toEqual({ ids: "l1", op: "delete", confirmDelete: "on" });
+  });
+  it("el alta de cliente muestra todos los datos que se van a guardar", () => {
+    const p = { nombre: "Martin Fulano", telefono: "2498372727", provincia: "Buenos Aires", ciudad: "Tandil", codigoPostal: "7000" };
+    expect(actionSummary("crear_cliente", p, { target: "Martin Fulano" })).toBe("Dar de alta al cliente Martin Fulano · tel. 2498372727 · Tandil, Buenos Aires · CP 7000");
+    expect(toFormEntries("crear_cliente", p)).toEqual({ name: "Martin Fulano", email: "", phone: "2498372727", province: "Buenos Aires", city: "Tandil", address: "", zip: "7000", docNumber: "", notes: "", source: "asistente" });
+  });
+  it("el alta de lead muestra los datos y usa el alta del panel", () => {
+    const p = { nombre: "Ana Pérez", telefono: "2494000000", interes: "TerraMow V600", asignarme: true };
+    expect(actionSummary("crear_lead", p, { target: "Ana Pérez" })).toBe("Cargar un lead nuevo: Ana Pérez · tel. 2494000000 · interés: TerraMow V600 · asignado a vos");
+    expect(toFormEntries("crear_lead", p)).toEqual({ source: "MANUAL", name: "Ana Pérez", email: "", phone: "2494000000", productInterest: "TerraMow V600", message: "", assignToMe: "on" });
+    expect(toFormEntries("crear_lead", { email: "a@a.com", origen: "WHATSAPP" })).toMatchObject({ source: "WHATSAPP", name: "", email: "a@a.com", assignToMe: "" });
+  });
+  it("reconoce cuando el panel redirige a la ficha recién creada", () => {
+    expect(redirectTarget({ digest: "NEXT_REDIRECT;push;/panel/clientes/abc123;307;" })).toBe("/panel/clientes/abc123");
+    expect(redirectTarget({ digest: "NEXT_REDIRECT;replace;/panel/leads/l1;307;" })).toBe("/panel/leads/l1");
+  });
+  it("no toma como alta un error común ni una redirección fuera del panel", () => {
+    expect(redirectTarget(new Error("db"))).toBeNull();
+    expect(redirectTarget({ digest: "NEXT_REDIRECT;push;/ingresar;307;" })).toBeNull();
+    expect(redirectTarget({ digest: "NEXT_REDIRECT;push;https://malo.com/panel/x;307;" })).toBeNull();
+    expect(redirectTarget(null)).toBeNull();
   });
   it("traduce a los campos del panel", () => {
     expect(toFormEntries("agendar_seguimiento", { entidad: "pedido", id: "o1", fecha: "2026-12-10" })).toEqual({ entity: "order", id: "o1", date: "2026-12-10", note: "" });

@@ -83,6 +83,7 @@ async function phoneIds(table: "Order" | "Customer" | "Lead", q: string): Promis
 
 /** Máximo de propuestas sin resolver por persona: evita que una conversación acumule tarjetas pendientes. */
 const MAX_PENDING = 10;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Las herramientas de acción no cambian nada: verifican que el destino exista y dejan una propuesta pendiente.
@@ -134,6 +135,21 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
       const lead = await leadName(input.leadId);
       if (!lead) return notFound("ese lead");
       target = lead.label;
+      break;
+    }
+    case "crear_lead": {
+      if (!input.nombre && !input.email && !input.telefono) return fail("Para cargar un lead hace falta al menos nombre, email o teléfono. Pedile ese dato a la persona.");
+      if (input.email && !EMAIL.test(String(input.email))) return fail("Ese email no es válido. Pedile a la persona que lo revise.");
+      target = String(input.nombre ?? input.email ?? input.telefono);
+      break;
+    }
+    case "crear_cliente": {
+      if (input.email) {
+        if (!EMAIL.test(String(input.email))) return fail("Ese email no es válido. Pedile a la persona que lo revise.");
+        const dup = await db.customer.findFirst({ where: { email: String(input.email).trim().toLowerCase() }, select: { id: true, name: true } });
+        if (dup) return { content: asData(type, { error: "Ya existe un cliente con ese email.", cliente: { nombre: dup.name, enlace: `/panel/clientes/${dup.id}` } }), isError: true };
+      }
+      target = String(input.nombre);
       break;
     }
     case "borrar_lead": {

@@ -114,7 +114,14 @@ function ActionCard({ item, onChanged }: { item: Extract<ChatItem, { kind: "acti
           </div>
         ) : (
           <p className={cn("mt-2 text-xs", item.status === "CONFIRMED" ? "text-success" : item.status === "FAILED" ? "text-danger" : "text-muted")}>
-            {item.status === "CONFIRMED" ? `Hecho${item.result ? `: ${item.result}` : ""}` : item.status === "FAILED" ? `No se pudo: ${item.result ?? "error"}` : "Cancelada"}
+            {item.status === "CONFIRMED" ? (
+              // El resultado puede traer el enlace a la ficha recién creada (solo se abren rutas del panel).
+              <AssistantText text={item.result ? `Hecho: ${item.result}` : "Hecho"} />
+            ) : item.status === "FAILED" ? (
+              `No se pudo: ${item.result ?? "error"}`
+            ) : (
+              "Cancelada"
+            )}
           </p>
         )}
         {error && item.status === "PENDING" && <p className="mt-2 text-xs text-danger">{error}</p>}

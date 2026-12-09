@@ -99,7 +99,7 @@ export function asDataList(tool: string, base: Record<string, unknown>, key: str
   return out.length > maxChars ? asData(tool, { ...base, mostrados: kept.length, recortado: true, [key]: kept }, maxChars) : out;
 }
 
-const ACTION_TOOLS = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead"];
+const ACTION_TOOLS = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead", "crear_lead", "crear_cliente"];
 const CLAIMS_PROPOSAL = /propus|propuesta|falta\s+(que\s+)?confirm|toc[aá]\s+(en\s+)?confirmar|pendiente de confirm/i;
 
 /**

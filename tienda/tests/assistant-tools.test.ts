@@ -13,6 +13,8 @@ const APROBADAS = [
   "buscar_pedidos",
   "cambiar_estado_lead",
   "comentarios_pendientes",
+  "crear_cliente",
+  "crear_lead",
   "listar_vendedores",
   "marcar_comentario_atendido",
   "pendientes_hoy",
@@ -40,6 +42,14 @@ describe("herramientas del asistente", () => {
     expect(parseToolCall("borrar_lead", { leadId: "l1" }, "SELLER", on)).toEqual({ ok: false, error: "No tenés permiso para eso." });
     expect(parseToolCall("borrar_lead", { leadId: "l1" }, "ADMIN", on).ok).toBe(true);
     expect(parseToolCall("borrar_lead", { leadId: "l1" }, "ADMIN", { allowActions: false }).ok).toBe(false);
+  });
+  it("puede proponer altas de leads y clientes, también a un vendedor", () => {
+    expect(toolsFor("SELLER", on).map((t) => t.name)).toEqual(expect.arrayContaining(["crear_lead", "crear_cliente"]));
+    expect(parseToolCall("crear_cliente", { nombre: "Martin Fulano", telefono: "2498372727", provincia: "Buenos Aires", ciudad: "Tandil", codigoPostal: "7000" }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("crear_cliente", { telefono: "2498372727" }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_lead", { nombre: "Ana", origen: "WHATSAPP", asignarme: true }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("crear_lead", { nombre: "Ana", origen: "OTRO" }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_lead", { nombre: "Ana" }, "SELLER", { allowActions: false }).ok).toBe(false);
   });
   it("con acciones apagadas solo quedan las de consulta", () => {
     const tools = toolsFor("ADMIN", { allowActions: false });

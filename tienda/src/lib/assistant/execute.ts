@@ -1,9 +1,10 @@
 import "server-only";
 import type { ActionState } from "@/lib/panel/common";
+import { createCustomer } from "@/lib/panel/customers";
 import { setFollowUp } from "@/lib/panel/follow-ups";
-import { addLeadActivity, assignLead, bulkLeads, updateLeadStatus } from "@/lib/panel/leads";
+import { addLeadActivity, assignLead, bulkLeads, createLead, updateLeadStatus } from "@/lib/panel/leads";
 import { setCommentHandled } from "@/lib/panel/social";
-import { toFormEntries, type ActionType } from "./actions-core";
+import { redirectTarget, toFormEntries, type ActionType } from "./actions-core";
 
 type PanelAction = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
@@ -16,11 +17,22 @@ const PANEL_ACTION: Record<ActionType, PanelAction> = {
   marcar_comentario_atendido: setCommentHandled,
   // bulkLeads vuelve a exigir que quien confirma sea administrador.
   borrar_lead: bulkLeads,
+  crear_lead: createLead,
+  crear_cliente: createCustomer,
 };
+
+const CREATED_LABEL: Partial<Record<ActionType, string>> = { crear_lead: "Lead creado", crear_cliente: "Cliente creado" };
 
 /** Ejecuta una propuesta ya confirmada. Corre con la sesión de quien confirma (las acciones del panel la exigen). */
 export async function executeAction(type: ActionType, params: Record<string, unknown>): Promise<ActionState> {
   const fd = new FormData();
   for (const [k, v] of Object.entries(toFormEntries(type, params))) fd.set(k, v);
-  return PANEL_ACTION[type](undefined, fd);
+  try {
+    return await PANEL_ACTION[type](undefined, fd);
+  } catch (e) {
+    // Las altas del panel redirigen a la ficha nueva: acá eso significa que salió bien. No se navega a ningún lado.
+    const href = redirectTarget(e);
+    if (href) return { ok: true, message: `${CREATED_LABEL[type] ?? "Hecho"}. [Abrir la ficha](${href})` };
+    throw e;
+  }
 }
