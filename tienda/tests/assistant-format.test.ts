@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asData, overHourlyLimit, toSegments, trimHistory } from "@/lib/assistant/format-core";
+import { asData, mergeDictation, overHourlyLimit, toSegments, trimHistory } from "@/lib/assistant/format-core";
 
 describe("datos de herramientas", () => {
   it("encierra el resultado como dato", () => {
@@ -65,5 +65,20 @@ describe("enlaces de la respuesta", () => {
   );
   it("un texto sin enlaces queda igual", () => {
     expect(toSegments("Hola")).toEqual([{ type: "text", text: "Hola" }]);
+  });
+});
+
+describe("dictado por voz", () => {
+  it("agrega lo dictado a lo que ya estaba escrito, con un espacio", () => {
+    expect(mergeDictation("Buscá a", "  Martín Pérez ", 1000)).toBe("Buscá a Martín Pérez");
+  });
+  it("si no había nada escrito, queda solo lo dictado", () => {
+    expect(mergeDictation("", "leads sin contactar", 1000)).toBe("leads sin contactar");
+  });
+  it("si todavía no se reconoció nada, deja el texto como estaba", () => {
+    expect(mergeDictation("hola", "   ", 1000)).toBe("hola");
+  });
+  it("no pasa el largo máximo de la pregunta", () => {
+    expect(mergeDictation("a".repeat(990), "b".repeat(50), 1000).length).toBe(1000);
   });
 });
