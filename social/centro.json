@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-10T15:10:41.004Z",
+  "syncedAt": "2026-12-11T00:10:23.345Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1136,13 +1136,29 @@
     "2026-12-09-historia-49-como-pedir#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/49-como-pedir.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
       "intento": "2026-12-09T21:40:12.781Z"
+    },
+    "2026-12-10-reel-41-videos-reales": {
+      "mediaId": "18096730661282950",
+      "publicado": "2026-12-10T22:41:45.726Z"
+    },
+    "2026-12-10-reel-41-videos-reales#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/41-videos-reales.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-10T23:39:09.732Z"
+    },
+    "2026-12-10-historia-reel-41-videos-reales": {
+      "mediaId": "18102741119403950",
+      "publicado": "2026-12-10T23:39:50.241Z"
+    },
+    "2026-12-10-historia-reel-41-videos-reales#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/41-videos-reales.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-10T23:39:52.083Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "142 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
+      "detail": "144 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
     },
     {
       "cls": "warn",
