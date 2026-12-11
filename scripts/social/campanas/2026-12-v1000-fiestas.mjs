@@ -125,9 +125,9 @@ const NAVIDAD = {
 for (const [n, m] of Object.entries(NAVIDAD)) (reels[n] || historias[n]).music = m;
 
 // ---------- escribir guiones y cortar música ----------
-for (const [n, r] of Object.entries(reels)) { const { music, caption, ...j } = r; j.audio = `media/musica/${n}.mp3`; W("videos", n, j); pista(music[0], music[1], j.audio, dur(j)); }
-for (const [n, h] of Object.entries(historias)) { const { music, ...j } = h; j.audio = `media/musica/${n}.mp3`; W("historias", n, j); pista(music[0], music[1], j.audio, dur(j)); }
-for (const [n, c] of Object.entries(carruseles)) W("carruseles", n, c);
+for (const [n, r] of Object.entries(reels)) { const { music, caption, ...j } = r; j.deco = "navidad"; j.audio = `media/musica/${n}.mp3`; W("videos", n, j); pista(music[0], music[1], j.audio, dur(j)); }
+for (const [n, h] of Object.entries(historias)) { const { music, ...j } = h; j.deco = "navidad"; j.audio = `media/musica/${n}.mp3`; W("historias", n, j); pista(music[0], music[1], j.audio, dur(j)); }
+for (const [n, c] of Object.entries(carruseles)) W("carruseles", n, { ...c, deco: "navidad" });
 
 // ---------- calendario ----------
 const at = (d, hm) => `2026-12-${String(d).padStart(2, "0")}T${hm}:00-03:00`;

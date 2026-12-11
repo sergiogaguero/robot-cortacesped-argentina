@@ -53,6 +53,10 @@ Elementos (`{"type": …}`): `eyebrow`, `title` (`size`: xl, l, m, s), `lead`, `
 En los textos, `<em>…</em>` va en verde y `<s>…</s>` en rojo. Cada elemento entra solo, uno después del
 otro; `at` fija el segundo exacto de entrada.
 
+`"deco": "navidad"` en la raíz del guion suma decoración navideña a todas las escenas: guirnalda con luces arriba,
+nieve que cae, dos arbolitos en las escenas sin video ni producto (`"trees": false` en una escena los saca) y gorro de
+Papá Noel sobre el logo y sobre el V1000 en las escenas con `product` (`"productHat": false` lo saca).
+
 Los textos y cifras salen del sitio (fichas de producto, FAQ y blog). Si algo cambia ahí, cambiarlo
 también en los guiones.
 
