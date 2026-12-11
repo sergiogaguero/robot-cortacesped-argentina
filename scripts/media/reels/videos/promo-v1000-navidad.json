@@ -1,0 +1,183 @@
+{
+ "title": "Promo diciembre: TerraMow V1000 para Navidad",
+ "scenes": [
+  {
+   "dur": 2.6,
+   "at": 0.05,
+   "bg": {
+    "clip": "v1000-pileta",
+    "from": 0
+   },
+   "shade": "dark",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "Navidad"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Este año, regalá <em>tiempo libre.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "v1000-cantero",
+    "from": 4
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Corta solo, <em>pegadito al cantero.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "v1000-plantas",
+    "from": 6
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Esquiva <em>las plantas.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "v1000-cerco",
+    "from": 2
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Llega hasta <em>el alambrado.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.2,
+   "bg": {
+    "style": "glow"
+   },
+   "product": "src/assets/products/v1000.png",
+   "productTop": 560,
+   "top": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "TerraMow <em>V1000</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "chips",
+     "items": [
+      "Hasta 1200 m²",
+      "Sin cable perimetral",
+      "Triple cámara IA",
+      "IPX6"
+     ],
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "ticks",
+     "items": [
+      "Vuelve solo a cargarse",
+      "Lo manejás desde el celular",
+      "Menos de 54 dB: casi no se escucha"
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 2.8,
+   "bg": {
+    "clip": "v1000-pileta",
+    "from": 5
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Vos en la pileta. <em>Él en el pasto.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.8,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "pill",
+     "text": "Distribuidores oficiales TerraMow"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Comprá con asesoramiento <em>y garantía.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 4,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Pedilo para Navidad: <em>escribinos hoy.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/promo-v1000-navidad.mp3"
+}
