@@ -11,7 +11,7 @@ const V1000 = "src/assets/products/v1000.png";
 const TRUST = { type: "trust", items: ["✓ Distribuidores oficiales", "✓ Envíos al país"] };
 const end = (text) => ({ dur: 3.6, align: "center", bg: glow, center: [{ type: "logo" }, T(text, "s", { gap: 0.35 }), { type: "space", h: 10 }, { type: "wa", gap: 0.4 }, TRUST] });
 const dur = (j) => j.scenes.reduce((a, s) => a + s.dur, 0);
-const pista = (tema, desde, out, d) => execFileSync("node", ["scripts/media/pista.mjs", `media/musica/biblioteca/${tema}.m4a`, out, String(desde), String(d)], { stdio: "inherit" });
+const pista = (tema, desde, out, d) => execFileSync("node", ["scripts/media/pista.mjs", `media/musica/biblioteca/${tema}${fs.existsSync(`media/musica/biblioteca/${tema}.m4a`) ? ".m4a" : ".mp3"}`, out, String(desde), String(d)], { stdio: "inherit" });
 const PIE = "Somos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.";
 const TAGS = "#terramow #v1000 #robotcortacesped #jardin";
 
@@ -112,6 +112,17 @@ const carruseles = {
   qa("¿Y si llueve?", "Está preparado.", "Detecta la lluvia y tiene protección IPX6."),
   cta("¿Otra pregunta? <em>Escribinos.</em>", "Somos distribuidores oficiales de TerraMow.") ]),
 };
+
+// ---------- música navideña (elegida por el dueño el 11/12, reemplaza los temas de arriba) ----------
+const NAVIDAD = {
+ "43-v1000-navidad": ["christmas-tunetank", 24], "44-v1000-bordes": ["happy-christmas-a", 4], "45-v1000-pileta": ["christmas-mountain", 1.5],
+ "46-v1000-regalo": ["happy-christmas-b", 19.5], "47-v1000-plantas": ["christmas-tunetank", 61], "48-v1000-cerco": ["happy-christmas-a", 16],
+ "49-v1000-real": ["christmas-mountain", 32], "50-v1000-ano-nuevo": ["happy-christmas-b", 1.5],
+ "52-v1000-oficiales": ["happy-christmas-a", 4], "53-v1000-encuesta-m2": ["christmas-tunetank", 24], "54-v1000-camaras": ["christmas-mountain", 17],
+ "55-v1000-siesta": ["happy-christmas-b", 40], "56-v1000-fiestas": ["happy-christmas-a", 30], "57-feliz-navidad": ["christmas-mountain", 1.5],
+ "58-v1000-lluvia": ["christmas-tunetank", 70], "59-encuesta-2027": ["happy-christmas-b", 60], "60-feliz-2027": ["happy-christmas-a", 50],
+};
+for (const [n, m] of Object.entries(NAVIDAD)) (reels[n] || historias[n]).music = m;
 
 // ---------- escribir guiones y cortar música ----------
 for (const [n, r] of Object.entries(reels)) { const { music, caption, ...j } = r; j.audio = `media/musica/${n}.mp3`; W("videos", n, j); pista(music[0], music[1], j.audio, dur(j)); }

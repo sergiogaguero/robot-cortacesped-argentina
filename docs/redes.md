@@ -100,6 +100,10 @@ como mensaje directo. Si alguna vez querés una historia para subir a mano, pon�
   headshot-glazin 6,9 s · show-up-get-paid 9,5 s) y se pone `"audio"` en el guion. Una historia con
   música tiene que ser video: `"format": "video"` en el guion y `.mp4` en el calendario (la API solo
   acepta JPG sin sonido para historias con imagen).
+- **Música navideña (desde el 11/12/2026):** cuatro temas elegidos por el dueño, en `media/musica/biblioteca/`
+  (`.mp3`): `happy-christmas-a` (entrada fuerte 4 s), `happy-christmas-b` (19,5 s), `christmas-tunetank` (24 s y 61 s) y
+  `christmas-mountain` (1,5 s y 32 s). Se usan en la campaña V1000 de diciembre y en el video promocional; `pista.mjs` acepta
+  `.mp3` igual que `.m4a`.
 - La API no da acceso a la biblioteca de audio de Instagram. Antes de tener temas propios, la música salía de:
   `node scripts/media/musica.mjs media/musica/<nombre>.mp3 <duración> [segundo del drop] [estilo]` compone
   una pista original (sin derechos de terceros; estilos luminoso, chill, groove y epico) y
