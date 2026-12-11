@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-11T00:10:23.345Z",
+  "syncedAt": "2026-12-11T15:10:47.729Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1143,7 +1143,7 @@
     },
     "2026-12-10-reel-41-videos-reales#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/41-videos-reales.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-10T23:39:09.732Z"
+      "intento": "2026-12-11T04:19:48.378Z"
     },
     "2026-12-10-historia-reel-41-videos-reales": {
       "mediaId": "18102741119403950",
@@ -1151,14 +1151,14 @@
     },
     "2026-12-10-historia-reel-41-videos-reales#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/41-videos-reales.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-10T23:39:52.083Z"
+      "intento": "2026-12-11T05:18:26.725Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "144 publicaciones salieron en Instagram, sin fallas. Campaña de diciembre al día."
+      "detail": "144 publicaciones salieron en Instagram, sin fallas. Desde hoy, campaña de diciembre solo V1000."
     },
     {
       "cls": "warn",
