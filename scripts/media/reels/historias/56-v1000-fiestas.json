@@ -1,0 +1,39 @@
+{
+ "title": "¿Lo querés para las fiestas?",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "eyebrow",
+     "text": "Navidad"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "¿Lo querés <em>para las fiestas?</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "space",
+     "h": 60
+    },
+    {
+     "type": "lead",
+     "text": "Escribinos hoy y consultá disponibilidad y envío."
+    }
+   ],
+   "bottom": [
+    {
+     "type": "wa"
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/56-v1000-fiestas.mp3"
+}

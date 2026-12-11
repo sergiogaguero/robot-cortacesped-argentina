@@ -1,0 +1,99 @@
+{
+ "title": "¿Qué le regalás a la casa?",
+ "scenes": [
+  {
+   "dur": 2.6,
+   "at": 0.05,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "eyebrow",
+     "text": "Regalo de Navidad"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "¿Qué le regalás <em>a la casa?</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "product": "src/assets/products/v1000.png",
+   "productTop": 560,
+   "top": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Un TerraMow <em>V1000.</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "chips",
+     "items": [
+      "Corta solo",
+      "Vuelve a cargarse",
+      "Se maneja con la app"
+     ],
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "dur": 2.8,
+   "bg": {
+    "clip": "v1000-plantas",
+    "from": 3
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "title",
+     "size": "m",
+     "text": "Y vos ganás tiempo <em>todo el verano.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Consultá disponibilidad <em>antes de Navidad.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/46-v1000-regalo.mp3"
+}

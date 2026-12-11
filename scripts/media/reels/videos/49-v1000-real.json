@@ -1,0 +1,123 @@
+{
+ "title": "Así trabaja el V1000",
+ "scenes": [
+  {
+   "dur": 2.4,
+   "at": 0.05,
+   "bg": {
+    "clip": "v1000-pileta",
+    "from": 1
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "Videos reales"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Así trabaja <em>el V1000.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2,
+   "cut": true,
+   "bg": {
+    "clip": "v1000-cantero",
+    "from": 4
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Junto <em>a los canteros</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2,
+   "cut": true,
+   "bg": {
+    "clip": "v1000-plantas",
+    "from": 6
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Entre <em>las plantas</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2,
+   "cut": true,
+   "bg": {
+    "clip": "v1000-cerco",
+    "from": 2
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Al lado <em>del cerco</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2,
+   "cut": true,
+   "bg": {
+    "clip": "v1000-pileta",
+    "from": 6
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Alrededor <em>de la pileta</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "¿Va con tu jardín? <em>Escribinos.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/49-v1000-real.mp3"
+}

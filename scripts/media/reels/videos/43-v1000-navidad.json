@@ -1,0 +1,118 @@
+{
+ "title": "Navidad: regalate tiempo (V1000)",
+ "scenes": [
+  {
+   "dur": 2.6,
+   "at": 0.05,
+   "bg": {
+    "clip": "v1000-pileta",
+    "from": 0
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "Navidad"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Este año, <em>regalate tiempo.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "product": "src/assets/products/v1000.png",
+   "productTop": 560,
+   "top": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "TerraMow <em>V1000</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "chips",
+     "items": [
+      "Hasta 1200 m²",
+      "Sin cables",
+      "Triple cámara IA"
+     ],
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "dur": 2.8,
+   "bg": {
+    "clip": "v1000-cantero",
+    "from": 2
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "title",
+     "size": "m",
+     "text": "Corta solo, <em>todos los días.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.6,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "pill",
+     "text": "TerraMow"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Somos distribuidores <em>oficiales.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Consultá disponibilidad <em>antes de Navidad.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/43-v1000-navidad.mp3"
+}

@@ -1,0 +1,92 @@
+{
+ "title": "V1000: hasta el alambrado",
+ "scenes": [
+  {
+   "dur": 2.4,
+   "at": 0.05,
+   "bg": {
+    "clip": "v1000-cerco",
+    "from": 0
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "TerraMow V1000"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Hasta el <em>alambrado.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.6,
+   "bg": {
+    "clip": "v1000-cerco",
+    "from": 5
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Corta los bordes <em>sin que lo guíes.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.8,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "pill",
+     "text": "Distribuidores oficiales"
+    },
+    {
+     "type": "title",
+     "size": "m",
+     "text": "Comprá con <em>garantía del fabricante.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Felices fiestas. <em>Escribinos.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/48-v1000-cerco.mp3"
+}

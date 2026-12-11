@@ -1,0 +1,28 @@
+{
+ "title": "¿Tormenta de verano?",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "clip": "v1000-cerco",
+    "from": 3
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "¿Tormenta de verano? <em>Está preparado.</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Detecta la lluvia y es resistente al agua (IPX6)."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/58-v1000-lluvia.mp3"
+}

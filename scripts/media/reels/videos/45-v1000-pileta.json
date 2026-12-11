@@ -1,0 +1,90 @@
+{
+ "title": "V1000: vos en la pileta",
+ "scenes": [
+  {
+   "dur": 2.6,
+   "at": 0.05,
+   "bg": {
+    "clip": "v1000-pileta",
+    "from": 0
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "Verano"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Vos en la pileta. <em>Él en el pasto.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.6,
+   "bg": {
+    "clip": "v1000-pileta",
+    "from": 5
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Hasta <em>1200 m²</em> sin mover un dedo."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "counter",
+     "to": 54,
+     "prefix": "<",
+     "suffix": " dB",
+     "label": "No interrumpe ni la siesta"
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Consultá disponibilidad <em>por WhatsApp.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/45-v1000-pileta.mp3"
+}

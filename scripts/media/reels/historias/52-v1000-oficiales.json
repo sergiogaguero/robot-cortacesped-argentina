@@ -1,0 +1,32 @@
+{
+ "title": "Distribuidores oficiales",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "product": "src/assets/products/v1000.png",
+   "productTop": 640,
+   "top": [
+    {
+     "type": "pill",
+     "text": "TerraMow"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Somos distribuidores <em>oficiales.</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Asesoramiento, garantía y envíos a todo el país."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/52-v1000-oficiales.mp3"
+}

@@ -1,0 +1,197 @@
+{
+ "title": "5 razones para elegir el V1000",
+ "format": "carousel",
+ "size": [
+  1080,
+  1350
+ ],
+ "scenes": [
+  {
+   "dur": 3,
+   "bg": {
+    "clip": "v1000-cantero",
+    "from": 3
+   },
+   "shade": "dark",
+   "top": [
+    {
+     "type": "pill",
+     "text": "TerraMow V1000"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "5 razones para <em>elegirlo</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Deslizá 👉"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "1",
+     "text": "Hasta 1200 m²"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Para jardines <em>grandes</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Corta entre 80 y 120 m² por hora y vuelve solo a cargarse."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "2",
+     "text": "Triple cámara"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Ve el jardín <em>como vos</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "TerraVision™ 2.0 con IA: mapea solo, sin cable perimetral ni antena."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "3",
+     "text": "Obstáculos"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Esquiva <em>en 3D</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Plantas, juguetes y mascotas: los ve y los rodea."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "4",
+     "text": "Silencio"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Menos de <em>54 dB</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Puede cortar mientras dormís la siesta."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "5",
+     "text": "Lluvia"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Resistente <em>al agua</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Detecta la lluvia y tiene protección IPX6."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "m",
+     "text": "Distribuidores oficiales <em>de TerraMow</em>"
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "lead",
+     "text": "Escribinos y te asesoramos."
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "wa"
+    }
+   ]
+  }
+ ]
+}

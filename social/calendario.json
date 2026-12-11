@@ -1162,47 +1162,231 @@
       "auto": true
     },
     {
-      "id": "2026-12-11-reel-42-navidad",
+      "id": "2026-12-11-reel-43-v1000-navidad",
       "when": "2026-12-11T19:30:00-03:00",
       "type": "reel",
-      "file": "reels/42-navidad.mp4",
-      "caption": "Este año, regalate tiempo 🎄\n\nMenos horas empujando la cortadora y más horas de verano. El robot cortacésped corta solo todos los días, sin cables y en silencio.\n\nConsultá disponibilidad y precio del día por WhatsApp (link en la bio).\n\n#navidad #regalo #robotcortacesped #jardin #fiestas",
+      "file": "reels/43-v1000-navidad.mp4",
+      "caption": "Este año, regalate tiempo 🎄\n\nEl TerraMow V1000 corta solo todos los días, sin cables enterrados: se orienta con tres cámaras e IA y llega hasta 1200 m².\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\nConsultá disponibilidad y precio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin #navidad #fiestas",
       "auto": true
     },
     {
-      "id": "2026-12-11-historia-reel-42-navidad",
+      "id": "2026-12-11-historia-reel-43-v1000-navidad",
       "when": "2026-12-11T20:30:00-03:00",
       "type": "story",
-      "file": "reels/42-navidad.mp4",
+      "file": "reels/43-v1000-navidad.mp4",
       "auto": true
     },
     {
-      "id": "2026-12-12-historia-50-pileta",
+      "id": "2026-12-12-historia-52-v1000-oficiales",
       "when": "2026-12-12T11:00:00-03:00",
       "type": "story",
-      "file": "historias/50-pileta.mp4",
+      "file": "historias/52-v1000-oficiales.mp4",
       "auto": true
     },
     {
-      "id": "2026-12-13-carrusel-14-checklist-vacaciones",
+      "id": "2026-12-13-carrusel-15-v1000-razones",
       "when": "2026-12-13T11:00:00-03:00",
       "type": "carousel",
       "files": [
-        "carruseles/14-checklist-vacaciones/01.jpg",
-        "carruseles/14-checklist-vacaciones/02.jpg",
-        "carruseles/14-checklist-vacaciones/03.jpg",
-        "carruseles/14-checklist-vacaciones/04.jpg",
-        "carruseles/14-checklist-vacaciones/05.jpg",
-        "carruseles/14-checklist-vacaciones/06.jpg"
+        "carruseles/15-v1000-razones/01.jpg",
+        "carruseles/15-v1000-razones/02.jpg",
+        "carruseles/15-v1000-razones/03.jpg",
+        "carruseles/15-v1000-razones/04.jpg",
+        "carruseles/15-v1000-razones/05.jpg",
+        "carruseles/15-v1000-razones/06.jpg",
+        "carruseles/15-v1000-razones/07.jpg"
       ],
-      "caption": "Antes de irte de vacaciones, checklist del robot 👉\n\nProgramá los horarios, despejá el césped, revisá las cuchillas y mirá que la base tenga espacio libre.\n\nGuardalo 📌 ¿Todavía no tenés robot? Escribinos por WhatsApp y te ayudamos a elegir (link en la bio).\n\n#vacaciones #verano #robotcortacesped #jardin #checklist",
+      "caption": "5 razones para elegir el TerraMow V1000 👉\n\nHasta 1200 m², triple cámara con IA (sin cable perimetral ni antena), esquiva obstáculos en 3D, menos de 54 dB y resistente al agua (IPX6).\n\nGuardalo 📌 Somos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\nPrecio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin",
       "auto": true
     },
     {
-      "id": "2026-12-14-historia-51-encuesta-vacaciones",
-      "when": "2026-12-14T10:00:00-03:00",
+      "id": "2026-12-14-reel-44-v1000-bordes",
+      "when": "2026-12-14T19:30:00-03:00",
+      "type": "reel",
+      "file": "reels/44-v1000-bordes.mp4",
+      "caption": "Pegadito al cantero 🌿\n\nVideo real del TerraMow V1000: ve las plantas con sus tres cámaras, las esquiva y sigue cortando. Sin cable perimetral ni antena.\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\nPrecio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin",
+      "auto": true
+    },
+    {
+      "id": "2026-12-14-historia-reel-44-v1000-bordes",
+      "when": "2026-12-14T20:30:00-03:00",
       "type": "story",
-      "file": "historias/51-encuesta-vacaciones.mp4",
+      "file": "reels/44-v1000-bordes.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-15-historia-53-v1000-encuesta-m2",
+      "when": "2026-12-15T13:00:00-03:00",
+      "type": "story",
+      "file": "historias/53-v1000-encuesta-m2.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-16-reel-45-v1000-pileta",
+      "when": "2026-12-16T19:30:00-03:00",
+      "type": "reel",
+      "file": "reels/45-v1000-pileta.mp4",
+      "caption": "Vos en la pileta. Él en el pasto ☀️\n\nEl TerraMow V1000 corta hasta 1200 m² solo, a la hora que elijas desde la app, y casi no se escucha (menos de 54 dB).\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\nPrecio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin #verano #pileta",
+      "auto": true
+    },
+    {
+      "id": "2026-12-16-historia-reel-45-v1000-pileta",
+      "when": "2026-12-16T20:30:00-03:00",
+      "type": "story",
+      "file": "reels/45-v1000-pileta.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-17-historia-54-v1000-camaras",
+      "when": "2026-12-17T13:00:00-03:00",
+      "type": "story",
+      "file": "historias/54-v1000-camaras.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-18-reel-46-v1000-regalo",
+      "when": "2026-12-18T19:30:00-03:00",
+      "type": "reel",
+      "file": "reels/46-v1000-regalo.mp4",
+      "caption": "¿Qué le regalás a la casa esta Navidad? 🎁🎄\n\nUn TerraMow V1000: corta solo, vuelve a cargarse a la base y lo manejás desde el celular. Vos ganás tiempo todo el verano.\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\nConsultá disponibilidad y precio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin #navidad #regalo",
+      "auto": true
+    },
+    {
+      "id": "2026-12-18-historia-reel-46-v1000-regalo",
+      "when": "2026-12-18T20:30:00-03:00",
+      "type": "story",
+      "file": "reels/46-v1000-regalo.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-19-historia-55-v1000-siesta",
+      "when": "2026-12-19T11:00:00-03:00",
+      "type": "story",
+      "file": "historias/55-v1000-siesta.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-20-carrusel-16-v1000-regalo",
+      "when": "2026-12-20T11:00:00-03:00",
+      "type": "carousel",
+      "files": [
+        "carruseles/16-v1000-regalo/01.jpg",
+        "carruseles/16-v1000-regalo/02.jpg",
+        "carruseles/16-v1000-regalo/03.jpg",
+        "carruseles/16-v1000-regalo/04.jpg",
+        "carruseles/16-v1000-regalo/05.jpg"
+      ],
+      "caption": "El regalo de Navidad que trabaja todo el año 🎁🎄\n\nCon un TerraMow V1000 nadie más empuja la cortadora, el jardín está listo para el asado de Navidad y el brindis de Año Nuevo, y vos ganás tiempo en la pileta.\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\nConsultá disponibilidad y precio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin #navidad #regalo",
+      "auto": true
+    },
+    {
+      "id": "2026-12-21-reel-47-v1000-plantas",
+      "when": "2026-12-21T19:30:00-03:00",
+      "type": "reel",
+      "file": "reels/47-v1000-plantas.mp4",
+      "caption": "Esquiva las plantas y sigue cortando 🌱\n\nEl TerraMow V1000 ve el jardín con tres cámaras (TerraVision™ 2.0), rodea los obstáculos en 3D y sube pendientes de hasta 18°.\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\nPrecio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin",
+      "auto": true
+    },
+    {
+      "id": "2026-12-21-historia-reel-47-v1000-plantas",
+      "when": "2026-12-21T20:30:00-03:00",
+      "type": "story",
+      "file": "reels/47-v1000-plantas.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-22-historia-56-v1000-fiestas",
+      "when": "2026-12-22T13:00:00-03:00",
+      "type": "story",
+      "file": "historias/56-v1000-fiestas.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-23-reel-48-v1000-cerco",
+      "when": "2026-12-23T19:30:00-03:00",
+      "type": "reel",
+      "file": "reels/48-v1000-cerco.mp4",
+      "caption": "Hasta el alambrado 🌿\n\nEl TerraMow V1000 corta los bordes solo, sin que tengas que guiarlo ni enterrar cables.\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país. ¡Felices fiestas! 🎄\n\nPrecio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin #fiestas",
+      "auto": true
+    },
+    {
+      "id": "2026-12-23-historia-reel-48-v1000-cerco",
+      "when": "2026-12-23T20:30:00-03:00",
+      "type": "story",
+      "file": "reels/48-v1000-cerco.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-24-historia-57-feliz-navidad",
+      "when": "2026-12-24T11:00:00-03:00",
+      "type": "story",
+      "file": "historias/57-feliz-navidad.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-26-historia-58-v1000-lluvia",
+      "when": "2026-12-26T11:00:00-03:00",
+      "type": "story",
+      "file": "historias/58-v1000-lluvia.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-27-reel-49-v1000-real",
+      "when": "2026-12-27T19:30:00-03:00",
+      "type": "reel",
+      "file": "reels/49-v1000-real.mp4",
+      "caption": "Así trabaja el TerraMow V1000 🎥\n\nVideos reales, sin efectos: junto a los canteros, entre las plantas, al lado del cerco y alrededor de la pileta.\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\n¿Va con tu jardín? Escribinos por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin",
+      "auto": true
+    },
+    {
+      "id": "2026-12-27-historia-reel-49-v1000-real",
+      "when": "2026-12-27T20:30:00-03:00",
+      "type": "story",
+      "file": "reels/49-v1000-real.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-28-historia-59-encuesta-2027",
+      "when": "2026-12-28T13:00:00-03:00",
+      "type": "story",
+      "file": "historias/59-encuesta-2027.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-29-carrusel-17-v1000-preguntas",
+      "when": "2026-12-29T11:00:00-03:00",
+      "type": "carousel",
+      "files": [
+        "carruseles/17-v1000-preguntas/01.jpg",
+        "carruseles/17-v1000-preguntas/02.jpg",
+        "carruseles/17-v1000-preguntas/03.jpg",
+        "carruseles/17-v1000-preguntas/04.jpg",
+        "carruseles/17-v1000-preguntas/05.jpg",
+        "carruseles/17-v1000-preguntas/06.jpg"
+      ],
+      "caption": "TerraMow V1000: lo que más nos preguntan 👉\n\nNo necesita cable perimetral, corta hasta 1200 m², sube pendientes de hasta 18° y está preparado para la lluvia (IPX6).\n\nGuardalo 📌 Somos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\n¿Otra pregunta? Escribinos por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin",
+      "auto": true
+    },
+    {
+      "id": "2026-12-30-reel-50-v1000-ano-nuevo",
+      "when": "2026-12-30T19:30:00-03:00",
+      "type": "reel",
+      "file": "reels/50-v1000-ano-nuevo.mp4",
+      "caption": "En 2027, no cortás más el pasto 🥂\n\nLo corta el TerraMow V1000: hasta 1200 m², sin cables y resistente al agua (IPX6).\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\n¡Feliz año nuevo! Precio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin #añonuevo #fiestas",
+      "auto": true
+    },
+    {
+      "id": "2026-12-30-historia-reel-50-v1000-ano-nuevo",
+      "when": "2026-12-30T20:30:00-03:00",
+      "type": "story",
+      "file": "reels/50-v1000-ano-nuevo.mp4",
+      "auto": true
+    },
+    {
+      "id": "2026-12-31-historia-60-feliz-2027",
+      "when": "2026-12-31T11:00:00-03:00",
+      "type": "story",
+      "file": "historias/60-feliz-2027.mp4",
       "auto": true
     }
   ]

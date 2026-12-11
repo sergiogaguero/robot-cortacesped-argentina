@@ -1,0 +1,90 @@
+{
+ "title": "V1000: esquiva las plantas",
+ "scenes": [
+  {
+   "dur": 2.4,
+   "at": 0.05,
+   "bg": {
+    "clip": "v1000-plantas",
+    "from": 0
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "Video real"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Esquiva <em>las plantas.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.6,
+   "bg": {
+    "clip": "v1000-plantas",
+    "from": 13
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Y sigue cortando <em>alrededor.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.2,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "ticks",
+     "items": [
+      "Triple cámara TerraVision™ 2.0",
+      "Evasión de obstáculos 3D",
+      "Pendientes de hasta 18°"
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Escribinos y <em>te asesoramos.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/47-v1000-plantas.mp3"
+}

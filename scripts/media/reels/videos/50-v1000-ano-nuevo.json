@@ -1,0 +1,99 @@
+{
+ "title": "En 2027 no cortás más el pasto",
+ "scenes": [
+  {
+   "dur": 2.6,
+   "at": 0.05,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "eyebrow",
+     "text": "Año nuevo"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "En 2027, <em>no cortás más el pasto.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.8,
+   "bg": {
+    "clip": "v1000-pileta",
+    "from": 3
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Lo corta <em>el V1000.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "product": "src/assets/products/v1000.png",
+   "productTop": 560,
+   "top": [
+    {
+     "type": "title",
+     "size": "m",
+     "text": "Distribuidores oficiales <em>de TerraMow</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "chips",
+     "items": [
+      "Hasta 1200 m²",
+      "Sin cables",
+      "IPX6"
+     ],
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Felices fiestas. <em>Escribinos.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/50-v1000-ano-nuevo.mp3"
+}

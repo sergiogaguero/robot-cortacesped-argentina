@@ -1,0 +1,150 @@
+{
+ "title": "El regalo que trabaja todo el año",
+ "format": "carousel",
+ "size": [
+  1080,
+  1350
+ ],
+ "scenes": [
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "pill",
+     "text": "Navidad"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "El regalo que <em>trabaja todo el año</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "photo",
+     "src": "src/assets/products/v1000.png",
+     "height": 520
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "TerraMow V1000. Deslizá 👉"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "1",
+     "text": "Para la casa"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Nadie más <em>empuja la cortadora</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Corta solo, los días y horarios que elijas."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "2",
+     "text": "Para las fiestas"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "El jardín <em>siempre listo</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Para el asado de Navidad y el brindis de Año Nuevo."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "step",
+     "n": "3",
+     "text": "Para el verano"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Más tiempo <em>en la pileta</em>"
+    },
+    {
+     "type": "space",
+     "h": 50
+    },
+    {
+     "type": "lead",
+     "text": "Y menos horas al sol cortando el pasto."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "m",
+     "text": "Consultá disponibilidad <em>antes de Navidad</em>"
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "lead",
+     "text": "Distribuidores oficiales de TerraMow. Envíos a todo el país."
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "wa"
+    }
+   ]
+  }
+ ]
+}

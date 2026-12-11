@@ -1,0 +1,90 @@
+{
+ "title": "V1000: pegadito al cantero",
+ "scenes": [
+  {
+   "dur": 2.4,
+   "at": 0.05,
+   "bg": {
+    "clip": "v1000-cantero",
+    "from": 0
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "TerraMow V1000"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Pegadito <em>al cantero.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.6,
+   "bg": {
+    "clip": "v1000-cantero",
+    "from": 9
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Ve las plantas con <em>sus tres cámaras.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3.2,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "ticks",
+     "items": [
+      "Esquiva obstáculos en 3D",
+      "Mapea el jardín solo, con IA",
+      "Sin cable perimetral ni antena"
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Pedí el tuyo <em>por WhatsApp.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/44-v1000-bordes.mp3"
+}

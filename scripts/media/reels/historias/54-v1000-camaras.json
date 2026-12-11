@@ -1,0 +1,32 @@
+{
+ "title": "Tres cámaras",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "clip": "v1000-plantas",
+    "from": 8
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "eyebrow",
+     "text": "TerraMow V1000"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Ve el jardín con <em>tres cámaras.</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Sin cables enterrados ni antenas: mapea solo con IA."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/54-v1000-camaras.mp3"
+}

@@ -1,0 +1,36 @@
+{
+ "title": "¡Feliz Navidad!",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "space",
+     "h": 30
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "¡Feliz <em>Navidad!</em>"
+    },
+    {
+     "type": "space",
+     "h": 30
+    },
+    {
+     "type": "lead",
+     "text": "Gracias por acompañarnos este año. Que disfrutes las fiestas en tu jardín."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/57-feliz-navidad.mp3"
+}

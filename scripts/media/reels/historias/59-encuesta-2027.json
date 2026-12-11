@@ -1,0 +1,45 @@
+{
+ "title": "¿Qué hacés con el tiempo?",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "pill",
+     "text": "Respondé esta historia"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "En 2027, ¿qué hacés con <em>el tiempo que ganás?</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "space",
+     "h": 140
+    },
+    {
+     "type": "chips",
+     "items": [
+      "1 · Pileta",
+      "2 · Asado",
+      "3 · Siesta",
+      "4 · Todo eso"
+     ]
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "El pasto lo corta el V1000 😉"
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/59-encuesta-2027.mp3"
+}

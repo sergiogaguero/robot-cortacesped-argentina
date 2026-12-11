@@ -1,0 +1,36 @@
+{
+ "title": "¡Feliz 2027!",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "space",
+     "h": 30
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "¡Feliz <em>2027!</em>"
+    },
+    {
+     "type": "space",
+     "h": 30
+    },
+    {
+     "type": "lead",
+     "text": "Gracias por elegirnos. Nos vemos el año que viene en tu jardín."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/60-feliz-2027.mp3"
+}

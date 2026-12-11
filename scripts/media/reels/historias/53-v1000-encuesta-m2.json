@@ -1,0 +1,44 @@
+{
+ "title": "¿Hasta 1200 m²?",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "pill",
+     "text": "Respondé esta historia"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "¿Cuánto césped <em>tenés?</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "space",
+     "h": 140
+    },
+    {
+     "type": "chips",
+     "items": [
+      "1 · Menos de 600 m²",
+      "2 · De 600 a 1200 m²",
+      "3 · Más de 1200 m²"
+     ]
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Hasta 1200 m², el V1000 lo corta solo."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/53-v1000-encuesta-m2.mp3"
+}

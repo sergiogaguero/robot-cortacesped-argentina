@@ -1,0 +1,132 @@
+{
+ "title": "TerraMow V1000: lo que nos preguntan",
+ "format": "carousel",
+ "size": [
+  1080,
+  1350
+ ],
+ "scenes": [
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "top": [
+    {
+     "type": "pill",
+     "text": "TerraMow V1000"
+    },
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Lo que más <em>nos preguntan</em>"
+    }
+   ],
+   "center": [
+    {
+     "type": "space",
+     "h": 60
+    },
+    {
+     "type": "photo",
+     "src": "src/assets/products/v1000.png",
+     "height": 420
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Deslizá 👉"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "qa",
+     "q": "¿Necesita cable perimetral?",
+     "a": "No.",
+     "detail": "Se orienta con tres cámaras e IA. Tampoco usa antena RTK."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "qa",
+     "q": "¿Hasta cuántos m² corta?",
+     "a": "Hasta 1200 m².",
+     "detail": "Entre 80 y 120 m² por hora, según el jardín."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "qa",
+     "q": "¿Sube pendientes?",
+     "a": "Sí, hasta 18°.",
+     "detail": "Equivale a un 32,5 % de inclinación."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "qa",
+     "q": "¿Y si llueve?",
+     "a": "Está preparado.",
+     "detail": "Detecta la lluvia y tiene protección IPX6."
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "align": "center",
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "m",
+     "text": "¿Otra pregunta? <em>Escribinos.</em>"
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "lead",
+     "text": "Somos distribuidores oficiales de TerraMow."
+    },
+    {
+     "type": "space",
+     "h": 20
+    },
+    {
+     "type": "wa"
+    }
+   ]
+  }
+ ]
+}

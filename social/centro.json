@@ -1167,8 +1167,8 @@
     },
     {
       "cls": "ok",
-      "label": "Campaña octubre–noviembre programada",
-      "detail": "72 publicaciones del 13/10 al 29/11: 20 reels (cada uno también como historia), 25 historias y 7 carruseles."
+      "label": "Campaña V1000 de diciembre programada",
+      "detail": "Desde el 11/12 hasta el 31/12, solo TerraMow V1000: 28 publicaciones (reels, historias y carruseles) con Navidad y Año Nuevo."
     }
   ],
   "changelog": [
@@ -1247,6 +1247,10 @@
     {
       "date": "29 nov",
       "text": "Campaña 1–14 de diciembre: 6 reels con su historia (Neomow L en tres versiones, vacaciones, calor, feriado del 8/12, videos reales, Navidad), 6 historias en video con música (3 encuestas, tip de verano, cómo pedirlo, pileta) y 2 carruseles (¿L SE, L o L Pro?, checklist antes de las vacaciones). Toda con la música de Meta Sound Collection."
+    },
+    {
+      "date": "11 dic",
+      "text": "Pedido del dueño: todo diciembre solo TerraMow V1000, con Navidad y Año Nuevo y “distribuidores oficiales de TerraMow”. Se reemplazó lo programado desde el 11/12 (reel de Navidad, historias del 12 y 14, carrusel del 13) y se armó hasta el 31/12: 8 reels con su historia, 9 historias en video con música y 3 carruseles (5 razones, regalo de Navidad, preguntas frecuentes). Se suman 4 videos nuevos del V1000 a la rotación (pileta, cantero, plantas, cerco)."
     }
   ]
 }

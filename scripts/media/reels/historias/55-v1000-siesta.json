@@ -1,0 +1,28 @@
+{
+ "title": "Corta mientras dormís la siesta",
+ "format": "video",
+ "scenes": [
+  {
+   "dur": 7,
+   "bg": {
+    "clip": "v1000-pileta",
+    "from": 2
+   },
+   "shade": "both",
+   "top": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Corta mientras <em>dormís la siesta.</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "lead",
+     "text": "Menos de 54 dB. Elegís el horario desde la app."
+    }
+   ]
+  }
+ ],
+ "audio": "media/musica/55-v1000-siesta.mp3"
+}
