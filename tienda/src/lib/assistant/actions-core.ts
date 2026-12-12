@@ -2,11 +2,14 @@
  * Propuestas de acción del asistente (sin acceso a la base: se puede probar solo).
  * El asistente nunca ejecuta un cambio: deja una propuesta, y la persona que la pidió la confirma o la cancela.
  */
-import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, PAYMENT_METHOD_LABEL, SHIPPING_METHOD_LABEL } from "@/lib/format";
+import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, SHIPPING_METHOD_LABEL } from "@/lib/format";
+import { productFormEntries, type ProductChanges } from "./product-core";
 
-export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido" | "borrar_lead" | "crear_lead" | "crear_cliente" | "crear_pedido";
+const CONTACT_LABEL: Record<string, string> = { NOTE: "nota", CALL: "llamada", EMAIL: "email", WHATSAPP: "WhatsApp" };
 
-export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead", "crear_lead", "crear_cliente", "crear_pedido"];
+export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido" | "borrar_lead" | "crear_lead" | "crear_cliente" | "crear_pedido" | "crear_producto" | "editar_producto" | "cambiar_estado_pedido" | "asignar_pedido" | "agregar_nota_pedido";
+
+export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead", "crear_lead", "crear_cliente", "crear_pedido", "crear_producto", "editar_producto", "cambiar_estado_pedido", "asignar_pedido", "agregar_nota_pedido"];
 
 export const isActionType = (v: string): v is ActionType => (ACTION_TYPES as string[]).includes(v);
 
@@ -80,6 +83,18 @@ export function actionSummary(
       ];
       return lines.filter(Boolean).join("\n");
     }
+    case "crear_producto":
+      return `Dar de alta el producto ${names.target}${names.detail ? `\n${names.detail}` : ""}`;
+    case "editar_producto":
+      return `Editar el producto ${names.target}${names.detail ? `\n${names.detail}` : ""}`;
+    case "cambiar_estado_pedido": {
+      const note = str(params.nota).trim();
+      return `Pasar ${names.target} a “${ORDER_STATUS_LABEL[str(params.estado)] ?? str(params.estado)}”${note ? ` — ${note}` : ""}`;
+    }
+    case "asignar_pedido":
+      return names.seller ? `Asignar ${names.target} a ${names.seller}` : `Dejar ${names.target} sin asignar`;
+    case "agregar_nota_pedido":
+      return `Registrar ${CONTACT_LABEL[str(params.tipo) || "NOTE"] ?? "nota"} en ${names.target}: “${str(params.texto).trim()}”`;
     case "borrar_lead":
       return `Borrar el lead de ${names.target} con todo su historial. No se puede deshacer.`;
   }
@@ -152,6 +167,17 @@ export function toFormEntries(type: ActionType, params: Record<string, unknown>)
       });
       return out;
     }
+    case "crear_producto":
+      // Un alta parte de un producto vacío. Un cambio necesita el producto como está: lo arma execute.ts.
+      return productFormEntries(null, null, params as ProductChanges);
+    case "editar_producto":
+      return { productId: str(params.productoId) };
+    case "cambiar_estado_pedido":
+      return { orderId: str(params.pedidoId), status: str(params.estado), note: str(params.nota) };
+    case "asignar_pedido":
+      return { orderId: str(params.pedidoId), assignedToId: str(params.vendedorId) };
+    case "agregar_nota_pedido":
+      return { orderId: str(params.pedidoId), type: str(params.tipo) || "NOTE", message: str(params.texto) };
     case "borrar_lead":
       // El borrado del listado de leads: exige ser administrador y la casilla de confirmación, y no redirige.
       return { ids: str(params.leadId), op: "delete", confirmDelete: "on" };
@@ -166,5 +192,5 @@ export function redirectTarget(err: unknown): string | null {
   const digest = typeof err === "object" && err !== null && "digest" in err ? (err as { digest?: unknown }).digest : null;
   if (typeof digest !== "string" || !digest.startsWith("NEXT_REDIRECT;")) return null;
   const href = digest.split(";")[2] ?? "";
-  return /^\/panel\/[A-Za-z0-9\-_/]+$/.test(href) ? href : null;
+  return /^\/panel\/[A-Za-z0-9\-_/]+(\?[A-Za-z0-9=&\-_]*)?$/.test(href) ? href : null;
 }
