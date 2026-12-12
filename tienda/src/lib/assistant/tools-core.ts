@@ -53,6 +53,29 @@ function def(name: string, kind: ToolDef["kind"], label: string, description: st
   return { name, kind, adminOnly, label, description, input: z.object(shape).strict(), inputSchema: { type: "object", properties, required, additionalProperties: false } };
 }
 
+const money = (description: string): Field => ({ zod: z.number().min(0).max(100_000_000), json: { type: "number", minimum: 0, description }, required: true });
+const int = (description: string, max: number): Field => ({ zod: z.number().int().min(0).max(max), json: { type: "integer", minimum: 0, maximum: max, description }, required: true });
+
+/** Datos de un producto que se pueden cargar o cambiar desde el asistente. */
+const PRODUCT_FIELDS: Record<string, Field> = {
+  nombre: text("Nombre del producto.", 160),
+  marca: text("Marca.", 80),
+  modelo: opt(text("Modelo.", 80)),
+  frase: opt(text("Frase corta que se muestra debajo del nombre.", 200)),
+  descripcion: opt(text("Descripción.", 20000)),
+  precio: opt(money("Precio de venta, en la moneda de la tienda.")),
+  precioAnterior: opt(money("Precio anterior, que se muestra tachado.")),
+  sku: opt(text("Código interno (SKU).", 60)),
+  stock: opt(int("Unidades en stock.", 100_000)),
+  hayStock: opt(flag("false = mostrar como sin stock.")),
+  estado: opt(oneOf(["DRAFT", "ACTIVE", "ARCHIVED"] as const, "DRAFT = borrador (no se ve), ACTIVE = publicado, ARCHIVED = archivado.")),
+  destacado: opt(flag("true = mostrar entre los destacados de la tienda.")),
+  coberturaM2: opt(int("Superficie máxima que cubre, en m².", 1_000_000)),
+  pendienteMaxima: opt(int("Pendiente máxima, en grados.", 90)),
+  garantiaMeses: opt(int("Garantía, en meses.", 240)),
+  pesoKg: opt({ zod: z.number().min(0).max(9999), json: { type: "number", minimum: 0, description: "Peso, en kg." }, required: true }),
+};
+
 const LEAD_STATUS_HELP = "NEW = nuevo, CONTACTED = contactado, QUALIFIED = calificado, WON = ganado, LOST = perdido.";
 const PROPOSAL = "No ejecuta nada: deja la propuesta pendiente y la persona la confirma o la cancela con un botón.";
 
@@ -89,8 +112,9 @@ export const TOOLS: ToolDef[] = [
   def("buscar_clientes", "read", "Buscando clientes…", "Busca clientes por nombre, email o teléfono.", {
     texto: text("Nombre, email o teléfono.", 120),
   }),
-  def("buscar_productos", "read", "Buscando productos…", "Productos a la venta con su identificador, precio y variantes. Usala antes de proponer un pedido, para obtener el identificador exacto de cada producto.", {
-    texto: opt(text("Nombre, marca o modelo. Vacío = todo el catálogo.", 120)),
+  def("buscar_productos", "read", "Buscando productos…", "Productos del catálogo con su identificador, precio, stock, estado y variantes. Usala antes de proponer un pedido o un cambio de producto, para obtener los identificadores exactos.", {
+    texto: opt(text("Nombre, marca, modelo o SKU. Vacío = todo el catálogo.", 120)),
+    todos: opt(flag("true = incluir también borradores y archivados (por defecto solo los publicados).")),
   }),
   def("listar_vendedores", "read", "Consultando el equipo…", "Personas del equipo de ventas a las que se puede asignar un lead. Devuelve solo nombre e identificador."),
   def("ayuda_app", "read", "Buscando en la ayuda…", "Instrucciones de uso del panel de ventas: cómo se hace cada tarea paso a paso. Usala para toda pregunta del tipo “cómo hago…”.", {
@@ -186,6 +210,73 @@ export const TOOLS: ToolDef[] = [
       leadId: opt(id("Identificador del lead del que sale el pedido, si hay uno.")),
     },
   ),
+  def("crear_producto", "action", "Preparando el producto…", `Propone dar de alta un producto en el catálogo. Nombre y marca son obligatorios. Queda en borrador (no se ve en la tienda) salvo que pidan publicarlo. Usá solo los datos que te dieron. ${PROPOSAL}`, PRODUCT_FIELDS),
+  def(
+    "editar_producto",
+    "action",
+    "Preparando el cambio del producto…",
+    `Propone cambiar datos de un producto: precio, precio anterior, stock, estado, nombre, descripción, etc. Mandá solo los campos que cambian. Si el producto tiene variantes, el precio y el stock se cambian en cada variante. ${PROPOSAL}`,
+    {
+      productoId: id("Identificador del producto, de buscar_productos."),
+      ...Object.fromEntries(Object.entries(PRODUCT_FIELDS).map(([k, f]) => [k, f.required ? opt(f) : f])),
+      precioAnterior: {
+        zod: z.number().min(0).max(100_000_000).nullable().optional(),
+        json: { type: ["number", "null"], description: "Precio anterior que se muestra tachado. null = quitarlo." },
+        required: false,
+      },
+      variantes: opt({
+        zod: z
+          .array(
+            z
+              .object({
+                varianteId: z.string().min(1).max(40),
+                precio: z.number().min(0).max(100_000_000).optional(),
+                precioAnterior: z.number().min(0).max(100_000_000).nullable().optional(),
+                stock: z.number().int().min(0).max(100_000).optional(),
+                activa: z.boolean().optional(),
+              })
+              .strict(),
+          )
+          .min(1)
+          .max(50),
+        json: {
+          type: "array",
+          description: "Cambios por variante, con los identificadores de buscar_productos.",
+          items: {
+            type: "object",
+            properties: {
+              varianteId: { type: "string" },
+              precio: { type: "number", minimum: 0 },
+              precioAnterior: { type: ["number", "null"], minimum: 0 },
+              stock: { type: "integer", minimum: 0 },
+              activa: { type: "boolean" },
+            },
+            required: ["varianteId"],
+            additionalProperties: false,
+          },
+        },
+        required: true,
+      }),
+    },
+  ),
+  def("cambiar_estado_pedido", "action", "Preparando el cambio de estado…", `Propone pasar un pedido a otro estado, con un comentario opcional. ${PROPOSAL}`, {
+    pedidoId: id("Identificador del pedido."),
+    estado: oneOf(ORDER_STATUSES, "NEW = nuevo, CONTACTED = contactado, AWAITING_PAYMENT = esperando pago, PAID = pagado, PREPARING = en preparación, SHIPPED = enviado, DELIVERED = entregado, CANCELLED = cancelado."),
+    nota: opt(text("Comentario que queda en el historial (por ejemplo, el número de seguimiento del envío).", 500)),
+  }),
+  def("asignar_pedido", "action", "Preparando la asignación…", `Propone asignar un pedido a una persona del equipo de ventas, o dejarlo sin asignar. ${PROPOSAL}`, {
+    pedidoId: id("Identificador del pedido."),
+    vendedorId: {
+      zod: z.string().min(1).max(40).nullable(),
+      json: { type: ["string", "null"], description: "Identificador de la persona (de listar_vendedores), o null para dejarlo sin asignar." },
+      required: true,
+    },
+  }),
+  def("agregar_nota_pedido", "action", "Preparando la nota…", `Propone dejar una nota interna en un pedido o registrar un contacto con el comprador. ${PROPOSAL}`, {
+    pedidoId: id("Identificador del pedido."),
+    texto: text("Texto de la nota o del contacto.", 2000),
+    tipo: opt(oneOf(["NOTE", "CALL", "EMAIL", "WHATSAPP"] as const, "NOTE = nota interna, CALL = llamada, EMAIL = email, WHATSAPP = WhatsApp.")),
+  }),
   def(
     "borrar_lead",
     "action",

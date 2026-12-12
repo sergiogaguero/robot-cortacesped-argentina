@@ -1,12 +1,14 @@
 import "server-only";
 import type { LeadStatus, OrderStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { CLOSED_WON, orderCode } from "@/lib/format";
+import { CLOSED_WON, orderCode, slugify } from "@/lib/format";
 import { dayBoundAR, monthStartAR, todayYmdAR } from "@/lib/panel/common";
 import { listSellers, phoneDigitIds } from "@/lib/panel/queries";
 import { getTodayData } from "@/lib/panel/today";
 import { actionSummary, isActionType, type ActionType } from "./actions-core";
 import { asData, asDataList } from "./format-core";
+import { checkProductEdit, PRODUCT_STATUS_LABEL, productChangeLines, productCreateLines, type ProductChanges } from "./product-core";
+import { loadProductSnapshot } from "./product-snapshot";
 import { searchHelp } from "./help";
 import { activityRow, clip, commentRow, conversationRow, customerRow, leadRow, messageRow, orderDetail, orderRow } from "./shape-core";
 import { parseToolCall, type StaffRole } from "./tools-core";
@@ -179,6 +181,42 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
       }
       detail = `${lines.join("\n")}\nTotal de productos: ${money(total)} (el envío y los cupones se calculan al crear el pedido)`;
       target = String(input.nombre);
+      break;
+    }
+    case "crear_producto": {
+      const slug = slugify(String(input.nombre));
+      const clash = slug ? await db.product.findFirst({ where: { slug }, select: { id: true, name: true } }) : null;
+      if (clash) return { content: asData(type, { error: "Ya hay un producto con ese nombre.", producto: { productoId: clash.id, nombre: clash.name } }), isError: true };
+      detail = productCreateLines(input as ProductChanges, cfg.currency).join("\n");
+      target = String(input.nombre);
+      break;
+    }
+    case "editar_producto": {
+      const before = await loadProductSnapshot(String(input.productoId));
+      if (!before) return notFound("ese producto");
+      const { productoId: _id, ...changes } = input;
+      const problem = checkProductEdit(before, changes as ProductChanges);
+      if (problem) return fail(problem);
+      // Si cambia el nombre, la dirección del producto en la tienda (slug) se mantiene.
+      detail = productChangeLines(before, changes as ProductChanges, cfg.currency).join("\n");
+      target = before.name;
+      break;
+    }
+    case "cambiar_estado_pedido":
+    case "asignar_pedido":
+    case "agregar_nota_pedido": {
+      const order = await db.order.findUnique({ where: { id: String(input.pedidoId) }, select: { number: true, name: true, status: true, assignedToId: true } });
+      if (!order) return notFound("ese pedido");
+      if (type === "cambiar_estado_pedido" && order.status === input.estado) return fail("El pedido ya está en ese estado.");
+      if (type === "asignar_pedido") {
+        if (input.vendedorId) {
+          const person = await db.user.findFirst({ where: { id: String(input.vendedorId), active: true, role: { in: ["ADMIN", "SELLER"] } }, select: { name: true } });
+          if (!person) return notFound("esa persona del equipo (usá listar_vendedores)");
+          seller = person.name;
+        }
+        if ((order.assignedToId ?? null) === (input.vendedorId ?? null)) return fail("El pedido ya está asignado así.");
+      }
+      target = `el pedido ${orderCode(order.number)} de ${order.name}`;
       break;
     }
     case "borrar_lead": {
@@ -370,12 +408,24 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
     }
 
     case "buscar_productos": {
-      const { texto } = call.input as { texto?: string };
+      const { texto, todos } = call.input as { texto?: string; todos?: boolean };
       const rows = await db.product.findMany({
-        where: { status: "ACTIVE", ...(texto ? { OR: [{ name: contains(texto) }, { brand: contains(texto) }, { model: contains(texto) }] } : {}) },
+        where: { ...(todos ? {} : { status: "ACTIVE" as const }), ...(texto ? { OR: [{ name: contains(texto) }, { brand: contains(texto) }, { model: contains(texto) }, { sku: contains(texto) }] } : {}) },
         orderBy: { sortOrder: "asc" },
         take,
-        select: { id: true, name: true, brand: true, price: true, inStock: true, coverageM2: true, variants: { where: { active: true }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true, price: true } } },
+        select: {
+          id: true,
+          name: true,
+          brand: true,
+          sku: true,
+          status: true,
+          price: true,
+          compareAtPrice: true,
+          stock: true,
+          inStock: true,
+          coverageM2: true,
+          variants: { orderBy: { sortOrder: "asc" }, select: { id: true, name: true, price: true, stock: true, active: true } },
+        },
       });
       return {
         content: asDataList(
@@ -384,13 +434,17 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
           "productos",
           rows.map((p) => ({
             productoId: p.id,
-            enlace: "/panel/productos",
+            enlace: `/panel/productos/${p.id}`,
             nombre: p.name,
             marca: p.brand,
+            sku: p.sku,
+            estado: PRODUCT_STATUS_LABEL[p.status] ?? p.status,
             precio: p.price == null ? null : Number(p.price),
+            precioAnterior: p.compareAtPrice == null ? null : Number(p.compareAtPrice),
+            stock: p.stock,
             hayStock: p.inStock,
             coberturaM2: p.coverageM2,
-            variantes: p.variants.map((v) => ({ varianteId: v.id, nombre: v.name, precio: v.price == null ? null : Number(v.price) })),
+            variantes: p.variants.map((v) => ({ varianteId: v.id, nombre: v.name, precio: v.price == null ? null : Number(v.price), stock: v.stock, activa: v.active })),
           })),
           { keep: "first" },
         ),

@@ -20,7 +20,7 @@ Martín la semana pasada?", "agendame llamarlo el jueves", "¿cómo cargo un ped
 ## No objetivos
 
 - Enviar mensajes a clientes desde el asistente. Redacta; el envío sigue siendo desde la bandeja.
-- Borrar clientes o pedidos, ni tocar precios, productos, cupones, usuarios o configuración. (Borrar un lead sí, solo administradores: ver abajo.)
+- Borrar clientes, pedidos o productos, ni tocar cupones, usuarios o configuración. (Productos y precios sí, desde el 2026-12-12: ver abajo.) (Borrar un lead sí, solo administradores: ver abajo.)
 - Modificar pedidos ya cargados. (Crear un pedido sí: ver abajo.)
 - Voz, adjuntos o imágenes.
 
@@ -131,6 +131,7 @@ configurables.
 | `marcar_comentario_atendido` | Dar por atendido un comentario |
 | `crear_lead` y `crear_cliente` (pedido del dueño el 2026-12-09) | Dar de alta un lead o un cliente con los datos que dio la persona |
 | `crear_pedido` (pedido del dueño el 2026-12-09) | Cargar un pedido con los precios del catálogo, sin descuentos; la tarjeta muestra productos, precios, entrega y pago |
+| `crear_producto`, `editar_producto`, `cambiar_estado_pedido`, `asignar_pedido`, `agregar_nota_pedido` (pedido del dueño el 2026-12-12) | Altas y cambios de productos con el mismo guardado del panel; cambios de estado, asignación y notas de pedidos |
 | `borrar_lead` (solo administradores, pedido del dueño el 2026-12-08) | Borrar un lead puntual con su historial; tarjeta en rojo, irreversible |
 
 ## Lo que ve el vendedor
