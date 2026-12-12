@@ -50,6 +50,21 @@ describe("propuestas del asistente", () => {
     expect(redirectTarget({ digest: "NEXT_REDIRECT;push;/panel/clientes/abc123;307;" })).toBe("/panel/clientes/abc123");
     expect(redirectTarget({ digest: "NEXT_REDIRECT;replace;/panel/leads/l1;307;" })).toBe("/panel/leads/l1");
   });
+  it("reconoce el alta de un producto aunque la ficha traiga parámetros", () => {
+    expect(redirectTarget({ digest: "NEXT_REDIRECT;push;/panel/productos/p1?creado=1;307;" })).toBe("/panel/productos/p1?creado=1");
+  });
+  it("los cambios de pedido usan los campos del panel", () => {
+    expect(toFormEntries("cambiar_estado_pedido", { pedidoId: "o1", estado: "SHIPPED", nota: "Andreani" })).toEqual({ orderId: "o1", status: "SHIPPED", note: "Andreani" });
+    expect(toFormEntries("asignar_pedido", { pedidoId: "o1", vendedorId: null })).toEqual({ orderId: "o1", assignedToId: "" });
+    expect(toFormEntries("agregar_nota_pedido", { pedidoId: "o1", texto: "Llamé" })).toEqual({ orderId: "o1", type: "NOTE", message: "Llamé" });
+    expect(actionSummary("cambiar_estado_pedido", { pedidoId: "o1", estado: "SHIPPED", nota: "Andreani" }, { target: "el pedido RC-00012 de Ana" })).toBe("Pasar el pedido RC-00012 de Ana a “Enviado” — Andreani");
+    expect(actionSummary("asignar_pedido", { pedidoId: "o1", vendedorId: "u1" }, { target: "el pedido RC-00012 de Ana", seller: "Juan" })).toBe("Asignar el pedido RC-00012 de Ana a Juan");
+    expect(actionSummary("agregar_nota_pedido", { pedidoId: "o1", texto: "Llamé", tipo: "CALL" }, { target: "el pedido RC-00012 de Ana" })).toBe("Registrar llamada en el pedido RC-00012 de Ana: “Llamé”");
+  });
+  it("los productos muestran el detalle armado con el catálogo", () => {
+    expect(actionSummary("editar_producto", { productoId: "p1" }, { target: "TerraMow V1000", detail: "Precio: USD 2.100 → USD 1.990" })).toBe("Editar el producto TerraMow V1000\nPrecio: USD 2.100 → USD 1.990");
+    expect(actionSummary("crear_producto", { nombre: "X" }, { target: "X", detail: "Nombre: X" })).toBe("Dar de alta el producto X\nNombre: X");
+  });
   it("no toma como alta un error común ni una redirección fuera del panel", () => {
     expect(redirectTarget(new Error("db"))).toBeNull();
     expect(redirectTarget({ digest: "NEXT_REDIRECT;push;/ingresar;307;" })).toBeNull();

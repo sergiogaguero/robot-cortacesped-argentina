@@ -4,7 +4,9 @@ import { TOOLS, apiTools, parseToolCall, toolsFor } from "@/lib/assistant/tools-
 const APROBADAS = [
   "agendar_seguimiento",
   "agregar_nota",
+  "agregar_nota_pedido",
   "asignar_lead",
+  "asignar_pedido",
   "ayuda_app",
   "borrar_lead",
   "buscar_clientes",
@@ -13,10 +15,13 @@ const APROBADAS = [
   "buscar_pedidos",
   "buscar_productos",
   "cambiar_estado_lead",
+  "cambiar_estado_pedido",
   "comentarios_pendientes",
   "crear_cliente",
   "crear_lead",
   "crear_pedido",
+  "crear_producto",
+  "editar_producto",
   "listar_vendedores",
   "marcar_comentario_atendido",
   "pendientes_hoy",
@@ -65,6 +70,20 @@ describe("herramientas del asistente", () => {
     expect(parseToolCall("crear_pedido", { ...base, productos: [{ productoId: "p1", cantidad: 1, precio: 1 }] }, "SELLER", on).ok).toBe(false);
     expect(parseToolCall("crear_pedido", { ...base, descuento: 500 }, "SELLER", on).ok).toBe(false);
     expect(parseToolCall("crear_pedido", { ...base, telefono: undefined }, "SELLER", on).ok).toBe(false);
+  });
+  it("puede proponer altas y cambios de productos, y cambios en pedidos", () => {
+    expect(parseToolCall("crear_producto", { nombre: "Hookii L SE", marca: "Hookii", precio: 1600 }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("crear_producto", { nombre: "Hookii L SE" }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("crear_producto", { nombre: "X", marca: "Y", precio: -1 }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("editar_producto", { productoId: "p1", precio: 1990, stock: 3, estado: "ACTIVE" }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("editar_producto", { productoId: "p1", precioAnterior: null }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("editar_producto", { productoId: "p1", variantes: [{ varianteId: "v1", precio: 10 }] }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("editar_producto", { productoId: "p1", slug: "otro" }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("cambiar_estado_pedido", { pedidoId: "o1", estado: "SHIPPED", nota: "Despachado por Andreani" }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("cambiar_estado_pedido", { pedidoId: "o1", estado: "BORRADO" }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("asignar_pedido", { pedidoId: "o1", vendedorId: null }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("agregar_nota_pedido", { pedidoId: "o1", texto: "Llamé", tipo: "CALL" }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("editar_producto", { productoId: "p1", precio: 1 }, "SELLER", { allowActions: false }).ok).toBe(false);
   });
   it("con acciones apagadas solo quedan las de consulta", () => {
     const tools = toolsFor("ADMIN", { allowActions: false });
