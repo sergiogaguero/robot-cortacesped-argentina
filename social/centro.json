@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-12T00:10:31.598Z",
+  "syncedAt": "2026-12-12T15:10:40.598Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1159,7 +1159,7 @@
     },
     "2026-12-11-reel-43-v1000-navidad#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/43-v1000-navidad.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-11T23:40:00.140Z"
+      "intento": "2026-12-12T04:18:43.255Z"
     },
     "2026-12-11-historia-reel-43-v1000-navidad": {
       "mediaId": "18026222942728515",
@@ -1167,14 +1167,22 @@
     },
     "2026-12-11-historia-reel-43-v1000-navidad#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/43-v1000-navidad.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-11T23:40:52.267Z"
+      "intento": "2026-12-12T05:17:12.547Z"
+    },
+    "2026-12-12-historia-52-v1000-oficiales": {
+      "mediaId": "18380779426208453",
+      "publicado": "2026-12-12T14:16:39.641Z"
+    },
+    "2026-12-12-historia-52-v1000-oficiales#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/52-v1000-oficiales.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-12T14:40:23.870Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "146 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
+      "detail": "147 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
     },
     {
       "cls": "warn",
