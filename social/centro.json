@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-12T15:10:40.598Z",
+  "syncedAt": "2026-12-13T00:10:35.306Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1175,7 +1175,7 @@
     },
     "2026-12-12-historia-52-v1000-oficiales#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/52-v1000-oficiales.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-12T14:40:23.870Z"
+      "intento": "2026-12-12T19:40:08.073Z"
     }
   },
   "health": [
