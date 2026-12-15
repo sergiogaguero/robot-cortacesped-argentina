@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionSummary, canResolve, redirectTarget, toFormEntries } from "@/lib/assistant/actions-core";
+import { actionSummary, bulkReplyResult, canResolve, commentReplyLine, redirectTarget, toFormEntries } from "@/lib/assistant/actions-core";
 
 const now = new Date("2026-12-08T15:00:00Z");
 const pend = { userId: "u1", status: "PENDING", createdAt: new Date("2026-12-08T14:00:00Z") };
@@ -64,6 +64,21 @@ describe("propuestas del asistente", () => {
   it("los productos muestran el detalle armado con el catálogo", () => {
     expect(actionSummary("editar_producto", { productoId: "p1" }, { target: "TerraMow V1000", detail: "Precio: USD 2.100 → USD 1.990" })).toBe("Editar el producto TerraMow V1000\nPrecio: USD 2.100 → USD 1.990");
     expect(actionSummary("crear_producto", { nombre: "X" }, { target: "X", detail: "Nombre: X" })).toBe("Dar de alta el producto X\nNombre: X");
+  });
+  it("cada respuesta a un comentario muestra a quién, qué comentó y el texto exacto que se va a enviar", () => {
+    expect(commentReplyLine({ autor: "Ana", red: "Instagram", comentario: "Precio?", modo: "PRIVADO", texto: "Te lo envío por privado 🙌" })).toBe("- Ana (Instagram) — “Precio?” → por privado: “Te lo envío por privado 🙌”");
+    expect(commentReplyLine({ autor: "Luis", red: "Facebook", comentario: "x".repeat(100), modo: "PUBLICO", texto: "¡Gracias!" })).toBe(`- Luis (Facebook) — “${"x".repeat(60)}…” → en público: “¡Gracias!”`);
+  });
+  it("el resumen de respuestas a comentarios y a un mensaje", () => {
+    expect(actionSummary("responder_comentarios", { respuestas: [{}, {}] }, { target: "", detail: "- a\n- b" })).toBe("Responder 2 comentarios\n- a\n- b");
+    expect(actionSummary("responder_comentarios", { respuestas: [{}] }, { target: "", detail: "- a" })).toBe("Responder 1 comentario\n- a");
+    expect(actionSummary("responder_mensaje", { conversacionId: "c1", texto: "Hola, ¿cuántos m² tenés?" }, { target: "Ana (Instagram)" })).toBe("Enviar a Ana (Instagram) por mensaje directo: “Hola, ¿cuántos m² tenés?”");
+    expect(toFormEntries("responder_mensaje", { conversacionId: "c1", texto: "Hola" })).toEqual({ conversationId: "c1", text: "Hola" });
+  });
+  it("informa cuántas respuestas salieron y cuáles no", () => {
+    expect(bulkReplyResult([{ autor: "Ana", ok: true }, { autor: "Luis", ok: true }])).toEqual({ ok: true, message: "Enviadas 2 de 2." });
+    expect(bulkReplyResult([{ autor: "Ana", ok: true }, { autor: "Luis", ok: false, error: "Meta rechazó el mensaje" }])).toEqual({ ok: true, message: "Enviadas 1 de 2. No salió: Luis (Meta rechazó el mensaje)." });
+    expect(bulkReplyResult([{ autor: "Luis", ok: false, error: "x" }])).toEqual({ error: "No salió ninguna. Luis (x)." });
   });
   it("no toma como alta un error común ni una redirección fuera del panel", () => {
     expect(redirectTarget(new Error("db"))).toBeNull();
