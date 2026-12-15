@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-15T00:10:29.552Z",
+  "syncedAt": "2026-12-15T15:10:31.268Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1191,7 +1191,7 @@
     },
     "2026-12-14-reel-44-v1000-bordes#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/44-v1000-bordes.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-14T23:40:54.632Z"
+      "intento": "2026-12-15T04:19:59.535Z"
     },
     "2026-12-14-historia-reel-44-v1000-bordes": {
       "mediaId": "17933430477182618",
@@ -1199,7 +1199,7 @@
     },
     "2026-12-14-historia-reel-44-v1000-bordes#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/44-v1000-bordes.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-14T23:41:36.055Z"
+      "intento": "2026-12-15T05:19:19.031Z"
     }
   },
   "health": [
