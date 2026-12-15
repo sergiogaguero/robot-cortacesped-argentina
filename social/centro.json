@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-14T15:10:33.645Z",
+  "syncedAt": "2026-12-15T00:10:29.552Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1184,13 +1184,29 @@
     "2026-12-13-carrusel-15-v1000-razones#fb": {
       "mediaId": "1308202005717410_122135073009481134",
       "publicado": "2026-12-13T14:17:33.237Z"
+    },
+    "2026-12-14-reel-44-v1000-bordes": {
+      "mediaId": "18012030221791827",
+      "publicado": "2026-12-14T22:42:28.557Z"
+    },
+    "2026-12-14-reel-44-v1000-bordes#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/44-v1000-bordes.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-14T23:40:54.632Z"
+    },
+    "2026-12-14-historia-reel-44-v1000-bordes": {
+      "mediaId": "17933430477182618",
+      "publicado": "2026-12-14T23:41:34.484Z"
+    },
+    "2026-12-14-historia-reel-44-v1000-bordes#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/44-v1000-bordes.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-14T23:41:36.055Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "148 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
+      "detail": "150 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
     },
     {
       "cls": "warn",
