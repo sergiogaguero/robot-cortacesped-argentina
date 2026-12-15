@@ -1,11 +1,12 @@
 import "server-only";
 import type { LeadStatus, OrderStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { CLOSED_WON, orderCode, slugify } from "@/lib/format";
+import { CLOSED_WON, orderCode, slugify, SOCIAL_PLATFORM_LABEL } from "@/lib/format";
 import { dayBoundAR, monthStartAR, todayYmdAR } from "@/lib/panel/common";
 import { listSellers, phoneDigitIds } from "@/lib/panel/queries";
 import { getTodayData } from "@/lib/panel/today";
-import { actionSummary, isActionType, type ActionType } from "./actions-core";
+import { actionSummary, commentReplyLine, isActionType, type ActionType } from "./actions-core";
+import { canPrivateReply, canReply } from "@/lib/social-parse";
 import { asData, asDataList } from "./format-core";
 import { checkProductEdit, PRODUCT_STATUS_LABEL, productChangeLines, productCreateLines, type ProductChanges } from "./product-core";
 import { loadProductSnapshot } from "./product-snapshot";
@@ -183,6 +184,49 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
       target = String(input.nombre);
       break;
     }
+    case "responder_comentarios": {
+      const wanted = input.respuestas as { comentarioId: string; texto: string; modo: "PUBLICO" | "PRIVADO" }[];
+      const ids = [...new Set(wanted.map((w) => w.comentarioId))];
+      if (ids.length !== wanted.length) return fail("Hay un comentario repetido en la lista: una respuesta por comentario.");
+      const rows = await db.socialComment.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, platform: true, authorName: true, text: true, createdAt: true, isOwn: true, privateRepliedAt: true },
+      });
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      const keep: typeof wanted = [];
+      const skipped: string[] = [];
+      for (const w of wanted) {
+        const c = byId.get(w.comentarioId);
+        if (!c || c.isOwn) {
+          skipped.push("un comentario que no existe");
+          continue;
+        }
+        if (w.modo === "PRIVADO" && !canPrivateReply(c)) {
+          skipped.push(`${c.authorName ?? "sin nombre"} (${c.privateRepliedAt ? "ya se le respondió por privado" : "pasaron más de 7 días"})`);
+          continue;
+        }
+        keep.push(w);
+      }
+      if (!keep.length) return fail(`No queda ningún comentario para responder: ${skipped.join(", ")}.`);
+      // Lo que se guarda (y se envía al confirmar) es solo lo que se puede responder.
+      input.respuestas = keep;
+      detail = [
+        ...keep.map((w) => {
+          const c = byId.get(w.comentarioId)!;
+          return commentReplyLine({ autor: c.authorName ?? "sin nombre", red: SOCIAL_PLATFORM_LABEL[c.platform] ?? c.platform, comentario: c.text ?? "", modo: w.modo, texto: w.texto });
+        }),
+        ...(skipped.length ? [`Se dejan afuera: ${skipped.join(", ")}.`] : []),
+      ].join("\n");
+      target = "";
+      break;
+    }
+    case "responder_mensaje": {
+      const conv = await db.socialConversation.findUnique({ where: { id: String(input.conversacionId) }, select: { platform: true, participantName: true, participantUsername: true, lastInboundAt: true } });
+      if (!conv) return notFound("esa conversación");
+      if (!canReply(conv.lastInboundAt)) return fail("Pasaron más de 24 horas desde el último mensaje de esa persona: Meta no deja responder desde el panel. Hay que contestar desde la app de Instagram o de Facebook.");
+      target = `${conv.participantName ?? conv.participantUsername ?? "sin nombre"} (${SOCIAL_PLATFORM_LABEL[conv.platform] ?? conv.platform})`;
+      break;
+    }
     case "crear_producto": {
       const slug = slugify(String(input.nombre));
       const clash = slug ? await db.product.findFirst({ where: { slug }, select: { id: true, name: true } }) : null;
@@ -346,12 +390,27 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
     }
 
     case "comentarios_pendientes": {
-      const where: Prisma.SocialCommentWhereInput = { handled: false, isOwn: false };
+      const i = call.input as { texto?: string; desde?: string; hasta?: string; incluirAtendidos?: boolean };
+      const range = dateRange(i.desde, i.hasta);
+      const where: Prisma.SocialCommentWhereInput = {
+        isOwn: false,
+        ...(i.incluirAtendidos ? {} : { handled: false }),
+        ...(range ? { createdAt: range } : {}),
+        ...(i.texto ? { OR: [{ text: contains(i.texto) }, { authorName: contains(i.texto) }, { mediaCaption: contains(i.texto) }] } : {}),
+      };
+      // Para responder de a varios se traen hasta 20 aunque las búsquedas comunes muestren menos.
+      const limit = Math.max(take, 20);
       const [total, rows] = await Promise.all([
         db.socialComment.count({ where }),
-        db.socialComment.findMany({ where, orderBy: { createdAt: "desc" }, take, select: { id: true, platform: true, authorName: true, text: true, createdAt: true, privateRepliedAt: true } }),
+        db.socialComment.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          take: limit,
+          select: { id: true, platform: true, authorName: true, text: true, createdAt: true, privateRepliedAt: true, repliedAt: true, isOwn: true },
+        }),
       ]);
-      return { content: asDataList(name, { total }, "comentarios", rows.map(commentRow), { keep: "first" }) };
+      const now = new Date();
+      return { content: asDataList(name, { total }, "comentarios", rows.map((r) => commentRow(r, now)), { keep: "first", maxChars: 9000 }) };
     }
 
     case "buscar_pedidos": {

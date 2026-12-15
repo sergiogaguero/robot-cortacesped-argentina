@@ -17,7 +17,7 @@ describe("ayuda de la app", () => {
   it("explica qué puede hacer el asistente", () => {
     const [hit] = searchHelp("que puede hacer el asistente");
     expect(hit?.text).toMatch(/confirm/i);
-    expect(hit?.text).toMatch(/no envía mensajes/i);
+    expect(hit?.text).toMatch(/aparece entero en la tarjeta antes de confirmar/i);
   });
   it("no describe pantallas de administración", () => {
     for (const h of HELP) expect(h.text).not.toMatch(/\/admin|Configuración →|token|clave/i);

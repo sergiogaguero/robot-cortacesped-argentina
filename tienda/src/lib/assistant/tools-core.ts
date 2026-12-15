@@ -99,7 +99,12 @@ export const TOOLS: ToolDef[] = [
   def("ver_conversacion", "read", "Leyendo la conversación…", "Los últimos mensajes de una conversación de redes, en orden.", {
     conversationId: id("Identificador de la conversación, tal como vino en una búsqueda."),
   }),
-  def("comentarios_pendientes", "read", "Revisando comentarios…", "Comentarios de publicaciones de Instagram y Facebook que todavía nadie atendió."),
+  def("comentarios_pendientes", "read", "Revisando comentarios…", "Comentarios de publicaciones de Instagram y Facebook. Por defecto, los que todavía nadie atendió; se puede filtrar por texto y por fecha.", {
+    texto: opt(text("Palabra o frase del comentario, del autor o de la publicación (por ejemplo, precio).", 120)),
+    desde: opt(ymd("Comentarios desde este día.")),
+    hasta: opt(ymd("Comentarios hasta este día.")),
+    incluirAtendidos: opt(flag("true = incluir también los ya atendidos o respondidos.")),
+  }),
   def("buscar_pedidos", "read", "Buscando pedidos…", "Busca pedidos de la tienda. Sin filtros devuelve los más recientes.", {
     texto: opt(text("Número de pedido, nombre, email o teléfono de quien compró.", 120)),
     estado: opt(oneOf(ORDER_STATUSES, "NEW = nuevo, CONTACTED = contactado, AWAITING_PAYMENT = esperando pago, PAID = pagado, PREPARING = en preparación, SHIPPED = enviado, DELIVERED = entregado, CANCELLED = cancelado.")),
@@ -276,6 +281,41 @@ export const TOOLS: ToolDef[] = [
     pedidoId: id("Identificador del pedido."),
     texto: text("Texto de la nota o del contacto.", 2000),
     tipo: opt(oneOf(["NOTE", "CALL", "EMAIL", "WHATSAPP"] as const, "NOTE = nota interna, CALL = llamada, EMAIL = email, WHATSAPP = WhatsApp.")),
+  }),
+  def(
+    "responder_comentarios",
+    "action",
+    "Preparando las respuestas…",
+    `Propone responder uno o varios comentarios de redes (hasta 20 de una vez), cada uno con su texto: en público, debajo de la publicación, o por privado, con un mensaje directo a quien comentó. Si piden variaciones, escribí un texto distinto para cada uno. ${PROPOSAL}`,
+    {
+      respuestas: {
+        zod: z
+          .array(z.object({ comentarioId: z.string().min(1).max(40), texto: z.string().trim().min(1).max(1000), modo: z.enum(["PUBLICO", "PRIVADO"]) }).strict())
+          .min(1)
+          .max(20),
+        json: {
+          type: "array",
+          minItems: 1,
+          maxItems: 20,
+          description: "Una respuesta por comentario, con los identificadores de comentarios_pendientes.",
+          items: {
+            type: "object",
+            properties: {
+              comentarioId: { type: "string" },
+              texto: { type: "string", maxLength: 1000, description: "Texto exacto que se va a publicar o enviar." },
+              modo: { type: "string", enum: ["PUBLICO", "PRIVADO"], description: "PUBLICO = respuesta debajo de la publicación; PRIVADO = mensaje directo a quien comentó." },
+            },
+            required: ["comentarioId", "texto", "modo"],
+            additionalProperties: false,
+          },
+        },
+        required: true,
+      },
+    },
+  ),
+  def("responder_mensaje", "action", "Preparando el mensaje…", `Propone enviar un mensaje directo de Instagram o Messenger en una conversación. Meta solo lo permite dentro de las 24 horas del último mensaje de la persona. ${PROPOSAL}`, {
+    conversacionId: id("Identificador de la conversación, de buscar_conversaciones."),
+    texto: text("Texto exacto que se va a enviar.", 1000),
   }),
   def(
     "borrar_lead",
