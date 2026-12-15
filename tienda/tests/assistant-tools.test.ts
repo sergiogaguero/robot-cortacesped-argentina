@@ -25,6 +25,8 @@ const APROBADAS = [
   "listar_vendedores",
   "marcar_comentario_atendido",
   "pendientes_hoy",
+  "responder_comentarios",
+  "responder_mensaje",
   "ventas_del_mes",
   "ver_conversacion",
   "ver_lead",
@@ -84,6 +86,19 @@ describe("herramientas del asistente", () => {
     expect(parseToolCall("asignar_pedido", { pedidoId: "o1", vendedorId: null }, "SELLER", on).ok).toBe(true);
     expect(parseToolCall("agregar_nota_pedido", { pedidoId: "o1", texto: "Llamé", tipo: "CALL" }, "SELLER", on).ok).toBe(true);
     expect(parseToolCall("editar_producto", { productoId: "p1", precio: 1 }, "SELLER", { allowActions: false }).ok).toBe(false);
+  });
+  it("puede proponer respuestas a comentarios (de a varios) y a mensajes directos", () => {
+    const una = { comentarioId: "k1", texto: "¡Hola! Te lo envío por privado 🙌", modo: "PRIVADO" };
+    expect(parseToolCall("responder_comentarios", { respuestas: [una, { ...una, comentarioId: "k2", modo: "PUBLICO" }] }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("responder_comentarios", { respuestas: [] }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("responder_comentarios", { respuestas: Array.from({ length: 21 }, (_, i) => ({ ...una, comentarioId: `k${i}` })) }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("responder_comentarios", { respuestas: [{ ...una, modo: "OTRO" }] }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("responder_comentarios", { respuestas: [{ ...una, texto: "" }] }, "SELLER", on).ok).toBe(false);
+    expect(parseToolCall("responder_mensaje", { conversacionId: "c1", texto: "Hola, ¿cuántos m² tenés?" }, "SELLER", on).ok).toBe(true);
+    expect(parseToolCall("responder_mensaje", { conversacionId: "c1", texto: "x" }, "SELLER", { allowActions: false }).ok).toBe(false);
+  });
+  it("busca comentarios por texto y fecha, incluso los ya atendidos", () => {
+    expect(parseToolCall("comentarios_pendientes", { texto: "precio", desde: "2026-12-15", incluirAtendidos: true }, "SELLER", on).ok).toBe(true);
   });
   it("con acciones apagadas solo quedan las de consulta", () => {
     const tools = toolsFor("ADMIN", { allowActions: false });

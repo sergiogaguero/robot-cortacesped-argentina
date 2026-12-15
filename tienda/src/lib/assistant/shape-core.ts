@@ -5,6 +5,7 @@
  */
 import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, SHIPPING_METHOD_LABEL, SOCIAL_PLATFORM_LABEL, formatDate, orderCode } from "@/lib/format";
 import { ACTIVITY_LABEL } from "@/lib/panel/common";
+import { canPrivateReply } from "@/lib/social-parse";
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = { PENDING: "Pendiente", PAID: "Pagado", REFUNDED: "Devuelto" };
 
@@ -84,7 +85,10 @@ export function conversationRow(c: {
   };
 }
 
-export function commentRow(c: { id: string; platform: string; authorName: string | null; text: string | null; createdAt: Date; privateRepliedAt: Date | null }) {
+export function commentRow(
+  c: { id: string; platform: string; authorName: string | null; text: string | null; createdAt: Date; privateRepliedAt: Date | null; repliedAt?: Date | null; isOwn?: boolean },
+  now: Date = new Date(),
+) {
   return {
     id: c.id,
     enlace: "/panel/comentarios",
@@ -93,6 +97,9 @@ export function commentRow(c: { id: string; platform: string; authorName: string
     texto: clip(c.text),
     fecha: when(c.createdAt),
     respondidoPorPrivado: Boolean(c.privateRepliedAt),
+    respondidoEnPublico: Boolean(c.repliedAt),
+    /** Meta permite una respuesta privada por comentario, dentro de los 7 días */
+    sePuedeResponderPorPrivado: canPrivateReply({ createdAt: c.createdAt, isOwn: c.isOwn ?? false, privateRepliedAt: c.privateRepliedAt }, now.getTime()),
   };
 }
 

@@ -7,9 +7,9 @@ import { productFormEntries, type ProductChanges } from "./product-core";
 
 const CONTACT_LABEL: Record<string, string> = { NOTE: "nota", CALL: "llamada", EMAIL: "email", WHATSAPP: "WhatsApp" };
 
-export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido" | "borrar_lead" | "crear_lead" | "crear_cliente" | "crear_pedido" | "crear_producto" | "editar_producto" | "cambiar_estado_pedido" | "asignar_pedido" | "agregar_nota_pedido";
+export type ActionType = "agendar_seguimiento" | "cambiar_estado_lead" | "asignar_lead" | "agregar_nota" | "marcar_comentario_atendido" | "borrar_lead" | "crear_lead" | "crear_cliente" | "crear_pedido" | "crear_producto" | "editar_producto" | "cambiar_estado_pedido" | "asignar_pedido" | "agregar_nota_pedido" | "responder_comentarios" | "responder_mensaje";
 
-export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead", "crear_lead", "crear_cliente", "crear_pedido", "crear_producto", "editar_producto", "cambiar_estado_pedido", "asignar_pedido", "agregar_nota_pedido"];
+export const ACTION_TYPES: ActionType[] = ["agendar_seguimiento", "cambiar_estado_lead", "asignar_lead", "agregar_nota", "marcar_comentario_atendido", "borrar_lead", "crear_lead", "crear_cliente", "crear_pedido", "crear_producto", "editar_producto", "cambiar_estado_pedido", "asignar_pedido", "agregar_nota_pedido", "responder_comentarios", "responder_mensaje"];
 
 export const isActionType = (v: string): v is ActionType => (ACTION_TYPES as string[]).includes(v);
 
@@ -83,6 +83,12 @@ export function actionSummary(
       ];
       return lines.filter(Boolean).join("\n");
     }
+    case "responder_comentarios": {
+      const n = Array.isArray(params.respuestas) ? params.respuestas.length : 0;
+      return `Responder ${n} comentario${n === 1 ? "" : "s"}${names.detail ? `\n${names.detail}` : ""}`;
+    }
+    case "responder_mensaje":
+      return `Enviar a ${names.target} por mensaje directo: “${str(params.texto).trim()}”`;
     case "crear_producto":
       return `Dar de alta el producto ${names.target}${names.detail ? `\n${names.detail}` : ""}`;
     case "editar_producto":
@@ -167,6 +173,11 @@ export function toFormEntries(type: ActionType, params: Record<string, unknown>)
       });
       return out;
     }
+    case "responder_mensaje":
+      return { conversationId: str(params.conversacionId), text: str(params.texto) };
+    case "responder_comentarios":
+      // Son varias respuestas: las envía una por una execute.ts.
+      return {};
     case "crear_producto":
       // Un alta parte de un producto vacío. Un cambio necesita el producto como está: lo arma execute.ts.
       return productFormEntries(null, null, params as ProductChanges);
@@ -193,4 +204,19 @@ export function redirectTarget(err: unknown): string | null {
   if (typeof digest !== "string" || !digest.startsWith("NEXT_REDIRECT;")) return null;
   const href = digest.split(";")[2] ?? "";
   return /^\/panel\/[A-Za-z0-9\-_/]+(\?[A-Za-z0-9=&\-_]*)?$/.test(href) ? href : null;
+}
+
+/** Renglón de la tarjeta para una respuesta a un comentario: a quién, qué comentó y el texto exacto. */
+export function commentReplyLine(r: { autor: string; red: string; comentario: string; modo: string; texto: string }): string {
+  const said = r.comentario.trim();
+  const short = said.length > 60 ? `${said.slice(0, 60)}…` : said;
+  return `- ${r.autor} (${r.red}) — “${short}” → ${r.modo === "PRIVADO" ? "por privado" : "en público"}: “${r.texto.trim()}”`;
+}
+
+/** Resultado de enviar varias respuestas: cuántas salieron y cuáles no. */
+export function bulkReplyResult(results: { autor: string; ok: boolean; error?: string }[]): { ok: true; message: string } | { error: string } {
+  const sent = results.filter((r) => r.ok).length;
+  const failed = results.filter((r) => !r.ok).map((r) => `${r.autor} (${r.error ?? "error"})`);
+  if (!sent) return { error: `No salió ninguna. ${failed.join(", ")}.` };
+  return { ok: true, message: `Enviadas ${sent} de ${results.length}.${failed.length ? ` No salió: ${failed.join(", ")}.` : ""}` };
 }
