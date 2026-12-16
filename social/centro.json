@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-15T15:10:31.268Z",
+  "syncedAt": "2026-12-16T00:10:20.185Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1200,13 +1200,21 @@
     "2026-12-14-historia-reel-44-v1000-bordes#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/44-v1000-bordes.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
       "intento": "2026-12-15T05:19:19.031Z"
+    },
+    "2026-12-15-historia-53-v1000-encuesta-m2": {
+      "mediaId": "17878915917638898",
+      "publicado": "2026-12-15T16:21:14.702Z"
+    },
+    "2026-12-15-historia-53-v1000-encuesta-m2#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/53-v1000-encuesta-m2.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-15T21:41:09.797Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "150 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
+      "detail": "151 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
     },
     {
       "cls": "warn",
