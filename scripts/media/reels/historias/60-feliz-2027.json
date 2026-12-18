@@ -5,7 +5,8 @@
   {
    "dur": 7,
    "bg": {
-    "style": "glow"
+    "clip": "nav-pasa",
+    "from": 3
    },
    "align": "center",
    "center": [
@@ -29,7 +30,8 @@
      "type": "lead",
      "text": "Gracias por elegirnos. Nos vemos el año que viene en tu jardín."
     }
-   ]
+   ],
+   "shade": "dark"
   }
  ],
  "deco": "navidad",

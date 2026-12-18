@@ -53,6 +53,21 @@
    ]
   },
   {
+   "dur": 2.6,
+   "bg": {
+    "clip": "nav-pasa",
+    "from": 5
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Y en Navidad, <em>pasea entre los regalos.</em>"
+    }
+   ]
+  },
+  {
    "dur": 3.6,
    "align": "center",
    "bg": {

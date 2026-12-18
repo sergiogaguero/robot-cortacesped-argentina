@@ -113,6 +113,38 @@ const carruseles = {
   cta("¿Otra pregunta? <em>Escribinos.</em>", "Somos distribuidores oficiales de TerraMow.") ]),
 };
 
+// ---------- videos navideños del dueño (18/12): árbol de Navidad, V1000 con un duende arriba y el gato ----------
+// Se reparten entre las piezas que faltan salir, cada una con una toma distinta.
+reels["51-v1000-arbolito"] = { title: "El V1000 debajo del arbolito", music: ["christmas-mountain", 60], scenes: [
+  { dur: 2.6, at: 0.05, bg: clip("nav-dia", 3), shade: "bottom", bottom: [{ type: "eyebrow", text: "Navidad en casa" }, T("Llegó el regalo <em>más esperado.</em>", "xl")] },
+  { dur: 2.2, cut: true, bg: clip("nav-frente", 6), shade: "bottom", bottom: [T("Debajo <em>del arbolito.</em>", "l")] },
+  { dur: 2.2, cut: true, bg: clip("nav-atardecer", 3), shade: "bottom", bottom: [T("Paseando <em>entre los regalos.</em>", "l")] },
+  { dur: 2.2, cut: true, bg: clip("nav-gato", 0.5), shade: "bottom", bottom: [T("Y el gato, <em>tranquilo.</em>", "l")] },
+  { dur: 3, bg: glow, product: V1000, productTop: 560, top: [T("TerraMow <em>V1000</em>", "l")], bottom: [{ type: "chips", items: ["Hasta 1200 m²", "Sin cables", "Triple cámara IA"], at: 0.5 }] },
+  end("Pedilo para Navidad: <em>escribinos hoy.</em>") ],
+  caption: `Llegó el regalo más esperado 🎄🎁
+
+El TerraMow V1000 ya está debajo del arbolito. Después de las fiestas sale al jardín y corta solo hasta 1200 m², sin cables y con tres cámaras con IA.
+
+${PIE}
+
+Pedilo para Navidad: consultá disponibilidad y precio del día por WhatsApp (link en la bio).
+
+${TAGS} #navidad #regalo` };
+{
+  const r = reels, hs = historias;
+  Object.assign(r["46-v1000-regalo"].scenes[0], { bg: clip("nav-dia", 3), shade: "dark" });
+  Object.assign(r["46-v1000-regalo"].scenes[2], { bg: clip("nav-frente", 6) });
+  r["47-v1000-plantas"].scenes.splice(3, 0, { dur: 2.6, bg: clip("nav-pasa", 5), shade: "bottom", bottom: [T("Y en Navidad, <em>pasea entre los regalos.</em>", "l")] });
+  Object.assign(r["48-v1000-cerco"].scenes[2], { bg: clip("nav-atardecer", 3), shade: "dark" });
+  r["49-v1000-real"].scenes[4] = { dur: 2, cut: true, bg: clip("nav-frente", 8), shade: "bottom", bottom: [T("Y en Navidad, <em>entre los regalos</em>", "l")] };
+  Object.assign(r["50-v1000-ano-nuevo"].scenes[0], { bg: clip("nav-luces-gato", 4), shade: "dark" });
+  Object.assign(hs["56-v1000-fiestas"].scenes[0], { bg: clip("nav-frente", 2), shade: "both" });
+  Object.assign(hs["57-feliz-navidad"].scenes[0], { bg: clip("nav-luces-gato", 0), shade: "dark" });
+  Object.assign(hs["59-encuesta-2027"].scenes[0], { bg: clip("nav-dia", 6), shade: "dark" });
+  Object.assign(hs["60-feliz-2027"].scenes[0], { bg: clip("nav-pasa", 3), shade: "dark" });
+}
+
 // ---------- música navideña (elegida por el dueño el 11/12, reemplaza los temas de arriba) ----------
 const NAVIDAD = {
  "43-v1000-navidad": ["christmas-tunetank", 24], "44-v1000-bordes": ["happy-christmas-a", 4], "45-v1000-pileta": ["christmas-mountain", 1.5],
@@ -120,7 +152,7 @@ const NAVIDAD = {
  "49-v1000-real": ["christmas-mountain", 32], "50-v1000-ano-nuevo": ["happy-christmas-b", 1.5],
  "52-v1000-oficiales": ["happy-christmas-a", 4], "53-v1000-encuesta-m2": ["christmas-tunetank", 24], "54-v1000-camaras": ["christmas-mountain", 17],
  "55-v1000-siesta": ["happy-christmas-b", 40], "56-v1000-fiestas": ["happy-christmas-a", 30], "57-feliz-navidad": ["christmas-mountain", 1.5],
- "58-v1000-lluvia": ["christmas-tunetank", 70], "59-encuesta-2027": ["happy-christmas-b", 60], "60-feliz-2027": ["happy-christmas-a", 50],
+ "58-v1000-lluvia": ["christmas-tunetank", 70], "51-v1000-arbolito": ["christmas-mountain", 60], "59-encuesta-2027": ["happy-christmas-b", 60], "60-feliz-2027": ["happy-christmas-a", 50],
 };
 for (const [n, m] of Object.entries(NAVIDAD)) (reels[n] || historias[n]).music = m;
 
@@ -145,6 +177,7 @@ reel(16, "45-v1000-pileta");
 hist(17, "13:00", "54-v1000-camaras");
 reel(18, "46-v1000-regalo");
 hist(19, "11:00", "55-v1000-siesta");
+reel(20, "51-v1000-arbolito");
 carr(20, "16-v1000-regalo", `El regalo de Navidad que trabaja todo el año 🎁🎄\n\nCon un TerraMow V1000 nadie más empuja la cortadora, el jardín está listo para el asado de Navidad y el brindis de Año Nuevo, y vos ganás tiempo en la pileta.\n\n${PIE}\n\nConsultá disponibilidad y precio del día por WhatsApp (link en la bio).\n\n${TAGS} #navidad #regalo`);
 reel(21, "47-v1000-plantas");
 hist(22, "13:00", "56-v1000-fiestas");

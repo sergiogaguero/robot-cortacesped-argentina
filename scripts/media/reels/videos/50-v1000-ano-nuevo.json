@@ -5,7 +5,8 @@
    "dur": 2.6,
    "at": 0.05,
    "bg": {
-    "style": "glow"
+    "clip": "nav-luces-gato",
+    "from": 4
    },
    "align": "center",
    "center": [
@@ -18,7 +19,8 @@
      "size": "xl",
      "text": "En 2027, <em>no cortás más el pasto.</em>"
     }
-   ]
+   ],
+   "shade": "dark"
   },
   {
    "dur": 2.8,

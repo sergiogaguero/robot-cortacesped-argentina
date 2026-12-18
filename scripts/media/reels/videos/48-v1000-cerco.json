@@ -39,7 +39,8 @@
   {
    "dur": 2.8,
    "bg": {
-    "style": "glow"
+    "clip": "nav-atardecer",
+    "from": 3
    },
    "align": "center",
    "center": [
@@ -52,7 +53,8 @@
      "size": "m",
      "text": "Comprá con <em>garantía del fabricante.</em>"
     }
-   ]
+   ],
+   "shade": "dark"
   },
   {
    "dur": 3.6,

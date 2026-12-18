@@ -5,7 +5,8 @@
   {
    "dur": 7,
    "bg": {
-    "style": "glow"
+    "clip": "nav-luces-gato",
+    "from": 0
    },
    "align": "center",
    "center": [
@@ -29,7 +30,8 @@
      "type": "lead",
      "text": "Gracias por acompañarnos este año. Que disfrutes las fiestas en tu jardín."
     }
-   ]
+   ],
+   "shade": "dark"
   }
  ],
  "deco": "navidad",

@@ -73,15 +73,15 @@
    "dur": 2,
    "cut": true,
    "bg": {
-    "clip": "v1000-pileta",
-    "from": 6
+    "clip": "nav-frente",
+    "from": 8
    },
    "shade": "bottom",
    "bottom": [
     {
      "type": "title",
      "size": "l",
-     "text": "Alrededor <em>de la pileta</em>"
+     "text": "Y en Navidad, <em>entre los regalos</em>"
     }
    ]
   },

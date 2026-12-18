@@ -1,0 +1,134 @@
+{
+ "title": "El V1000 debajo del arbolito",
+ "scenes": [
+  {
+   "dur": 2.6,
+   "at": 0.05,
+   "bg": {
+    "clip": "nav-dia",
+    "from": 3
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "eyebrow",
+     "text": "Navidad en casa"
+    },
+    {
+     "type": "title",
+     "size": "xl",
+     "text": "Llegó el regalo <em>más esperado.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "nav-frente",
+    "from": 6
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Debajo <em>del arbolito.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "nav-atardecer",
+    "from": 3
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Paseando <em>entre los regalos.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cut": true,
+   "bg": {
+    "clip": "nav-gato",
+    "from": 0.5
+   },
+   "shade": "bottom",
+   "bottom": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "Y el gato, <em>tranquilo.</em>"
+    }
+   ]
+  },
+  {
+   "dur": 3,
+   "bg": {
+    "style": "glow"
+   },
+   "product": "src/assets/products/v1000.png",
+   "productTop": 560,
+   "top": [
+    {
+     "type": "title",
+     "size": "l",
+     "text": "TerraMow <em>V1000</em>"
+    }
+   ],
+   "bottom": [
+    {
+     "type": "chips",
+     "items": [
+      "Hasta 1200 m²",
+      "Sin cables",
+      "Triple cámara IA"
+     ],
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "dur": 3.6,
+   "align": "center",
+   "bg": {
+    "style": "glow"
+   },
+   "center": [
+    {
+     "type": "logo"
+    },
+    {
+     "type": "title",
+     "size": "s",
+     "text": "Pedilo para Navidad: <em>escribinos hoy.</em>",
+     "gap": 0.35
+    },
+    {
+     "type": "space",
+     "h": 10
+    },
+    {
+     "type": "wa",
+     "gap": 0.4
+    },
+    {
+     "type": "trust",
+     "items": [
+      "✓ Distribuidores oficiales",
+      "✓ Envíos al país"
+     ]
+    }
+   ]
+  }
+ ],
+ "deco": "navidad",
+ "audio": "media/musica/51-v1000-arbolito.mp3"
+}

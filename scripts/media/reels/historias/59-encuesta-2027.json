@@ -5,7 +5,8 @@
   {
    "dur": 7,
    "bg": {
-    "style": "glow"
+    "clip": "nav-dia",
+    "from": 6
    },
    "top": [
     {
@@ -38,7 +39,8 @@
      "type": "lead",
      "text": "El pasto lo corta el V1000 😉"
     }
-   ]
+   ],
+   "shade": "dark"
   }
  ],
  "deco": "navidad",

@@ -1280,6 +1280,21 @@
       "auto": true
     },
     {
+      "id": "2026-12-20-reel-51-v1000-arbolito",
+      "when": "2026-12-20T19:30:00-03:00",
+      "type": "reel",
+      "file": "reels/51-v1000-arbolito.mp4",
+      "caption": "Llegó el regalo más esperado 🎄🎁\n\nEl TerraMow V1000 ya está debajo del arbolito. Después de las fiestas sale al jardín y corta solo hasta 1200 m², sin cables y con tres cámaras con IA.\n\nSomos distribuidores oficiales de TerraMow: asesoramiento, garantía y envíos a todo el país.\n\nPedilo para Navidad: consultá disponibilidad y precio del día por WhatsApp (link en la bio).\n\n#terramow #v1000 #robotcortacesped #jardin #navidad #regalo",
+      "auto": true
+    },
+    {
+      "id": "2026-12-20-historia-reel-51-v1000-arbolito",
+      "when": "2026-12-20T20:30:00-03:00",
+      "type": "story",
+      "file": "reels/51-v1000-arbolito.mp4",
+      "auto": true
+    },
+    {
       "id": "2026-12-21-reel-47-v1000-plantas",
       "when": "2026-12-21T19:30:00-03:00",
       "type": "reel",
