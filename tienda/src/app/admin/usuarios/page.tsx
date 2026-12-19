@@ -33,11 +33,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       orderBy: [{ role: "asc" }, { name: "asc" }],
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE,
-      select: { id: true, name: true, email: true, phone: true, role: true, active: true, mustChangePassword: true, lastLoginAt: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true, role: true, active: true, isPartner: true, partnerShare: true, mustChangePassword: true, lastLoginAt: true, createdAt: true },
     }),
     db.user.count({ where }),
     db.user.groupBy({ by: ["role"], _count: { _all: true } }),
-    sp.editar ? db.user.findUnique({ where: { id: sp.editar }, select: { id: true, name: true, email: true, phone: true, role: true, active: true } }) : null,
+    sp.editar ? db.user.findUnique({ where: { id: sp.editar }, select: { id: true, name: true, email: true, phone: true, role: true, active: true, isPartner: true, partnerShare: true } }) : null,
   ]);
   const countOf = (r: Role) => counts.find((c) => c.role === r)?._count._all ?? 0;
   const isMe = editing?.id === me.id;
@@ -89,6 +89,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               ) : (
                 <Checkbox name="active" defaultChecked={editing.active} label="Activo" hint="Un usuario inactivo pierde el acceso al instante." />
               )}
+              <Checkbox name="isPartner" defaultChecked={editing.isPartner} label="Es socio" hint="Los socios ven la caja (gastos, ingresos y reparto). Nadie más la ve." />
+              <Field label="Participación en el resultado (%)" htmlFor="edit-share" hint="La suma entre todos los socios tiene que dar 100 %.">
+                <Input id="edit-share" name="partnerShare" type="number" min={0} max={100} step="0.01" defaultValue={Number(editing.partnerShare)} />
+              </Field>
             </ActionForm>
             <ActionForm action={resetUserPassword} submitLabel="Cambiar contraseña" submitVariant="outline" resetOnSuccess>
               <input type="hidden" name="id" value={editing.id} />
@@ -184,6 +188,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   </Td>
                   <Td className="hidden md:table-cell">
                     <Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge>
+                    {u.isPartner && (
+                      <span className="ml-1">
+                        <Badge tone="accent">Socio · {Number(u.partnerShare)} %</Badge>
+                      </span>
+                    )}
                   </Td>
                   <Td>
                     {u.active ? <Badge tone="success">Activo</Badge> : <Badge tone="danger">Inactivo</Badge>}
