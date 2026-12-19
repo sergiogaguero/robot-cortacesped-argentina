@@ -22,7 +22,12 @@ const todayAR = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0,
 export default async function CajaPage() {
   await requirePartner();
   const [partnersRaw, entries, orders, rate] = await Promise.all([
-    db.user.findMany({ where: { isPartner: true, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, partnerShare: true } }),
+    // Socios actuales y también quien dejó de serlo pero tiene movimientos (para que el resumen cierre).
+    db.user.findMany({
+      where: { OR: [{ isPartner: true }, { cashEntries: { some: {} } }] },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, partnerShare: true, isPartner: true, active: true },
+    }),
     db.cashEntry.findMany({
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       select: { id: true, date: true, type: true, concept: true, category: true, amount: true, currency: true, rate: true, usd: true, note: true, partnerId: true, orderId: true, partner: { select: { name: true } } },
@@ -36,12 +41,14 @@ export default async function CajaPage() {
     }),
     getSettings().then(getExchangeRate),
   ]);
-  const partners = partnersRaw.map((p) => ({ id: p.id, name: p.name, share: Number(p.partnerShare) }));
+  const everyone = partnersRaw.map((p) => ({ id: p.id, name: p.name, share: p.isPartner ? Number(p.partnerShare) : 0 }));
+  // En los formularios solo se elige entre socios activos.
+  const partners = partnersRaw.filter((p) => p.isPartner && p.active).map((p) => ({ id: p.id, name: p.name, share: Number(p.partnerShare) }));
   const summary = cashSummary(
     entries.map((e) => ({ type: e.type, usd: Number(e.usd), partnerId: e.partnerId })),
-    partners,
+    everyone,
   );
-  const shares = sharesTotal(partners);
+  const shares = sharesTotal(partnersRaw.filter((p) => p.isPartner).map((p) => ({ share: Number(p.partnerShare) })));
   const withState = orders.map((o) => ({ ...o, state: saleState(o, !!o.cashEntry) }));
   const pending = withState.filter((o) => o.state === "PENDIENTE");
   const review = withState.filter((o) => o.state === "REVISAR");
@@ -77,7 +84,7 @@ export default async function CajaPage() {
       <Card>
         <CardHeader title="Por socio" description="Puso = gastos que pagó + aportes. Se llevó = ingresos que cobró + retiros. Posición = lo que le corresponde recuperar (positivo) o devolver (negativo)." />
         <CardBody className="overflow-x-auto">
-          {partners.length === 0 ? (
+          {everyone.length === 0 ? (
             <p className="text-sm text-muted">Todavía no hay socios marcados. Un administrador los marca en Administración → Usuarios.</p>
           ) : (
             <table className="w-full text-sm">
