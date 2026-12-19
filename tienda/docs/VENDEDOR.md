@@ -55,3 +55,12 @@ Cada persona elige cómo ve el panel: con el botón "☾ Oscuro / ☀ Claro" aba
 **Dictado por voz**: en Chrome, Safari y Samsung Internet aparece el botón del micrófono (🎤) debajo de la caja de texto. Lo que decís queda escrito en la caja para revisarlo y corregirlo antes de enviar; no se envía solo. La conversión de voz a texto la hace el navegador (no tiene costo ni usa el tope de IA); en Chrome el audio pasa por el servicio de dictado de Google. En Firefox el botón no aparece.
 
 **Panel desplegable**: el botón flotante "Asistente" lo abre como un panel al costado (pantalla completa en el celular), sin salir de la pantalla en la que estás. Se cierra con "Cerrar ✕", tocando afuera o con Escape. "Pantalla completa" lleva a Panel → Asistente. **"🗑 Limpiar chat"** borra la conversación (no reinicia el límite de preguntas por hora).
+
+## Caja de los socios (Panel → Socios → Caja)
+
+Solo la ven los usuarios marcados como **socios** (un administrador los marca en Administración → Usuarios → Editar, con su porcentaje de participación; entre todos tienen que sumar 100 %). El asistente no tiene acceso a la caja.
+
+- **Movimientos:** gasto (con categoría y quién lo pagó), ingreso, aporte o retiro de un socio. Cada uno se carga en pesos o dólares; si es en pesos, se guarda la cotización del día (se propone la de la tienda y se puede corregir) y se pasa a dólares.
+- **Ventas a asentar:** los pedidos pagados / en preparación / enviados / entregados que todavía no pasaron a la caja. Para cada uno elegís si entra la venta completa o una comisión (en % o monto fijo) y quién cobró. "No corresponde" lo saca de la lista (se puede volver a traer). Si un pedido asentado después se cancela, aparece un aviso para revisar el ingreso.
+- **Resumen (en dólares):** invertido, ingresos, resultado, saldo de la caja del negocio y, por socio, cuánto puso, cuánto se llevó, su parte del resultado y su posición.
+- **Descargar planilla:** todos los movimientos en CSV.
