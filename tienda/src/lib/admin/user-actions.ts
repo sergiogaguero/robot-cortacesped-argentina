@@ -51,6 +51,9 @@ const updateSchema = z.object({
   phone: z.string().max(40).nullable(),
   role: z.enum(["ADMIN", "SELLER", "CUSTOMER"]),
   active: z.boolean(),
+  /** Socio del negocio: ve la caja. Un cliente no puede ser socio. */
+  isPartner: z.boolean(),
+  partnerShare: z.number().min(0).max(100),
 });
 
 /** Cuántos administradores activos quedarían si se excluye a este usuario. */
@@ -66,8 +69,12 @@ export async function updateUser(_prev: ActionState, fd: FormData): Promise<Acti
     phone: text(fd, "phone") || null,
     role: text(fd, "role"),
     active: checked(fd, "active"),
+    isPartner: checked(fd, "isPartner"),
+    partnerShare: Number(String(fd.get("partnerShare") ?? "0").replace(",", ".") || 0),
   });
-  if (!parsed.success) return fail(zodMessage(parsed.error, LABELS));
+  if (!parsed.success) return fail(zodMessage(parsed.error, { ...LABELS, partnerShare: "Participación" }));
+  if (parsed.data.isPartner && parsed.data.role === "CUSTOMER") return fail("Un cliente no puede ser socio");
+  if (!parsed.data.isPartner) parsed.data.partnerShare = 0;
   const { id, ...data } = parsed.data;
   const target = await db.user.findUnique({ where: { id } });
   if (!target) return fail("El usuario ya no existe");
@@ -79,7 +86,8 @@ export async function updateUser(_prev: ActionState, fd: FormData): Promise<Acti
 
   await db.user.update({ where: { id }, data });
   const changes: Record<string, { from: unknown; to: unknown }> = {};
-  for (const k of ["name", "phone", "role", "active"] as const) if (target[k] !== data[k]) changes[k] = { from: target[k], to: data[k] };
+  for (const k of ["name", "phone", "role", "active", "isPartner"] as const) if (target[k] !== data[k]) changes[k] = { from: target[k], to: data[k] };
+  if (Number(target.partnerShare) !== data.partnerShare) changes.partnerShare = { from: Number(target.partnerShare), to: data.partnerShare };
   await audit(me.id, "user.update", "User", id, changes as never);
   revalidatePath("/admin/usuarios");
   redirect("/admin/usuarios");

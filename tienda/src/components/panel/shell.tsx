@@ -21,6 +21,8 @@ const SELLER_NAV: NavItem[] = [
 /** Solo aparece si la IA y el asistente están activados. */
 const ASSISTANT_ITEM: NavItem = { href: "/panel/asistente", label: "Asistente", icon: "spark" };
 
+const CASH_ITEM: NavItem = { href: "/panel/caja", label: "Caja", icon: "wallet" };
+
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Métricas", icon: "chart" },
   { href: "/admin/redes", label: "Métricas de redes", icon: "heart" },
@@ -54,7 +56,12 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
   const theme = panelTheme(mode, s.branding.theme);
   const assistantOn = s.ai.enabled && s.assistant.enabled;
   const sellerNav = [...(assistantOn ? [ASSISTANT_ITEM] : []), ...SELLER_NAV].map((i) => ({ ...i, badge: badges[i.href] }));
-  const sections = [{ title: "Ventas y CRM", items: sellerNav }, ...(user.role === "ADMIN" ? [{ title: "Administración", items: ADMIN_NAV }] : [])];
+  const sections = [
+    { title: "Ventas y CRM", items: sellerNav },
+    // La caja solo aparece para los socios (y además cada página y acción lo verifica en el servidor).
+    ...(user.isPartner ? [{ title: "Socios", items: [CASH_ITEM] }] : []),
+    ...(user.role === "ADMIN" ? [{ title: "Administración", items: ADMIN_NAV }] : []),
+  ];
   return (
     <div data-theme={theme} className="min-h-dvh bg-bg text-fg lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
