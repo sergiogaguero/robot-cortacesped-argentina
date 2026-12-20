@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-20T00:10:32.688Z",
+  "syncedAt": "2026-12-20T15:10:52.339Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1256,13 +1256,21 @@
     "2026-12-19-historia-55-v1000-siesta#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/55-v1000-siesta.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
       "intento": "2026-12-19T19:39:42.387Z"
+    },
+    "2026-12-20-carrusel-16-v1000-regalo": {
+      "mediaId": "18423885535085119",
+      "publicado": "2026-12-20T14:18:46.747Z"
+    },
+    "2026-12-20-carrusel-16-v1000-regalo#fb": {
+      "mediaId": "1308202005717410_122136458949481134",
+      "publicado": "2026-12-20T14:18:58.720Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "157 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
+      "detail": "158 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
     },
     {
       "cls": "warn",
