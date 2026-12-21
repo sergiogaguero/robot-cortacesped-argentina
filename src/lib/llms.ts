@@ -50,7 +50,7 @@ export async function llmsTxt(): Promise<string> {
     "",
     ...products.map((p) => `- [${p.name}](${url(`/productos/${p.slug}`)}): ${p.tagline}. ${p.navigation}; hasta ${p.coverageM2} m²${p.fit.runtimeMin ? `, ${p.fit.runtimeMin} minutos por carga` : ""}, pendientes de hasta ${p.fit.maxSlopeDeg}°; ${precio(p)}.`),
     `- [Todos los modelos y precios](${url("/productos")}): comparativa de superficie, tecnología, pendiente y precio.`,
-    `- [TerraMow V600 vs V1000](${url("/productos/v600-vs-v1000")}): cuál elegir según el tamaño del jardín.`,
+    ...(["v600", "v1000"].every((s) => products.some((p) => p.slug === s)) ? [`- [TerraMow V600 vs V1000](${url("/productos/v600-vs-v1000")}): cuál elegir según el tamaño del jardín.`] : []),
     "",
     "## Guías",
     "",

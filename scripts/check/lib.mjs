@@ -13,11 +13,11 @@ export function walk(dir, exts) {
 }
 
 export function htmlFiles(distDir) {
-  return walk(distDir, [".html"]).map((file) => ({
-    file,
-    rel: relative(distDir, file).replaceAll("\\", "/"),
-    root: parse(readFileSync(file, "utf8")),
-  }));
+  return walk(distDir, [".html"])
+    .map((file) => ({ file, html: readFileSync(file, "utf8") }))
+    // Las páginas de redirección (Astro.redirect: modelo que el CRM no publica) no son páginas reales: no se revisan.
+    .filter(({ html }) => !/<meta http-equiv="refresh"/i.test(html))
+    .map(({ file, html }) => ({ file, rel: relative(distDir, file).replaceAll("\\", "/"), root: parse(html) }));
 }
 
 /** ¿Existe en dist el recurso al que apunta una URL interna (/a, /a/, /a.html, /img.png)? */

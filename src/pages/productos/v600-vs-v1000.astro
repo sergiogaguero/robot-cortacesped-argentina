@@ -16,7 +16,8 @@ import { absoluteUrl } from "@/lib/seo";
 
 // Comparativa de la línea residencial de TerraMow; la de todas las marcas está en /productos.
 const productEntries = (await getCollection("products", ({ data }) => ["v600", "v1000"].includes(data.slug)));
-if (productEntries.length !== 2) throw new Error(`Faltan el V600 o el V1000: hay ${productEntries.map((p) => p.id).join(", ")}`);
+// El CRM decide qué modelos se publican: si el V600 o el V1000 no está, la comparativa no tiene sentido y lleva al que quede.
+if (productEntries.length !== 2) return Astro.redirect(productEntries[0] ? `/productos/${productEntries[0].data.slug}` : "/productos");
 const products = productEntries.sort((a, b) => a.data.coverageM2 - b.data.coverageM2).map((e) => e.data);
 const [v600, v1000] = products;
 const publishedIds = (await getCollection("blog", ({ data }) => !data.draft)).map((post) => post.id);

@@ -1284,9 +1284,9 @@
   },
   "health": [
     {
-      "cls": "ok",
+      "cls": "warn",
       "label": "Instagram publicando",
-      "detail": "160 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
+      "detail": "160 publicaciones; fallaron el reel del 20/12 “Llegó el regalo más esperado” y su historia (el sitio no se publicaba). Arreglado el 20/12 a la noche; se reintentan solos hasta las 01:30."
     },
     {
       "cls": "warn",
@@ -1391,6 +1391,10 @@
     {
       "date": "18 dic",
       "text": "Videos navideños nuevos del dueño (V1000 con un duende arriba, alrededor del árbol de Navidad; de día, al atardecer y con luces; con el gato). Nuevo reel “Llegó el regalo más esperado” (20/12) y tomas nuevas en los reels del 18, 21, 23, 27 y 30/12 y en las historias del 22, 24, 28 y 31/12, cada uno con una toma distinta."
+    },
+    {
+      "date": "20 dic",
+      "text": "El reel del 20/12 y su historia fallaron (el video daba 404): desde el 18/12 el sitio no se publicaba porque el CRM dejó de publicar el V600 y la comparativa V600 vs V1000 cortaba el build. Arreglado: si falta un modelo, su página y la comparativa llevan a /productos. Además, el deploy ya no sube los videos de publicaciones que ya salieron (de ~695 MB a ~130 MB)."
     }
   ]
 }

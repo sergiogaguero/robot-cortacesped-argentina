@@ -20,15 +20,22 @@ import { absoluteUrl } from "@/lib/seo";
 
 export async function getStaticPaths() {
   const products = await getProducts();
-  return products.map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
+  // Fichas que el CRM no publica (modelo archivado o sin stock en la tienda): su URL lleva a /productos, así los links
+  // viejos (guías, redes, Google) no quedan rotos.
+  const publicados = new Set(products.map((e) => e.data.slug));
+  const fichas = Object.values(import.meta.glob<{ default: { slug: string } }>("/src/content/products/*.json", { eager: true })).map((m) => m.default.slug);
+  const retirados = fichas.filter((slug) => !publicados.has(slug)).map((slug) => ({ params: { slug }, props: { entry: null as unknown as (typeof products)[number], retirado: true } }));
+  return [...products.map((entry) => ({ params: { slug: entry.data.slug }, props: { entry, retirado: false } })), ...retirados];
 }
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
-const { entry } = Astro.props as Props;
+const { entry, retirado } = Astro.props as Props;
+if (retirado) return Astro.redirect("/productos");
 const p = entry.data;
 const all = (await getProducts()).map((e) => e.data);
 // Comparativa más útil: la de la misma línea si existe, si no la de todos los modelos.
-const compare = p.brand === "TerraMow" ? { href: "/productos/v600-vs-v1000", label: "¿Dudás entre el V600 y el V1000? Mirá la comparativa" } : { href: "/productos", label: "Compará todos los modelos y precios" };
+const ambosV = (await getCollection("products", ({ data }) => ["v600", "v1000"].includes(data.slug))).length === 2;
+const compare = p.brand === "TerraMow" && ambosV ? { href: "/productos/v600-vs-v1000", label: "¿Dudás entre el V600 y el V1000? Mirá la comparativa" } : { href: "/productos", label: "Compará todos los modelos y precios" };
 const publishedIds = (await getCollection("blog", ({ data }) => !data.draft)).map((post) => post.id);
 const faqs = withPublishedLinks(
   (await getCollection("faq", ({ data }) => data.scope.includes(p.slug))).sort((a, b) => a.data.order - b.data.order).map((f) => f.data),

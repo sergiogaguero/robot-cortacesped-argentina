@@ -3,9 +3,11 @@ import { Image } from "astro:assets";
 import logo from "@/assets/logo.png";
 import IconInstagram from "@/components/icons/IconInstagram.astro";
 import { site } from "@/config/site";
+import { getCollection } from "astro:content";
 import { getBrands } from "@/lib/products";
 
 const brands = await getBrands();
+const ambosV = (await getCollection("products", ({ data }) => ["v600", "v1000"].includes(data.slug))).length === 2;
 
 const year = new Date().getFullYear();
 const linkCls = "text-sm text-muted-foreground transition-colors hover:text-primary";
@@ -23,7 +25,7 @@ const linkCls = "text-sm text-muted-foreground transition-colors hover:text-prim
         <h2 class="mb-4 font-semibold">Enlaces</h2>
         <ul class="space-y-3">
           <li><a href="/productos" class={linkCls}>Productos y precios</a></li>
-          <li><a href="/productos/v600-vs-v1000" class={linkCls}>Comparativa V600 vs V1000</a></li>
+          {ambosV && <li><a href="/productos/v600-vs-v1000" class={linkCls}>Comparativa V600 vs V1000</a></li>}
           <li><a href="/tecnologia" class={linkCls}>Tecnología</a></li>
           <li><a href="/blog" class={linkCls}>Guías</a></li>
           <li><a href="/preguntas-frecuentes" class={linkCls}>Preguntas frecuentes</a></li>
