@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-21T00:10:45.478Z",
+  "syncedAt": "2026-12-21T00:39:27.895Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1266,32 +1266,32 @@
       "publicado": "2026-12-20T14:18:58.720Z"
     },
     "2026-12-20-reel-51-v1000-arbolito": {
-      "error": "https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4 responde 404: ¿está publicado el sitio con public/redes/?",
-      "intento": "2026-12-20T23:40:31.917Z"
+      "mediaId": "17918063772488025",
+      "publicado": "2026-12-21T00:37:45.111Z"
     },
     "2026-12-20-reel-51-v1000-arbolito#fb": {
-      "error": "https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4 responde 404: ¿está publicado el sitio con public/redes/?",
-      "intento": "2026-12-20T23:40:32.089Z"
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-21T00:37:48.321Z"
     },
     "2026-12-20-historia-reel-51-v1000-arbolito": {
-      "error": "https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4 responde 404: ¿está publicado el sitio con public/redes/?",
-      "intento": "2026-12-20T23:40:32.161Z"
+      "mediaId": "18118265759233018",
+      "publicado": "2026-12-21T00:38:28.217Z"
     },
     "2026-12-20-historia-reel-51-v1000-arbolito#fb": {
-      "error": "https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4 responde 404: ¿está publicado el sitio con public/redes/?",
-      "intento": "2026-12-20T23:40:32.332Z"
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-21T00:38:30.281Z"
     }
   },
   "health": [
     {
-      "cls": "warn",
+      "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "160 publicaciones; fallaron el reel del 20/12 “Llegó el regalo más esperado” y su historia (el sitio no se publicaba). Arreglado el 20/12 a la noche; se reintentan solos hasta las 01:30."
+      "detail": "160 publicaciones salieron en Instagram. El reel del 20/12 y su historia salieron 2 h tarde (21:37) porque el sitio no se publicaba desde el 18/12; ya está arreglado."
     },
     {
       "cls": "warn",
-      "label": "Facebook: falta un permiso",
-      "detail": "Meta rechaza las publicaciones por falta de pages_manage_posts. Instagram no se ve afectado."
+      "label": "Facebook: lo bloquea robots.txt (Cloudflare)",
+      "detail": "Desde el 20/12 el error cambió: Facebook ya intenta bajar el video pero Cloudflare lo frena con el robots.txt administrado (bloquea meta-externalagent). Se arregla en Cloudflare → AI Crawl Control / Bots: desactivar el robots.txt administrado o permitir meta-externalagent."
     },
     {
       "cls": "ok",
