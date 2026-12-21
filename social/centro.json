@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-21T00:39:27.895Z",
+  "syncedAt": "2026-12-21T15:10:31.404Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1271,7 +1271,7 @@
     },
     "2026-12-20-reel-51-v1000-arbolito#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-21T00:37:48.321Z"
+      "intento": "2026-12-21T04:16:38.059Z"
     },
     "2026-12-20-historia-reel-51-v1000-arbolito": {
       "mediaId": "18118265759233018",
@@ -1279,7 +1279,7 @@
     },
     "2026-12-20-historia-reel-51-v1000-arbolito#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-21T00:38:30.281Z"
+      "intento": "2026-12-21T05:16:55.868Z"
     }
   },
   "health": [
