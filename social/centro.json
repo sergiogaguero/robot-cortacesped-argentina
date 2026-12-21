@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-20T15:10:52.339Z",
+  "syncedAt": "2026-12-21T00:10:45.478Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1264,13 +1264,29 @@
     "2026-12-20-carrusel-16-v1000-regalo#fb": {
       "mediaId": "1308202005717410_122136458949481134",
       "publicado": "2026-12-20T14:18:58.720Z"
+    },
+    "2026-12-20-reel-51-v1000-arbolito": {
+      "error": "https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4 responde 404: ¿está publicado el sitio con public/redes/?",
+      "intento": "2026-12-20T23:40:31.917Z"
+    },
+    "2026-12-20-reel-51-v1000-arbolito#fb": {
+      "error": "https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4 responde 404: ¿está publicado el sitio con public/redes/?",
+      "intento": "2026-12-20T23:40:32.089Z"
+    },
+    "2026-12-20-historia-reel-51-v1000-arbolito": {
+      "error": "https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4 responde 404: ¿está publicado el sitio con public/redes/?",
+      "intento": "2026-12-20T23:40:32.161Z"
+    },
+    "2026-12-20-historia-reel-51-v1000-arbolito#fb": {
+      "error": "https://www.robotscortacesped.com.ar/redes/reels/51-v1000-arbolito.mp4 responde 404: ¿está publicado el sitio con public/redes/?",
+      "intento": "2026-12-20T23:40:32.332Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "158 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
+      "detail": "160 publicaciones salieron en Instagram, sin fallas. Campaña V1000 de diciembre en marcha."
     },
     {
       "cls": "warn",
