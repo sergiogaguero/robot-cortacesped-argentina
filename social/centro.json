@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-22T00:10:34.604Z",
+  "syncedAt": "2026-12-22T15:10:34.873Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1287,7 +1287,7 @@
     },
     "2026-12-21-reel-47-v1000-plantas#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/47-v1000-plantas.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-21T23:39:48.764Z"
+      "intento": "2026-12-22T04:15:42.811Z"
     },
     "2026-12-21-historia-reel-47-v1000-plantas": {
       "mediaId": "17891381235500873",
@@ -1295,7 +1295,7 @@
     },
     "2026-12-21-historia-reel-47-v1000-plantas#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/47-v1000-plantas.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-21T23:40:28.321Z"
+      "intento": "2026-12-22T05:14:45.794Z"
     }
   },
   "health": [
