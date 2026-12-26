@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-26T00:10:37.254Z",
+  "syncedAt": "2026-12-26T15:10:36.756Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1328,13 +1328,21 @@
     "2026-12-24-historia-57-feliz-navidad#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/57-feliz-navidad.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
       "intento": "2026-12-24T19:39:36.713Z"
+    },
+    "2026-12-26-historia-58-v1000-lluvia": {
+      "mediaId": "17952149406367076",
+      "publicado": "2026-12-26T14:13:08.312Z"
+    },
+    "2026-12-26-historia-58-v1000-lluvia#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/58-v1000-lluvia.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-26T14:39:30.572Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "166 publicaciones salieron en Instagram. Campaña V1000 de diciembre en marcha (el reel del 20/12 salió 2 h tarde por el deploy, ya arreglado)."
+      "detail": "167 publicaciones salieron en Instagram. Campaña V1000 de diciembre en marcha (el reel del 20/12 salió 2 h tarde por el deploy, ya arreglado)."
     },
     {
       "cls": "warn",
