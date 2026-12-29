@@ -148,6 +148,18 @@ export const settingsSchema = z.object({
       confirmToCustomer: bool(true),
       /** Resumen "Para hoy" por email a cada vendedor (todas las mañanas) */
       dailyDigest: bool(true),
+      /** Avisos push en los dispositivos del equipo (se activan en Mi perfil) */
+      push: z
+        .object({
+          /** Avisar por cada mensaje nuevo de Instagram o Messenger */
+          newMessage: bool(true),
+          /** Horario con sonido, en hora de Argentina. Fuera de ese horario el aviso llega en silencio. */
+          soundFrom: z.number().int().min(0).max(23).default(9),
+          soundTo: z.number().int().min(1).max(24).default(21),
+          /** Minutos mínimos entre dos avisos de la misma charla sin contestar */
+          minGapMin: z.number().int().min(0).max(1440).default(10),
+        })
+        .default({}),
     })
     .default({}),
 

@@ -9,6 +9,7 @@ import {
   saveFeatureSettings,
   saveIntegrationSettings,
   saveNotificationSettings,
+  savePushSettings,
   saveAiSettings,
   saveAssistantSettings,
   saveCatalogSource,
@@ -635,6 +636,25 @@ export function NotificationsTab({ s, provider, adminEmail, notifyEmails }: { s:
               label="Resumen “Para hoy” a cada vendedor"
               hint="Todas las mañanas (≈ 7:40): seguimientos, mensajes sin responder, leads y pedidos sin contactar. Requiere CRON_SECRET."
             />
+          </ActionForm>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Avisos en el celular" description="Cada persona los activa en Mi perfil → Avisos en este dispositivo." />
+        <CardBody>
+          <ActionForm action={savePushSettings}>
+            <Checkbox name="newMessage" defaultChecked={s.push.newMessage} label="Avisar por cada mensaje nuevo de Instagram o Messenger" />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Con sonido desde (hora)" htmlFor="soundFrom" hint="Fuera de horario llega en silencio">
+                <Input id="soundFrom" name="soundFrom" type="number" min={0} max={23} defaultValue={s.push.soundFrom} />
+              </Field>
+              <Field label="Con sonido hasta (hora)" htmlFor="soundTo">
+                <Input id="soundTo" name="soundTo" type="number" min={1} max={24} defaultValue={s.push.soundTo} />
+              </Field>
+              <Field label="Minutos entre avisos" htmlFor="minGapMin" hint="De una misma charla sin contestar">
+                <Input id="minGapMin" name="minGapMin" type="number" min={0} max={1440} defaultValue={s.push.minGapMin} />
+              </Field>
+            </div>
           </ActionForm>
         </CardBody>
       </Card>

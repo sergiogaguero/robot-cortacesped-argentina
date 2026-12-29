@@ -2,6 +2,8 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { upsertLead } from "./leads";
+import { pushAlEquipo, pushConfigurado } from "./push";
+import { avisoMensaje, debeAvisar, enHorario } from "./push-core";
 import { getSettings } from "./settings";
 import type { Settings } from "./settings-schema";
 import { getInstagramAccountId, getMediaInfo, getParticipantProfile } from "./social-graph";
@@ -98,6 +100,27 @@ export async function handleSocialMessage(m: ParsedMessage) {
   if (inbound && cfg.createLeads && !conv.leadId) {
     await createLeadForConversation(conv.id, settings).catch((e) => logError("social_lead_error", conv.id, e));
   }
+
+  if (inbound && !m.deleted) await avisarMensajeNuevo(conv.id, preview, settings).catch((e) => logError("social_push_error", conv.id, e));
+}
+
+/** Aviso push al equipo por un mensaje entrante. */
+async function avisarMensajeNuevo(conversationId: string, preview: string, settings: Settings) {
+  const cfg = settings.notifications.push;
+  if (!cfg.newMessage || !pushConfigurado()) return;
+  const conv = await db.socialConversation.findUniqueOrThrow({ where: { id: conversationId } });
+  const ahora = new Date();
+  const contestado = conv.lastPushAt
+    ? (await db.socialMessage.count({ where: { conversationId, direction: "OUTBOUND", createdAt: { gt: conv.lastPushAt } } })) > 0
+    : false;
+  if (!debeAvisar({ ultimoAvisoAt: conv.lastPushAt, contestadoDesdeUltimoAviso: contestado }, ahora, cfg.minGapMin)) return;
+  // Si llegan varios mensajes a la vez, solo el primero que marca la charla manda el aviso.
+  const { count } = await db.socialConversation.updateMany({ where: { id: conversationId, lastPushAt: conv.lastPushAt }, data: { lastPushAt: ahora } });
+  if (!count) return;
+  const instagram = conv.platform === "INSTAGRAM";
+  const nombre = conv.participantName ?? (conv.participantUsername ? `@${conv.participantUsername}` : "Cliente nuevo");
+  const aviso = avisoMensaje({ id: conv.id, nombre, red: instagram ? "Instagram" : "Messenger", texto: preview });
+  await pushAlEquipo({ ...aviso, silencioso: !enHorario(ahora, cfg.soundFrom, cfg.soundTo) });
 }
 
 /** Crea (o reutiliza) el lead de una conversación. Devuelve su ID. */

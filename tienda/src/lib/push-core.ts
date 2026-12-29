@@ -23,6 +23,12 @@ export function avisoMensaje(c: { id: string; nombre: string; red: string; texto
   };
 }
 
+/** Varios mensajes seguidos de la misma persona dan un solo aviso, salvo que en el medio ya le hayamos contestado. */
+export function debeAvisar(c: { ultimoAvisoAt: Date | null; contestadoDesdeUltimoAviso: boolean }, ahora: Date, minGapMin: number): boolean {
+  if (!c.ultimoAvisoAt || c.contestadoDesdeUltimoAviso) return true;
+  return ahora.getTime() - c.ultimoAvisoAt.getTime() >= minGapMin * 60_000;
+}
+
 /** Servicios de avisos de Chrome / Samsung / Edge, Firefox y Safari. */
 const PUSH_HOSTS = ["googleapis.com", "google.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"];
 

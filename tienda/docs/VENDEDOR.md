@@ -48,6 +48,15 @@ Un chat para preguntarle al panel en lenguaje natural. También se abre con el b
 
 **Límites** (Admin → Configuración → IA → Asistente del vendedor): preguntas por hora por persona, largo de la pregunta, pasos por pregunta, intercambios que recuerda y resultados por búsqueda. El gasto cuenta para el tope mensual de IA. La conversación es privada de cada persona y se borra con "Nueva conversación".
 
+## App y avisos en el celular
+
+1. Entrá al panel desde Chrome en el celular y tocá **Instalar app** (en Hoy o en Mi perfil). En iPhone: Compartir → Agregar a inicio.
+2. Abrí la app, entrá en **Mi perfil → Avisos en este dispositivo** y tocá **Activar avisos acá**. Con **Probar aviso** verificás que llegue.
+
+Cada mensaje nuevo de Instagram o Messenger manda un aviso que abre esa charla. Si la persona escribe varias veces seguidas y nadie contestó, no se repite por 10 minutos. De 9 a 21 suena; fuera de ese horario llega en silencio. Se cambia en Admin → Configuración → Notificaciones.
+
+Si cambiás de celular o lo prestás, quitá el dispositivo desde Mi perfil: cerrar la sesión no apaga los avisos. Un administrador puede quitar los de cualquier persona.
+
 ## Modo claro u oscuro
 
 Cada persona elige cómo ve el panel: con el botón "☾ Oscuro / ☀ Claro" abajo del menú, o en Mi perfil → Apariencia. Por defecto es claro. La preferencia se guarda en la cuenta (vale en cualquier dispositivo) y no cambia la tienda pública.
