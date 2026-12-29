@@ -4,7 +4,7 @@ import { getSettings } from "./settings";
 import { emailLayout, escapeHtml, sendMail } from "./email";
 import { env } from "./env";
 import { formatMoney, type Currency } from "./pricing";
-import { LEAD_SOURCE_LABEL, orderCode, PAYMENT_METHOD_LABEL, SHIPPING_METHOD_LABEL, whatsappLink } from "./format";
+import { LEAD_SOURCE_LABEL, orderCode, PAYMENT_METHOD_LABEL, SHIPPING_METHOD_LABEL, timeAgo, whatsappLink } from "./format";
 
 /** Destinatarios del equipo: los de la configuración, o si no hay, los admins y vendedores activos. */
 async function teamRecipients(): Promise<string[]> {
@@ -79,6 +79,24 @@ export async function notifyNewOrder(orderId: string) {
   }
 
   await Promise.allSettled(tasks);
+}
+
+/** Email por las charlas "Para atender" que nadie tomó. Devuelve si salió. */
+export async function notifyPendingAttention(cs: { id: string; nombre: string; motivo: string | null; desde: Date }[]): Promise<boolean> {
+  const settings = await getSettings();
+  const una = cs.length === 1;
+  const r = await sendMail({
+    to: await teamRecipients(),
+    subject: una ? `⏰ Sin atender: ${cs[0]!.nombre}` : `⏰ ${cs.length} charlas para atender`,
+    html: emailLayout({
+      storeName: settings.store.name,
+      title: una ? "Una charla espera respuesta" : `${cs.length} charlas esperan respuesta`,
+      intro: "Nadie las tomó todavía en Mensajes de redes.",
+      rows: cs.slice(0, 20).map((c) => [c.nombre, `${escapeHtml(c.motivo ?? "")} · ${timeAgo(c.desde)}`] as [string, string]),
+      cta: { label: "Abrir Para atender", url: `${env.appUrl}/panel/redes?atender=1${una ? `&c=${cs[0]!.id}` : ""}` },
+    }),
+  });
+  return r.sent;
 }
 
 export async function notifyNewLead(leadId: string) {

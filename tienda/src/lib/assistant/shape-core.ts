@@ -5,7 +5,8 @@
  */
 import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, SHIPPING_METHOD_LABEL, SOCIAL_PLATFORM_LABEL, formatDate, orderCode } from "@/lib/format";
 import { ACTIVITY_LABEL } from "@/lib/panel/common";
-import { canPrivateReply } from "@/lib/social-parse";
+import { awaitingReply } from "@/lib/panel/social-search";
+import { canPrivateReply, tiempoRestante } from "@/lib/social-parse";
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = { PENDING: "Pendiente", PAID: "Pagado", REFUNDED: "Devuelto" };
 
@@ -68,6 +69,8 @@ export function conversationRow(c: {
   participantUsername: string | null;
   lastInboundAt: Date | null;
   lastMessageAt: Date;
+  adWindowUntil: Date | null;
+  resolvedAt?: Date | null;
   lastMessagePreview: string | null;
   lead: { id: string } | null;
 }) {
@@ -80,7 +83,9 @@ export function conversationRow(c: {
     ultimoMensaje: clip(c.lastMessagePreview),
     ultimoRecibido: when(c.lastInboundAt),
     /** El último mensaje de la conversación es de la persona */
-    sinResponder: Boolean(c.lastInboundAt && c.lastMessageAt.getTime() <= c.lastInboundAt.getTime()),
+    sinResponder: awaitingReply(c),
+    /** Plazo de Meta para contestar desde el panel; null = vencido */
+    tiempoParaResponder: tiempoRestante(c),
     leadId: c.lead?.id ?? null,
   };
 }

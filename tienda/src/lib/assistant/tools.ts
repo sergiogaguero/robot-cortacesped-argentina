@@ -6,7 +6,7 @@ import { dayBoundAR, monthStartAR, todayYmdAR } from "@/lib/panel/common";
 import { listSellers, phoneDigitIds } from "@/lib/panel/queries";
 import { getTodayData } from "@/lib/panel/today";
 import { actionSummary, commentReplyLine, isActionType, type ActionType } from "./actions-core";
-import { canPrivateReply, canReply } from "@/lib/social-parse";
+import { canPrivateReply, canReply, tiempoRestante } from "@/lib/social-parse";
 import { asData, asDataList } from "./format-core";
 import { checkProductEdit, PRODUCT_STATUS_LABEL, productChangeLines, productCreateLines, type ProductChanges } from "./product-core";
 import { loadProductSnapshot } from "./product-snapshot";
@@ -62,6 +62,8 @@ const CONVERSATION_SELECT = {
   participantName: true,
   participantUsername: true,
   lastInboundAt: true,
+  adWindowUntil: true,
+  resolvedAt: true,
   lastMessageAt: true,
   lastMessagePreview: true,
   lead: { select: { id: true } },
@@ -221,9 +223,9 @@ async function proposeAction(type: ActionType, input: Record<string, unknown>, u
       break;
     }
     case "responder_mensaje": {
-      const conv = await db.socialConversation.findUnique({ where: { id: String(input.conversacionId) }, select: { platform: true, participantName: true, participantUsername: true, lastInboundAt: true } });
+      const conv = await db.socialConversation.findUnique({ where: { id: String(input.conversacionId) }, select: { platform: true, participantName: true, participantUsername: true, lastInboundAt: true, adWindowUntil: true } });
       if (!conv) return notFound("esa conversación");
-      if (!canReply(conv.lastInboundAt)) return fail("Pasaron más de 24 horas desde el último mensaje de esa persona: Meta no deja responder desde el panel. Hay que contestar desde la app de Instagram o de Facebook.");
+      if (!canReply(conv)) return fail("Venció el plazo de Meta para contestarle a esa persona: ya no deja responder desde el panel. Hay que contestar desde la app de Instagram o de Facebook.");
       target = `${conv.participantName ?? conv.participantUsername ?? "sin nombre"} (${SOCIAL_PLATFORM_LABEL[conv.platform] ?? conv.platform})`;
       break;
     }
@@ -304,12 +306,13 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
           totalPendientes: t.total,
           seguimientosDeLeads: t.leadFollowUps.slice(0, take).map((l) => ({ id: l.id, enlace: `/panel/leads/${l.id}`, nombre: l.name ?? "(sin nombre)", interes: l.productInterest, nota: l.nextFollowUpNote, asignado: l.assignedTo?.name ?? "Sin asignar" })),
           seguimientosDePedidos: t.orderFollowUps.slice(0, take).map((o) => ({ id: o.id, enlace: `/panel/pedidos/${o.id}`, cliente: o.name, nota: o.nextFollowUpNote, asignado: o.assignedTo?.name ?? "Sin asignar" })),
-          mensajesSinResponder: t.unanswered.slice(0, take).map((c) => ({ id: c.id, enlace: `/panel/redes?c=${c.id}`, persona: c.participantName ?? c.participantUsername ?? "(sin nombre)", ultimoMensaje: clip(c.lastMessagePreview), dentroDeLas24h: Boolean(c.lastInboundAt && c.lastInboundAt >= t.dayAgo) })),
+          paraAtender: t.attention.slice(0, take).map((c) => ({ id: c.id, enlace: `/panel/redes?atender=1&c=${c.id}`, persona: c.participantName ?? c.participantUsername ?? "(sin nombre)", motivo: c.attentionReason, ultimoMensaje: clip(c.lastMessagePreview), loTomo: c.claimedBy?.name ?? null, tiempoParaResponder: tiempoRestante(c) })),
+          mensajesSinResponder: t.unanswered.slice(0, take).map((c) => ({ id: c.id, enlace: `/panel/redes?c=${c.id}`, persona: c.participantName ?? c.participantUsername ?? "(sin nombre)", ultimoMensaje: clip(c.lastMessagePreview), tiempoParaResponder: tiempoRestante(c) })),
           mensajesSinResponderMasViejos: t.unansweredOlder,
           leadsNuevosSinContactar: t.newLeads.slice(0, take).map((l) => ({ id: l.id, enlace: `/panel/leads/${l.id}`, nombre: l.name ?? "(sin nombre)", interes: l.productInterest, asignado: l.assignedTo?.name ?? "Sin asignar" })),
           pedidosNuevosSinContactar: t.newOrders.slice(0, take).map((o) => ({ id: o.id, enlace: `/panel/pedidos/${o.id}`, cliente: o.name, asignado: o.assignedTo?.name ?? "Sin asignar" })),
           comentariosPendientes: t.pendingCommentsCount,
-          cantidades: { seguimientosDeLeads: t.leadFollowUps.length, seguimientosDePedidos: t.orderFollowUps.length, mensajesSinResponder: t.unanswered.length, leadsNuevos: t.newLeads.length, pedidosNuevos: t.newOrders.length },
+          cantidades: { paraAtender: t.attention.length, seguimientosDeLeads: t.leadFollowUps.length, seguimientosDePedidos: t.orderFollowUps.length, mensajesSinResponder: t.unanswered.length, leadsNuevos: t.newLeads.length, pedidosNuevos: t.newOrders.length },
         }),
       };
     }

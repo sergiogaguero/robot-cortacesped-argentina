@@ -1,0 +1,28 @@
+# Segundo aviso de las charlas "Para atender" que nadie tomó: le pide a la tienda que revise la lista.
+# Necesita el secreto CRON_SECRET, con el mismo valor que la variable CRON_SECRET de la tienda en Vercel.
+# GitHub solo corre los "schedule" desde la rama principal, y puede demorarlos unos minutos.
+name: Tienda · segundo aviso
+
+on:
+  schedule:
+    - cron: "3-59/5 * * * *" # cada 5 min; de noche la tienda no avisa (horario en Admin → Configuración → Notificaciones)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tienda-atencion
+  cancel-in-progress: false
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Revisar la lista
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          URL: https://robots-cortacesped-tienda.vercel.app/api/cron/atencion
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "::notice::Falta el secreto CRON_SECRET: no se revisó la lista"; exit 0; fi
+          curl -fsS --max-time 60 --retry 2 -H "Authorization: Bearer $CRON_SECRET" "$URL"

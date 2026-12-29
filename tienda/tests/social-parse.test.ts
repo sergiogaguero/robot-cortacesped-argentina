@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canReply, messagePreview, parseSocialWebhook, toDate } from "@/lib/social-parse";
+import { canReply, finPlazoAnuncio, messagePreview, parseSocialWebhook, plazoRespuesta, toDate } from "@/lib/social-parse";
 
 const IG = "17841400000000000";
 const PAGE = "1308202005717410";
@@ -70,11 +70,36 @@ describe("webhooks de redes", () => {
 
   it("ventana de 24 h y fechas en segundos o milisegundos", () => {
     const now = Date.now();
-    expect(canReply(new Date(now - 3600_000), now)).toBe(true);
-    expect(canReply(new Date(now - 25 * 3600_000), now)).toBe(false);
-    expect(canReply(null, now)).toBe(false);
+    const conv = (h: number, adWindowUntil: Date | null = null) => ({ lastInboundAt: new Date(now - h * 3600_000), adWindowUntil });
+    expect(canReply(conv(1), now)).toBe(true);
+    expect(canReply(conv(25), now)).toBe(false);
+    expect(canReply(conv(25, new Date(now + 1000)), now)).toBe(true); // vino de un anuncio
+    expect(canReply({ lastInboundAt: null, adWindowUntil: null }, now)).toBe(false);
     expect(toDate(1796332139).getTime()).toBe(1796332139000);
     expect(toDate(1796332139000).getTime()).toBe(1796332139000);
+  });
+
+  it("reconoce a quien llegó por un anuncio, con el dato en el mensaje o en el evento", () => {
+    const desdeAnuncio = (message: object, extra: object = {}) =>
+      parseSocialWebhook({ object: "page", entry: [{ id: PAGE, messaging: [{ sender: { id: "5" }, recipient: { id: PAGE }, timestamp: 1, message: { mid: "a", text: "Hola", ...message }, ...extra }] }] }).messages[0]!.fromAd;
+    expect(desdeAnuncio({ referral: { source: "ADS", ad_id: "1" } })).toBe(true);
+    expect(desdeAnuncio({}, { referral: { source: "ADS" } })).toBe(true);
+    expect(desdeAnuncio({ referral: { source: "SHORTLINK" } })).toBe(false);
+    expect(desdeAnuncio({})).toBe(false);
+  });
+
+  it("plazo para responder: el mayor entre 24 h del último mensaje y 7 días del anuncio", () => {
+    const dia = 86400_000;
+    const t0 = new Date("2026-12-30T15:00:00Z");
+    const en = (d: number) => new Date(t0.getTime() + d * dia);
+    expect(plazoRespuesta({ lastInboundAt: t0, adWindowUntil: en(7) })).toEqual(en(7));
+    expect(plazoRespuesta({ lastInboundAt: t0, adWindowUntil: null })).toEqual(en(1));
+    expect(plazoRespuesta({ lastInboundAt: en(6.5), adWindowUntil: en(7) })).toEqual(en(7.5));
+    expect(plazoRespuesta({ lastInboundAt: null, adWindowUntil: null })).toBeNull();
+    // cuenta desde el primer mensaje del anuncio; otro anuncio con el plazo vencido lo renueva
+    expect(finPlazoAnuncio(null, t0)).toEqual(en(7));
+    expect(finPlazoAnuncio(en(7), en(3))).toEqual(en(7));
+    expect(finPlazoAnuncio(en(7), en(10))).toEqual(en(17));
   });
 
   it("descarta objetos desconocidos", () => {

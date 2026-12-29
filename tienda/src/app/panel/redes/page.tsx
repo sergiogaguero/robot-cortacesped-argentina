@@ -1,15 +1,16 @@
 import Link from "next/link";
-import type { Prisma, SocialPlatform } from "@prisma/client";
+import type { Prisma, SocialPlatform, SocialStage } from "@prisma/client";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, ExternalButton, Input, LeadStatusBadge, LinkButton, PageHeader, cn } from "@/components/ui";
 import { FilterTabs } from "@/components/panel/pagination";
-import { CreateSocialLeadButton, ImportHistoryButton, SocialReplyForm } from "@/components/panel/social-forms";
+import { AttentionBar, CreateSocialLeadButton, ImportHistoryButton, SocialReplyForm } from "@/components/panel/social-forms";
+import { ordenar } from "@/lib/attention-core";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
 import { awaitingReply, cleanQuery, conversationSearchWhere } from "@/lib/panel/social-search";
 import { getSettings } from "@/lib/settings";
-import { canReply, REPLY_WINDOW_MS } from "@/lib/social-parse";
+import { canReply, PLAZO_VENCIDO, tiempoRestante } from "@/lib/social-parse";
 import { getQuickReplyData } from "@/lib/quick-replies-server";
 
 export const metadata = { title: "Redes · Panel" };
@@ -23,13 +24,9 @@ function displayName(c: { participantName: string | null; participantUsername: s
   return c.participantName ?? (c.participantUsername ? `@${c.participantUsername}` : c.platform === "INSTAGRAM" ? "Usuario de Instagram" : "Usuario de Messenger");
 }
 
-function hoursLeft(lastInboundAt: Date | null): string | null {
-  if (!lastInboundAt) return null;
-  const ms = REPLY_WINDOW_MS - (Date.now() - lastInboundAt.getTime());
-  if (ms <= 0) return null;
-  const h = Math.floor(ms / 3600000);
-  return h >= 1 ? `${h} h` : `${Math.max(1, Math.round(ms / 60000))} min`;
-}
+/** Listas según quién sigue la charla. "Para atender" abre con ?atender=1 (así la abren la app y los avisos). */
+type Lista = "atender" | "ia" | "precio";
+const STAGE_OF: Record<Lista, SocialStage> = { atender: "ATTENTION", ia: "BOT", precio: "PRICE_ONLY" };
 
 export default async function SocialInboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireStaff();
@@ -38,6 +35,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
   const unreadOnly = sp(params, "sinleer") === "1";
   /** Solo las que esperan respuesta nuestra (lo último es un mensaje de la persona) */
   const awaitingOnly = sp(params, "esperan") === "1";
+  const lista: Lista | null = sp(params, "atender") === "1" ? "atender" : sp(params, "ver") === "ia" ? "ia" : sp(params, "ver") === "precio" ? "precio" : null;
   const selectedId = sp(params, "c");
   const q = cleanQuery(sp(params, "q"));
   const settings = await getSettings();
@@ -46,22 +44,25 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
   const where: Prisma.SocialConversationWhereInput = {
     ...(platform ? { platform: platform as SocialPlatform } : {}),
     ...(unreadOnly ? { unread: { gt: 0 } } : {}),
+    ...(lista ? { stage: STAGE_OF[lista] } : {}),
     ...conversationSearchWhere(q),
   };
   // "Esperan respuesta" compara dos columnas: se filtra acá, sobre una tanda más grande.
-  const [found, counts, unreadTotal, replyState] = await Promise.all([
-    db.socialConversation.findMany({ where, orderBy: { lastMessageAt: "desc" }, take: awaitingOnly ? 3000 : 300, include: { lead: { select: { id: true, status: true } } } }),
+  const [found, counts, unreadTotal, replyState, stages] = await Promise.all([
+    db.socialConversation.findMany({ where, orderBy: lista === "atender" ? { attentionAt: "asc" } : { lastMessageAt: "desc" }, take: awaitingOnly ? 3000 : 300, include: { lead: { select: { id: true, status: true } }, claimedBy: { select: { id: true, name: true } } } }),
     db.socialConversation.groupBy({ by: ["platform"], _count: { _all: true } }),
     db.socialConversation.count({ where: { unread: { gt: 0 } } }),
-    db.socialConversation.findMany({ where: { lastInboundAt: { not: null } }, select: { lastInboundAt: true, lastMessageAt: true }, take: 20000 }),
+    db.socialConversation.findMany({ where: { lastInboundAt: { not: null } }, select: { lastInboundAt: true, lastMessageAt: true, resolvedAt: true }, take: 20000 }),
+    db.socialConversation.groupBy({ by: ["stage"], _count: { _all: true } }),
   ]);
-  const conversations = awaitingOnly ? found.filter(awaitingReply).slice(0, 300) : found;
+  const filtered = awaitingOnly ? found.filter(awaitingReply).slice(0, 300) : found;
+  const conversations = lista === "atender" ? ordenar(filtered.map((c) => ({ ...c, prioridad: c.attentionPriority ?? ("MEDIUM" as const), desde: c.attentionAt ?? c.lastMessageAt, tomadoPor: c.claimedById }))) : filtered;
   const awaitingTotal = replyState.filter(awaitingReply).length;
 
   let selected = selectedId
     ? await db.socialConversation.findUnique({
         where: { id: selectedId },
-        include: { messages: { orderBy: { createdAt: "asc" }, take: 300 }, lead: { select: { id: true, status: true, name: true } } },
+        include: { messages: { orderBy: { createdAt: "asc" }, take: 300 }, lead: { select: { id: true, status: true, name: true } }, claimedBy: { select: { id: true, name: true } } },
       })
     : null;
   if (selected && selected.unread > 0) {
@@ -69,12 +70,15 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
     selected = { ...selected, unread: 0 };
   }
 
-  const qs = (o: { red?: string; sinleer?: boolean; esperan?: boolean; c?: string }) => {
+  const qs = (o: { red?: string; sinleer?: boolean; esperan?: boolean; lista?: Lista | null; c?: string }) => {
     const u = new URLSearchParams();
     const r = o.red ?? platform;
     if (r) u.set("red", r.toLowerCase());
     if (o.sinleer ?? unreadOnly) u.set("sinleer", "1");
     if (o.esperan ?? awaitingOnly) u.set("esperan", "1");
+    const l = o.lista === undefined ? lista : o.lista;
+    if (l === "atender") u.set("atender", "1");
+    else if (l) u.set("ver", l);
     if (q) u.set("q", q);
     if (o.c) u.set("c", o.c);
     const s = u.toString();
@@ -82,11 +86,19 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
   };
   const countOf = (p: string) => counts.find((c) => c.platform === p)?._count._all ?? 0;
   const tabs = [
-    { key: "", label: "Todas", count: counts.reduce((s, c) => s + c._count._all, 0), href: qs({ red: "" }), active: !platform },
+    { key: "", label: "Todas las redes", count: counts.reduce((s, c) => s + c._count._all, 0), href: qs({ red: "" }), active: !platform },
     ...PLATFORMS.map((p) => ({ key: p, label: SOCIAL_PLATFORM_LABEL[p]!, count: countOf(p), href: qs({ red: p }), active: platform === p })),
   ];
+  const stageCount = (l: Lista) => stages.find((x) => x.stage === STAGE_OF[l])?._count._all ?? 0;
+  const listTabs = [
+    { key: "atender", label: "Para atender", count: stageCount("atender"), href: qs({ lista: "atender" }), active: lista === "atender" },
+    // Las dos de la IA aparecen cuando hay charlas en ese estado.
+    ...(stageCount("ia") || lista === "ia" ? [{ key: "ia", label: "IA atendiendo", count: stageCount("ia"), href: qs({ lista: "ia" }), active: lista === "ia" }] : []),
+    ...(stageCount("precio") || lista === "precio" ? [{ key: "precio", label: "Solo precio", count: stageCount("precio"), href: qs({ lista: "precio" }), active: lista === "precio" }] : []),
+    { key: "todas", label: "Todas las charlas", href: qs({ lista: null }), active: !lista },
+  ];
   const inboxUrl = pageId ? `https://business.facebook.com/latest/inbox/all?asset_id=${pageId}` : "https://business.facebook.com/latest/inbox/all";
-  const replyable = selected ? canReply(selected.lastInboundAt) : false;
+  const replyable = selected ? canReply(selected) : false;
   const quick = selected ? { ...(await getQuickReplyData()), seller: user.name } : undefined;
 
   return (
@@ -126,11 +138,14 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
           La integración de redes está apagada: no entran mensajes nuevos. Se activa en Admin → Configuración → Integraciones.
         </Alert>
       )}
+      <FilterTabs tabs={listTabs} />
       <FilterTabs tabs={tabs} />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         {platform && <input type="hidden" name="red" value={platform.toLowerCase()} />}
         {unreadOnly && <input type="hidden" name="sinleer" value="1" />}
         {awaitingOnly && <input type="hidden" name="esperan" value="1" />}
+        {lista === "atender" && <input type="hidden" name="atender" value="1" />}
+        {lista && lista !== "atender" && <input type="hidden" name="ver" value={lista} />}
         <div className="min-w-56 flex-1 sm:max-w-md">
           <label htmlFor="q" className="mb-1 block text-xs font-medium text-muted">
             Buscar
@@ -149,7 +164,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
       <div className="grid gap-4 lg:grid-cols-[minmax(260px,340px)_1fr]">
         <Card className={cn("overflow-hidden", selected && "hidden lg:block")}>
           {conversations.length === 0 ? (
-            <EmptyState title="No hay conversaciones" description={q ? `Nada coincide con “${q}”.` : platform || unreadOnly || awaitingOnly ? "Probá con otros filtros." : "Cuando alguien escriba por Instagram o Messenger aparece acá."} />
+            <EmptyState title={lista === "atender" ? "Nadie esperando" : "No hay conversaciones"} description={q ? `Nada coincide con “${q}”.` : platform || unreadOnly || awaitingOnly ? "Probá con otros filtros." : "Cuando alguien escriba por Instagram o Messenger aparece acá."} />
           ) : (
             <ul className="max-h-[70vh] divide-y divide-line overflow-y-auto">
               {conversations.map((c) => (
@@ -169,10 +184,18 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
                       <span className={cn("truncate text-xs", c.unread > 0 ? "text-fg" : "text-muted")}>{c.lastMessagePreview ?? ""}</span>
                       {c.unread > 0 && <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-fg">{c.unread}</span>}
                     </div>
-                    {awaitingReply(c) && (
-                      <div className="mt-1.5">
-                        <Badge tone="warning">⚠ Esperando respuesta</Badge>
+                    {c.stage === "ATTENTION" ? (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                        <Badge tone={c.attentionPriority === "HIGH" ? "danger" : "warning"}>{c.attentionReason ?? "Para atender"}</Badge>
+                        {c.attentionAt && <span>{timeAgo(c.attentionAt)}</span>}
+                        {c.claimedBy && <Badge tone="info">{c.claimedBy.id === user.id ? "Lo tenés vos" : `Lo tiene ${c.claimedBy.name}`}</Badge>}
                       </div>
+                    ) : (
+                      awaitingReply(c) && (
+                        <div className="mt-1.5">
+                          <Badge tone="warning">⚠ Esperando respuesta</Badge>
+                        </div>
+                      )
                     )}
                   </Link>
                 </li>
@@ -212,6 +235,21 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
                     </ExternalButton>
                   )}
                 </>
+              }
+            />
+            <AttentionBar
+              key={`${selected.id}-${selected.stage}`}
+              conversationId={selected.id}
+              espera={
+                selected.stage === "ATTENTION"
+                  ? {
+                      motivo: selected.attentionReason ?? "Espera a una persona",
+                      hace: timeAgo(selected.attentionAt ?? selected.lastMessageAt),
+                      alta: selected.attentionPriority === "HIGH",
+                      tomadoPor: selected.claimedBy?.name ?? null,
+                      esMia: selected.claimedById === user.id,
+                    }
+                  : null
               }
             />
             <ol className="flex max-h-[55vh] flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
@@ -254,14 +292,14 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
                 quick={quick}
                 name={selected.participantName ?? selected.participantUsername}
                 disabled={!replyable}
-                disabledReason="Pasaron más de 24 h desde su último mensaje: Meta no deja responder desde acá. Respondé desde Instagram o Business Suite."
+                disabledReason={PLAZO_VENCIDO}
               />
-              {replyable && hoursLeft(selected.lastInboundAt) && <p className="mt-1 text-xs text-muted">Podés responder desde acá por {hoursLeft(selected.lastInboundAt)} más.</p>}
+              {replyable && <p className="mt-1 text-xs text-muted">Podés responder desde acá por {tiempoRestante(selected)} más.</p>}
             </div>
           </Card>
         ) : (
           <Card className="hidden lg:block">
-            <EmptyState title="Elegí una conversación" description="Vas a ver el historial y podés responder durante las 24 h siguientes al último mensaje recibido." />
+            <EmptyState title="Elegí una conversación" description="Vas a ver el historial y podés responder mientras dure el plazo de Meta (24 h desde su último mensaje, o hasta 7 días si llegó por un anuncio)." />
           </Card>
         )}
       </div>

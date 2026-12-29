@@ -4,7 +4,7 @@ Qué agrega:
 
 | Sección | Qué muestra |
 | --- | --- |
-| **Panel → Mensajes de redes** | Instagram Direct y Messenger: historial, responder (dentro de las 24 h que permite Meta), abrir en Business Suite. La primera consulta de cada persona crea un lead (origen Instagram o Facebook). |
+| **Panel → Mensajes de redes** | Instagram Direct y Messenger: historial, responder (dentro del plazo de Meta: 24 h, o hasta 7 días si la persona llegó por un anuncio), abrir en Business Suite. La primera consulta de cada persona crea un lead (origen Instagram o Facebook). |
 | **Panel → Comentarios** | Comentarios de las publicaciones de Instagram y Facebook: responder en público, marcar atendido / pendiente. Las respuestas hechas desde la app de Instagram también los marcan como atendidos. |
 | **Admin → Métricas de redes** | Seguidores, alcance, visualizaciones, interacciones, visitas al perfil y clics al sitio por día; tabla de publicaciones (alcance, reproducciones, likes, comentarios, guardados, compartidos, % de interacción); conversaciones y leads que vinieron de redes. |
 
@@ -31,7 +31,7 @@ En la **app de Instagram** (cuenta de la tienda):
 
 ## En la tienda
 
-6. Vercel → Settings → Environment Variables: `CRON_SECRET` = texto aleatorio (activa la actualización diaria de métricas, 7:15 aprox.). Redeploy.
+6. Vercel → Settings → Environment Variables: `CRON_SECRET` = texto aleatorio (activa la actualización diaria de métricas, 7:15 aprox.). Redeploy. El **segundo aviso** de "Para atender" lo dispara GitHub cada 5 minutos (`.github/workflows/tienda-atencion.yml`): cargá el mismo valor en GitHub → Settings → Secrets and variables → Actions, con el nombre `CRON_SECRET`. GitHub puede demorarse unos minutos.
 7. Admin → Configuración → Integraciones → **Redes**: activar (usa el ID de página de Meta Lead Ads), elegir si se crean leads y a quién se asignan.
 8. Admin → Métricas de redes → **Actualizar ahora** (la primera vez trae 28 días).
 

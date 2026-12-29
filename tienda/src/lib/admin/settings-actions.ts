@@ -35,6 +35,7 @@ const LABELS: Record<string, string> = {
   "push.soundFrom": "Con sonido desde",
   "push.soundTo": "Con sonido hasta",
   "push.minGapMin": "Minutos entre avisos",
+  "push.escalateMin": "Minutos hasta el segundo aviso",
   name: "Nombre de la tienda",
   email: "Email",
   notifyEmails: "Emails para avisos",
@@ -295,7 +296,15 @@ export async function savePushSettings(_prev: ActionState, fd: FormData): Promis
   const current = (await getSettings()).notifications;
   return saveSection("notifications", {
     ...current,
-    push: { newMessage: checked(fd, "newMessage"), soundFrom: num(fd, "soundFrom"), soundTo: num(fd, "soundTo"), minGapMin: num(fd, "minGapMin") },
+    push: {
+      newMessage: checked(fd, "newMessage"),
+      soundFrom: num(fd, "soundFrom"),
+      soundTo: num(fd, "soundTo"),
+      minGapMin: num(fd, "minGapMin"),
+      attentionAll: checked(fd, "attentionAll"),
+      escalateMin: num(fd, "escalateMin"),
+      escalateEmail: checked(fd, "escalateEmail"),
+    },
   });
 }
 

@@ -1,5 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
+import { entrarPorMensaje, salirPorRespuesta } from "./attention";
+import { contestaHasta, nombreContacto } from "./attention-core";
 import { db } from "./db";
 import { upsertLead } from "./leads";
 import { clavesPush, pushAlEquipo } from "./push";
@@ -7,7 +9,7 @@ import { avisoMensaje, debeAvisar, enHorario } from "./push-core";
 import { getSettings } from "./settings";
 import type { Settings } from "./settings-schema";
 import { getInstagramAccountId, getMediaInfo, getParticipantProfile } from "./social-graph";
-import { messagePreview, type ParsedComment, type ParsedMessage, type Platform } from "./social-parse";
+import { finPlazoAnuncio, messagePreview, type ParsedComment, type ParsedMessage, type Platform } from "./social-parse";
 
 /**
  * Guarda en la base los mensajes directos y comentarios que llegan por webhook.
@@ -87,7 +89,7 @@ export async function handleSocialMessage(m: ParsedMessage) {
         where: { id: conv.id },
         data: {
           ...(m.timestamp >= conv.lastMessageAt ? { lastMessageAt: m.timestamp, lastMessagePreview: preview } : {}),
-          ...(inbound ? { lastInboundAt: m.timestamp, unread: { increment: 1 } } : {}),
+          ...(inbound ? { lastInboundAt: m.timestamp, unread: { increment: 1 }, ...(m.fromAd ? { adWindowUntil: finPlazoAnuncio(conv.adWindowUntil, m.timestamp) } : {}) } : {}),
         },
       }),
     ]);
@@ -99,6 +101,13 @@ export async function handleSocialMessage(m: ParsedMessage) {
   // La primera consulta de una persona entra como lead al CRM.
   if (inbound && cfg.createLeads && !conv.leadId) {
     await createLeadForConversation(conv.id, settings).catch((e) => logError("social_lead_error", conv.id, e));
+  }
+
+  // Para atender: entra con cada mensaje de un cliente y sale cuando alguien contesta desde la app o Business Suite.
+  if (inbound && !m.deleted && settings.notifications.push.attentionAll) {
+    await entrarPorMensaje(conv.id, m.timestamp).catch((e) => logError("social_attention_error", conv.id, e));
+  } else if (!inbound) {
+    await salirPorRespuesta(conv.id, contestaHasta(m.timestamp)).catch((e) => logError("social_attention_error", conv.id, e));
   }
 
   if (inbound && !m.deleted) await avisarMensajeNuevo(conv.id, preview, settings).catch((e) => logError("social_push_error", conv.id, e));
@@ -118,9 +127,8 @@ async function avisarMensajeNuevo(conversationId: string, preview: string, setti
   const { count } = await db.socialConversation.updateMany({ where: { id: conversationId, lastPushAt: conv.lastPushAt }, data: { lastPushAt: ahora } });
   if (!count) return;
   const instagram = conv.platform === "INSTAGRAM";
-  const nombre = conv.participantName ?? (conv.participantUsername ? `@${conv.participantUsername}` : "Cliente nuevo");
-  const aviso = avisoMensaje({ id: conv.id, nombre, red: instagram ? "Instagram" : "Messenger", texto: preview });
-  const r = await pushAlEquipo({ ...aviso, silencioso: !enHorario(ahora, cfg.soundFrom, cfg.soundTo) });
+  const aviso = avisoMensaje({ id: conv.id, nombre: nombreContacto(conv), red: instagram ? "Instagram" : "Messenger", texto: preview });
+  const r = await pushAlEquipo({ ...aviso, tomarId: conv.stage === "ATTENTION" && !conv.claimedById ? conv.id : undefined, silencioso: !enHorario(ahora, cfg.soundFrom, cfg.soundTo) });
   // No le llegó a nadie: se desmarca, así el próximo mensaje vuelve a intentar.
   if (!r.enviados) await db.socialConversation.updateMany({ where: { id: conversationId, lastPushAt: ahora }, data: { lastPushAt: conv.lastPushAt } });
 }

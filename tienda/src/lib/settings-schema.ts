@@ -158,6 +158,12 @@ export const settingsSchema = z.object({
           soundTo: z.number().int().min(1).max(24).default(21),
           /** Minutos mínimos entre dos avisos de la misma charla sin contestar */
           minGapMin: z.number().int().min(0).max(1440).default(10),
+          /** Cada mensaje nuevo entra en "Para atender" (mientras no filtre la IA) */
+          attentionAll: bool(true),
+          /** Minutos sin que nadie tome una charla hasta el segundo aviso. 0 = no insistir. */
+          escalateMin: z.number().int().min(0).max(1440).default(15),
+          /** El segundo aviso sale también por email */
+          escalateEmail: bool(true),
         })
         .default({}),
     })

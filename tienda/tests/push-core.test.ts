@@ -64,6 +64,6 @@ describe("configuración de avisos", () => {
   it("una configuración guardada antes de los push conserva lo suyo y toma los valores iniciales", () => {
     const s = normalizeSettings({ notifications: { notifyTeam: false, confirmToCustomer: true, dailyDigest: true } });
     expect(s.notifications.notifyTeam).toBe(false);
-    expect(s.notifications.push).toEqual({ newMessage: true, soundFrom: 9, soundTo: 21, minGapMin: 10 });
+    expect(s.notifications.push).toEqual({ newMessage: true, soundFrom: 9, soundTo: 21, minGapMin: 10, attentionAll: true, escalateMin: 15, escalateEmail: true });
   });
 });

@@ -28,9 +28,9 @@ export function commentSearchWhere(raw: string): Prisma.SocialCommentWhereInput 
   return { OR: [{ authorName: c }, { text: c }, { mediaCaption: c }] };
 }
 
-/** La conversación espera respuesta nuestra: lo último que hay es un mensaje de la persona. */
-export function awaitingReply(c: { lastInboundAt: Date | null; lastMessageAt: Date }): boolean {
-  return Boolean(c.lastInboundAt && c.lastMessageAt.getTime() <= c.lastInboundAt.getTime());
+/** La conversación espera respuesta nuestra: lo último que hay es un mensaje de la persona, y nadie la dio por resuelta después. */
+export function awaitingReply(c: { lastInboundAt: Date | null; lastMessageAt: Date; resolvedAt?: Date | null }): boolean {
+  return Boolean(c.lastInboundAt && c.lastMessageAt <= c.lastInboundAt && !(c.resolvedAt && c.resolvedAt >= c.lastInboundAt));
 }
 
 /** Enlace al chat de redes de un lead, o null si el lead no vino de una conversación. */

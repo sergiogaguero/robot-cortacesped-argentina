@@ -81,7 +81,7 @@ export async function ensurePageSubscription(pageId: string): Promise<boolean> {
   return true;
 }
 
-/** Responde un mensaje directo (Instagram o Messenger). Meta solo lo permite dentro de las 24 h del último mensaje recibido. */
+/** Responde un mensaje directo (Instagram o Messenger). El plazo que da Meta está en plazoRespuesta (social-parse.ts). */
 export async function sendDirectMessage(pageId: string, recipientId: string, text: string): Promise<string | null> {
   const token = await getPageToken(pageId);
   const r = await call<{ message_id?: string }>("POST", `${pageId}/messages`, {}, token, {
