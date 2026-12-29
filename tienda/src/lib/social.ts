@@ -3,6 +3,8 @@ import type { Prisma } from "@prisma/client";
 import { entrarPorMensaje, salirPorRespuesta } from "./attention";
 import { contestaHasta, nombreContacto } from "./attention-core";
 import { db } from "./db";
+import { registrarRespuesta } from "./filter/result";
+import { correrFiltro } from "./filter/run";
 import { upsertLead } from "./leads";
 import { clavesPush, pushAlEquipo } from "./push";
 import { avisoMensaje, debeAvisar, enHorario } from "./push-core";
@@ -33,7 +35,8 @@ async function isOurAccount(settings: Settings, platform: Platform, accountId: s
   }
 }
 
-export async function handleSocialMessage(m: ParsedMessage) {
+/** Guarda un mensaje. Devuelve el que la IA tiene que mirar: uno nuevo, de un cliente. */
+export async function handleSocialMessage(m: ParsedMessage): Promise<{ conversationId: string; messageId: string } | void> {
   const settings = await getSettings();
   const cfg = settings.integrations.social;
   if (!cfg.enabled) return;
@@ -73,8 +76,9 @@ export async function handleSocialMessage(m: ParsedMessage) {
   const preview = messagePreview(m.text, m.attachments, m.deleted);
   const inbound = m.direction === "INBOUND";
   // Mismo caso para el mensaje: si el mid ya se guardó en otro request, no se duplica.
+  let messageId: string;
   try {
-    await db.$transaction([
+    const [guardado] = await db.$transaction([
       db.socialMessage.create({
         data: {
           conversationId: conv.id,
@@ -93,6 +97,7 @@ export async function handleSocialMessage(m: ParsedMessage) {
         },
       }),
     ]);
+    messageId = guardado.id;
   } catch (e) {
     if ((e as { code?: string }).code === "P2002") return;
     throw e;
@@ -108,9 +113,12 @@ export async function handleSocialMessage(m: ParsedMessage) {
     await entrarPorMensaje(conv.id, m.timestamp).catch((e) => logError("social_attention_error", conv.id, e));
   } else if (!inbound) {
     await salirPorRespuesta(conv.id, contestaHasta(m.timestamp)).catch((e) => logError("social_attention_error", conv.id, e));
+    await registrarRespuesta(conv.id, m.text ?? "", { hasta: contestaHasta(m.timestamp) }).catch((e) => logError("filter_result_error", conv.id, e));
   }
 
-  if (inbound && !m.deleted) await avisarMensajeNuevo(conv.id, preview, settings).catch((e) => logError("social_push_error", conv.id, e));
+  if (!inbound || m.deleted) return;
+  await avisarMensajeNuevo(conv.id, preview, settings).catch((e) => logError("social_push_error", conv.id, e));
+  return { conversationId: conv.id, messageId };
 }
 
 /** Aviso push al equipo por un mensaje entrante. */
@@ -214,6 +222,12 @@ export async function handleSocialComment(c: ParsedComment) {
 
 /** Procesa todos los eventos de un webhook; los errores quedan en Auditoría. */
 export async function processSocialEvents(messages: ParsedMessage[], comments: ParsedComment[]) {
-  for (const m of messages) await handleSocialMessage(m).catch((e) => logError("social_message_error", m.mid, e));
+  const paraLaIa: { conversationId: string; messageId: string }[] = [];
+  for (const m of messages) {
+    const nuevo = await handleSocialMessage(m).catch((e) => logError("social_message_error", m.mid, e));
+    if (nuevo) paraLaIa.push(nuevo);
+  }
   for (const c of comments) await handleSocialComment(c).catch((e) => logError("social_comment_error", c.commentId, e));
+  // Al final y a la vez: cada una espera unos segundos y no puede demorar el guardado.
+  await Promise.all(paraLaIa.map((x) => correrFiltro(x.conversationId, x.messageId).catch((e) => logError("filter_error", x.conversationId, e))));
 }

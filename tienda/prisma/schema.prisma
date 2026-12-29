@@ -345,10 +345,54 @@ model SocialConversation {
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
   messages            SocialMessage[]
+  filterRuns          FilterRun[]
 
   @@unique([platform, participantId])
   @@index([lastMessageAt])
   @@index([stage, attentionAt])
+}
+
+enum FilterState {
+  /// Falta algo antes de pasarlo a una persona
+  SIGUE
+  /// Lo tiene que atender una persona
+  PASA
+  /// Llegó hasta el precio y se despidió
+  CIERRA
+}
+
+enum FilterResult {
+  SIN_CAMBIOS
+  EDITADA
+  DESCARTADA
+  /// El equipo contestó por su cuenta
+  OTRA
+}
+
+/// Lo que propuso la IA de respuestas para un mensaje. Nunca se envía sola.
+model FilterRun {
+  id             String             @id @default(cuid())
+  conversationId String
+  conversation   SocialConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// Mensaje que la disparó: uno solo por mensaje
+  messageId      String             @unique
+  /// Vacío = en curso o falló
+  state          FilterState?
+  failed         Boolean            @default(false)
+  reason         String
+  proposed       String?
+  m2             Int?
+  zone           String?
+  model          String?
+  price          Decimal?           @db.Decimal(12, 2)
+  /// Qué hizo el equipo con la propuesta
+  result         FilterResult?
+  sent           String?
+  resolvedAt     DateTime?
+  createdAt      DateTime           @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([createdAt])
 }
 
 model SocialMessage {
@@ -633,7 +677,7 @@ model AuditLog {
 model AiUsage {
   id               String   @id @default(cuid())
   createdAt        DateTime @default(now())
-  /// triage | draft | brief | test | assistant
+  /// triage | draft | brief | test | assistant | filter
   feature          String
   model            String
   inputTokens      Int      @default(0)

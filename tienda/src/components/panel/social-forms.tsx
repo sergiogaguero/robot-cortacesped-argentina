@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { Button, Input, Select, Textarea } from "@/components/ui";
-import { attentionAction, createSocialLead, importHistoryNow, pollCommentsNow, privateReplyComment, replySocialComment, requestAttention, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
+import { attentionAction, createSocialLead, discardProposal, importHistoryNow, pollCommentsNow, privateReplyComment, replySocialComment, requestAttention, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
 import { QuickReplyPicker, type QuickReplyData } from "./quick-replies";
 import { ActionForm, SubmitButton, useActionForm } from "./action-form";
 
@@ -14,38 +15,107 @@ export function SocialReplyForm({
   disabledReason,
   quick,
   name,
+  propuesta,
 }: {
   conversationId: string;
   disabled?: boolean;
   disabledReason?: string;
   quick?: QuickReplyData;
   name?: string | null;
+  /** Respuesta que preparó la IA para el último mensaje */
+  propuesta?: Propuesta | null;
 }) {
+  const caja = useRef<HTMLTextAreaElement>(null);
+  const [editando, setEditando] = useState<string | null>(null);
+  const editar = (p: Propuesta) => {
+    const ta = caja.current;
+    if (!ta || (ta.value.trim() && !window.confirm("¿Reemplazar lo que escribiste por la propuesta de la IA?"))) return;
+    ta.value = p.texto;
+    ta.focus();
+    setEditando(p.runId);
+  };
   return (
-    <ActionForm action={sendSocialReply} resetOnSuccess className="space-y-2">
-      <input type="hidden" name="conversationId" value={conversationId} />
-      <Textarea
-        name="text"
-        required
-        maxLength={1000}
-        rows={3}
-        disabled={disabled}
-        placeholder={disabled ? disabledReason : "Escribí tu respuesta…"}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
-        }}
-      />
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted">{disabled ? disabledReason : "Ctrl + Enter para enviar. Se envía desde la cuenta de la tienda."}</p>
-        <div className="flex shrink-0 items-center gap-2">
-          {quick && !disabled && <QuickReplyPicker data={quick} name={name} />}
-          <SubmitButton size="sm" pendingText="Enviando…" disabled={disabled}>
-            Enviar
-          </SubmitButton>
+    <div className="space-y-3">
+      {propuesta && !disabled && propuesta.runId !== editando && <ProposalCard conversationId={conversationId} propuesta={propuesta} onEditar={() => editar(propuesta)} />}
+      <ActionForm action={sendSocialReply} resetOnSuccess className="space-y-2" onResult={(r) => r?.ok && setEditando(null)}>
+        <input type="hidden" name="conversationId" value={conversationId} />
+        {editando && <input type="hidden" name="runId" value={editando} />}
+        <Textarea
+          ref={caja}
+          name="text"
+          required
+          maxLength={1000}
+          rows={3}
+          disabled={disabled}
+          placeholder={disabled ? disabledReason : "Escribí tu respuesta…"}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
+          }}
+        />
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-muted">{disabled ? disabledReason : "Ctrl + Enter para enviar. Se envía desde la cuenta de la tienda."}</p>
+          <div className="flex shrink-0 items-center gap-2">
+            {quick && !disabled && <QuickReplyPicker data={quick} name={name} />}
+            <SubmitButton size="sm" pendingText="Enviando…" disabled={disabled}>
+              Enviar
+            </SubmitButton>
+          </div>
         </div>
-      </div>
-    </ActionForm>
+      </ActionForm>
+    </div>
   );
+}
+
+export type Propuesta = { runId: string; texto: string; motivo: string };
+
+/** Respuesta que preparó la IA: se envía con un toque, se edita o se descarta. Sin eso, el cliente no la recibe. */
+function ProposalCard({ conversationId, propuesta, onEditar }: { conversationId: string; propuesta: Propuesta; onEditar: () => void }) {
+  const ids = (
+    <>
+      <input type="hidden" name="conversationId" value={conversationId} />
+      <input type="hidden" name="runId" value={propuesta.runId} />
+    </>
+  );
+  return (
+    <section aria-label="Respuesta propuesta por la IA" className="rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3">
+      <p className="text-xs font-semibold text-muted">La IA propone · {propuesta.motivo}</p>
+      <p className="mt-2 text-sm break-words whitespace-pre-wrap text-fg">{propuesta.texto}</p>
+      <div className="mt-3 flex flex-wrap items-start gap-2">
+        <ActionForm action={sendSocialReply}>
+          {ids}
+          <input type="hidden" name="text" value={propuesta.texto} />
+          <input type="hidden" name="directo" value="1" />
+          <SubmitButton size="sm" pendingText="Enviando…">
+            Enviar así
+          </SubmitButton>
+        </ActionForm>
+        <Button type="button" size="sm" variant="outline" onClick={onEditar}>
+          Editar
+        </Button>
+        <ActionForm action={discardProposal}>
+          {ids}
+          <SubmitButton size="sm" variant="ghost" pendingText="…">
+            Descartar
+          </SubmitButton>
+        </ActionForm>
+      </div>
+    </section>
+  );
+}
+
+/** Mientras la IA prepara la respuesta, vuelve a pedir la página cada 5 segundos, un minuto como mucho. */
+export function ProposalWait() {
+  const router = useRouter();
+  const [vueltas, setVueltas] = useState(0);
+  useEffect(() => {
+    if (vueltas >= 12) return;
+    const t = setTimeout(() => {
+      router.refresh();
+      setVueltas(vueltas + 1);
+    }, 5000);
+    return () => clearTimeout(t);
+  }, [router, vueltas]);
+  return vueltas < 12 ? <p className="mb-3 text-xs text-muted">La IA está preparando una respuesta…</p> : null;
 }
 
 function LeadLink() {

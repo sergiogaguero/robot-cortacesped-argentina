@@ -28,6 +28,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Métricas", icon: "chart" },
   { href: "/admin/redes", label: "Métricas de redes", icon: "heart" },
   { href: "/admin/respuestas", label: "Respuestas rápidas", icon: "bolt" },
+  { href: "/admin/ia", label: "IA de respuestas", icon: "spark" },
   { href: "/admin/configuracion", label: "Configuración", icon: "settings" },
   { href: "/admin/envios", label: "Envíos", icon: "truck" },
   { href: "/admin/cupones", label: "Cupones", icon: "tag" },

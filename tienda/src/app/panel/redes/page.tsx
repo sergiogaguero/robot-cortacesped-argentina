@@ -2,10 +2,14 @@ import Link from "next/link";
 import type { Prisma, SocialPlatform, SocialStage } from "@prisma/client";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, ExternalButton, Input, LeadStatusBadge, LinkButton, PageHeader, cn } from "@/components/ui";
 import { FilterTabs } from "@/components/panel/pagination";
-import { AttentionBar, CreateSocialLeadButton, ImportHistoryButton, SocialReplyForm } from "@/components/panel/social-forms";
+import { AttentionBar, CreateSocialLeadButton, ImportHistoryButton, ProposalWait, SocialReplyForm } from "@/components/panel/social-forms";
 import { ordenar } from "@/lib/attention-core";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { controlDe } from "@/lib/filter/context";
+import { modoEfectivo, resumenEstado } from "@/lib/filter/control";
+import { propuestaVigente } from "@/lib/filter/result";
+import { formatMoney } from "@/lib/pricing";
 import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
 import { awaitingReply, cleanQuery, conversationSearchWhere } from "@/lib/panel/social-search";
@@ -70,6 +74,21 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
     selected = { ...selected, unread: 0 };
   }
 
+  // Lo último que leyó la IA en esta charla, y si su propuesta todavía sirve.
+  const control = controlDe(settings);
+  const ahora = new Date();
+  const run = selected ? await db.filterRun.findFirst({ where: { conversationId: selected.id }, orderBy: { createdAt: "desc" } }) : null;
+  const vigente = Boolean(selected && run && awaitingReply(selected) && (await propuestaVigente(selected.id, run.id)));
+  const llegado = selected && awaitingReply(selected) ? selected.lastInboundAt : null;
+  const preparando = Boolean(
+    selected &&
+      llegado &&
+      ahora.getTime() - llegado.getTime() < 90_000 &&
+      modoEfectivo(control, selected.platform, 0, ahora).modo === "prueba" &&
+      (!run || run.createdAt < llegado || (!run.state && !run.failed)),
+  );
+  const ficha = run?.state ? [run.m2 && `${run.m2.toLocaleString("es-AR")} m²`, run.zone, run.model, run.price && formatMoney(Number(run.price), "USD")].filter(Boolean).join(" · ") : "";
+
   const qs = (o: { red?: string; sinleer?: boolean; esperan?: boolean; lista?: Lista | null; c?: string }) => {
     const u = new URLSearchParams();
     const r = o.red ?? platform;
@@ -133,6 +152,17 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
           </>
         }
       />
+      {settings.filter.enabled && (
+        <p className="-mt-3 mb-5 text-sm text-muted">
+          {user.role === "ADMIN" ? (
+            <Link href="/admin/ia" className="font-semibold text-primary underline">
+              {resumenEstado(control, ahora)}
+            </Link>
+          ) : (
+            resumenEstado(control, ahora)
+          )}
+        </p>
+      )}
       {!settings.integrations.social.enabled && (
         <Alert tone="warning" className="mb-4">
           La integración de redes está apagada: no entran mensajes nuevos. Se activa en Admin → Configuración → Integraciones.
@@ -252,6 +282,12 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
                   : null
               }
             />
+            {run?.state && (
+              <p className="border-b border-line px-5 py-2 text-sm text-muted">
+                <strong className="text-fg">Según la IA</strong> · {ficha && `${ficha} · `}
+                {run.reason}
+              </p>
+            )}
             <ol className="flex max-h-[55vh] flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
               {selected.messages.map((m) => {
                 const out = m.direction === "OUTBOUND";
@@ -287,7 +323,11 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
               })}
             </ol>
             <div className="border-t border-line p-4">
+              {preparando && <ProposalWait key={selected.lastInboundAt?.getTime()} />}
+              {vigente && run!.failed && <p className="mb-3 text-xs text-muted">La IA no preparó una respuesta. {user.role === "ADMIN" && run!.reason}</p>}
               <SocialReplyForm
+                key={selected.id}
+                propuesta={vigente && run!.proposed && run!.state !== "PASA" ? { runId: run!.id, texto: run!.proposed, motivo: run!.reason } : null}
                 conversationId={selected.id}
                 quick={quick}
                 name={selected.participantName ?? selected.participantUsername}

@@ -7,6 +7,9 @@ import { upsertLead } from "@/lib/leads";
 import { processSocialEvents } from "@/lib/social";
 import { parseSocialWebhook } from "@/lib/social-parse";
 
+/** Guardar los mensajes, esperar por si la persona sigue escribiendo y consultar a la IA. */
+export const maxDuration = 60;
+
 /**
  * Webhook de Meta (una sola URL para todo):
  * - objeto "page", campo "leadgen": Lead Ads → se trae el lead de la Graph API y se guarda.

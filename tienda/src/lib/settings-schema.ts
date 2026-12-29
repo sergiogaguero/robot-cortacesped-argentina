@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CHICO_INICIAL, FILAS_INICIALES, TEXTOS_INICIALES } from "./filter/defaults";
 
 /**
  * Configuración de la tienda. Se guarda como JSON en la tabla StoreSettings y se edita desde
@@ -19,6 +20,16 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export const AI_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"] as const;
 export type AiModel = (typeof AI_MODELS)[number];
+
+const filaModelo = z.object({
+  hastaM2: z.number().int().min(10).max(1_000_000),
+  slug: z.string().min(1).max(200),
+  version: z.string().max(200).nullable(),
+  detalle: z.string().trim().max(300),
+});
+const modoCanal = z.enum(["off", "prueba"]).default("prueba");
+const texto = (d: string) => z.string().trim().min(1).max(1000).default(d);
+const T = TEXTOS_INICIALES;
 
 export const settingsSchema = z.object({
   store: z
@@ -222,6 +233,46 @@ export const settingsSchema = z.object({
       maxQuestionChars: z.number().int().min(100).max(4000).default(1000),
       /** Largo máximo de cada respuesta, en tokens (unas 3 letras cada uno). Si se queda corto, la respuesta sale cortada. */
       maxAnswerTokens: z.number().int().min(500).max(8000).default(3000),
+    })
+    .default({}),
+
+  /**
+   * IA de respuestas (Admin → IA de respuestas): prepara la respuesta de cada mensaje de redes y una persona la envía.
+   * Necesita además que la IA esté activada. No hay modo automático: nada sale sin que alguien toque Enviar.
+   */
+  filter: z
+    .object({
+      enabled: bool(false),
+      /** Fecha ISO, o "manual" = hasta que alguien la reanude */
+      pausedUntil: z.string().nullable().default(null),
+      channels: z.object({ FACEBOOK: modoCanal, INSTAGRAM: modoCanal }).default({}),
+      maxPerDay: z.number().int().min(10).max(1000).default(150),
+      /** Segundos que espera por si la persona sigue escribiendo */
+      waitSec: z.number().int().min(0).max(25).default(20),
+      /** Contestar dudas del robot antes de pasar el precio */
+      answerQuestions: bool(true),
+      models: z.array(filaModelo).max(20).default(FILAS_INICIALES),
+      /** El que se ofrece a quien pide uno más chico */
+      smaller: filaModelo.nullable().default(CHICO_INICIAL),
+      texts: z
+        .object({
+          apertura: texto(T.apertura),
+          pedir_m2: texto(T.pedir_m2),
+          aclarar: texto(T.aclarar),
+          precio: texto(T.precio),
+          zona: texto(T.zona),
+          ver: texto(T.ver),
+          condicion: texto(T.condicion),
+          respuesta: texto(T.respuesta),
+          gracias: texto(T.gracias),
+          caro: texto(T.caro),
+          cuotas: texto(T.cuotas),
+          mas_chico: texto(T.mas_chico),
+          no_mas_chico: texto(T.no_mas_chico),
+          soy_asistente: texto(T.soy_asistente),
+          pase: texto(T.pase),
+        })
+        .default({}),
     })
     .default({}),
 });
