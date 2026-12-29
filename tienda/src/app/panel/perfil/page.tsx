@@ -1,15 +1,25 @@
 import { ActionForm, SubmitButton } from "@/components/panel/action-form";
+import { PushDevices } from "@/components/panel/push-devices";
 import { Card, CardBody, CardHeader, Field, Input, PageHeader } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
-import { ROLE_LABEL } from "@/lib/format";
+import { db } from "@/lib/db";
+import { env } from "@/lib/env";
+import { ROLE_LABEL, timeAgo } from "@/lib/format";
 import { COLOR_MODE_LABEL, parseColorMode, type ColorMode } from "@/lib/panel/color-mode";
 import { changePassword, setColorMode, updateProfile } from "@/lib/panel/profile";
+import { pushConfigurado } from "@/lib/push";
 
 export const metadata = { title: "Mi perfil" };
 
 export default async function ProfilePage() {
   const user = await requireStaff();
   const mode = parseColorMode(user.colorMode);
+  // Cada persona ve sus dispositivos; un administrador ve (y puede quitar) los de todo el equipo.
+  const devices = await db.pushDevice.findMany({
+    where: user.role === "ADMIN" ? {} : { userId: user.id },
+    include: { user: { select: { name: true } } },
+    orderBy: { createdAt: "asc" },
+  });
   return (
     <>
       <PageHeader title="Mi perfil" description={`${ROLE_LABEL[user.role]} · ${user.email}`} />
@@ -43,6 +53,22 @@ export default async function ProfilePage() {
               </fieldset>
               <SubmitButton>Guardar</SubmitButton>
             </ActionForm>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Avisos en este dispositivo" description="Te avisa cuando escribe un cliente, aunque el panel esté cerrado." />
+          <CardBody>
+            <PushDevices
+              publicKey={pushConfigurado() ? env.vapidPublicKey : ""}
+              devices={devices.map((d) => ({
+                id: d.id,
+                endpoint: d.endpoint,
+                label: d.label,
+                owner: d.user.name,
+                mine: d.userId === user.id,
+                lastOk: d.lastOkAt ? timeAgo(d.lastOkAt) : null,
+              }))}
+            />
           </CardBody>
         </Card>
         <Card>

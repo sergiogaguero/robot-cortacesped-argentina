@@ -49,6 +49,23 @@ model User {
   assistantQuotas   AssistantQuota[]
   cashEntries       CashEntry[]        @relation("CashPartner")
   cashEntriesCreated CashEntry[]       @relation("CashCreator")
+  pushDevices        PushDevice[]
+}
+
+/// Celular o computadora del equipo que recibe avisos push (Mi perfil → Avisos).
+model PushDevice {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Dirección que da el navegador para mandarle avisos
+  endpoint  String    @unique
+  p256dh    String
+  auth      String
+  label     String
+  lastOkAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 // ─────────────────────────── Catálogo ───────────────────────────
@@ -283,6 +300,8 @@ model SocialConversation {
   /// Último mensaje recibido: Meta deja responder hasta 24 h después
   lastInboundAt       DateTime?
   unread              Int             @default(0)
+  /// Último aviso push al equipo por esta charla
+  lastPushAt          DateTime?
   leadId              String?         @unique
   lead                Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
   createdAt           DateTime        @default(now())
