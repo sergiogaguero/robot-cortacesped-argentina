@@ -8,6 +8,7 @@ ALTER TABLE "SocialConversation"
   ADD COLUMN "attentionReason" TEXT,
   ADD COLUMN "attentionAt" TIMESTAMP(3),
   ADD COLUMN "attentionAuto" BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN "resolvedAt" TIMESTAMP(3),
   ADD COLUMN "claimedById" TEXT,
   ADD COLUMN "claimedAt" TIMESTAMP(3),
   ADD COLUMN "reminders" INTEGER NOT NULL DEFAULT 0,

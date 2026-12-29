@@ -39,6 +39,9 @@ describe("conversaciones esperando respuesta", () => {
   });
   it("no espera si la persona nunca escribió", () => {
     expect(awaitingReply({ lastInboundAt: null, lastMessageAt: t("10:05") })).toBe(false);
+    // "Resuelto" sin contestar (el cliente cerró con un "gracias"): deja de esperar hasta que vuelva a escribir
+    expect(awaitingReply({ lastInboundAt: t("10:00"), lastMessageAt: t("10:00"), resolvedAt: t("10:01") })).toBe(false);
+    expect(awaitingReply({ lastInboundAt: t("10:02"), lastMessageAt: t("10:02"), resolvedAt: t("10:01") })).toBe(true);
   });
 });
 

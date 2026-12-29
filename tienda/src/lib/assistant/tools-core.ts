@@ -313,7 +313,7 @@ export const TOOLS: ToolDef[] = [
       },
     },
   ),
-  def("responder_mensaje", "action", "Preparando el mensaje…", `Propone enviar un mensaje directo de Instagram o Messenger en una conversación. Meta solo lo permite dentro de las 24 horas del último mensaje de la persona. ${PROPOSAL}`, {
+  def("responder_mensaje", "action", "Preparando el mensaje…", `Propone enviar un mensaje directo de Instagram o Messenger en una conversación. Meta lo permite hasta 24 horas después del último mensaje de la persona, o hasta 7 días si llegó por un anuncio (ver tiempoParaResponder; null = vencido). ${PROPOSAL}`, {
     conversacionId: id("Identificador de la conversación, de buscar_conversaciones."),
     texto: text("Texto exacto que se va a enviar.", 1000),
   }),

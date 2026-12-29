@@ -331,6 +331,8 @@ model SocialConversation {
   attentionAt         DateTime?
   /// Entró sola por un mensaje nuevo: sale de la lista al contestar (la que marcó una persona, con "Resuelto")
   attentionAuto       Boolean         @default(false)
+  /// "Resuelto" sin contestar: no espera respuesta hasta que la persona vuelva a escribir
+  resolvedAt          DateTime?
   claimedById         String?
   claimedBy           User?           @relation(fields: [claimedById], references: [id], onDelete: SetNull)
   claimedAt           DateTime?

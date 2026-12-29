@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { soltarLasDe } from "@/lib/attention";
 import { audit } from "@/lib/audit";
 import { hashPassword, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -85,6 +86,7 @@ export async function updateUser(_prev: ActionState, fd: FormData): Promise<Acti
   if (losesAdmin && (await otherActiveAdmins(id)) === 0) return fail("Tiene que quedar al menos un administrador activo");
 
   await db.user.update({ where: { id }, data });
+  if (!data.active || data.role === "CUSTOMER") await soltarLasDe(id);
   const changes: Record<string, { from: unknown; to: unknown }> = {};
   for (const k of ["name", "phone", "role", "active", "isPartner"] as const) if (target[k] !== data[k]) changes[k] = { from: target[k], to: data[k] };
   if (Number(target.partnerShare) !== data.partnerShare) changes.partnerShare = { from: Number(target.partnerShare), to: data.partnerShare };

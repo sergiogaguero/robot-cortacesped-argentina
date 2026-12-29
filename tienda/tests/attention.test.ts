@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accionPendiente, avisoPendientes, contestoUnaPersona, ordenar, resultadoTomar, type EnEspera } from "@/lib/attention-core";
+import { accionPendiente, avisoPendientes, contestaHasta, ordenar, resultadoTomar, type EnEspera } from "@/lib/attention-core";
 
 const ahora = new Date("2026-12-30T15:00:00Z");
 const hace = (min: number) => new Date(ahora.getTime() - min * 60_000);
@@ -43,12 +43,7 @@ describe("segundo aviso", () => {
 });
 
 describe("respuesta automática de Meta", () => {
-  const entrante = new Date("2026-12-30T15:00:00Z");
-  const alos = (s: number) => new Date(entrante.getTime() + s * 1000);
-  it("un mensaje nuestro a los pocos segundos es el saludo automático: la charla sigue pendiente", () => {
-    expect(contestoUnaPersona(entrante, alos(2))).toBe(false);
-    expect(contestoUnaPersona(entrante, alos(-3))).toBe(false); // llegó desordenado
+  it("un mensaje nuestro contesta lo recibido hasta 20 segundos antes: el saludo automático no cuenta", () => {
+    expect(contestaHasta(new Date("2026-12-30T15:00:45Z"))).toEqual(new Date("2026-12-30T15:00:25Z"));
   });
-  it("más tarde, contestó una persona desde Business Suite", () => expect(contestoUnaPersona(entrante, alos(45))).toBe(true));
-  it("sin mensajes recibidos no hay nada que dar por contestado", () => expect(contestoUnaPersona(null, alos(45))).toBe(false));
 });

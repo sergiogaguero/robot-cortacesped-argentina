@@ -6,7 +6,7 @@ import { dayBoundAR, monthStartAR, todayYmdAR } from "@/lib/panel/common";
 import { listSellers, phoneDigitIds } from "@/lib/panel/queries";
 import { getTodayData } from "@/lib/panel/today";
 import { actionSummary, commentReplyLine, isActionType, type ActionType } from "./actions-core";
-import { canPrivateReply, canReply } from "@/lib/social-parse";
+import { canPrivateReply, canReply, tiempoRestante } from "@/lib/social-parse";
 import { asData, asDataList } from "./format-core";
 import { checkProductEdit, PRODUCT_STATUS_LABEL, productChangeLines, productCreateLines, type ProductChanges } from "./product-core";
 import { loadProductSnapshot } from "./product-snapshot";
@@ -62,6 +62,8 @@ const CONVERSATION_SELECT = {
   participantName: true,
   participantUsername: true,
   lastInboundAt: true,
+  adWindowUntil: true,
+  resolvedAt: true,
   lastMessageAt: true,
   lastMessagePreview: true,
   lead: { select: { id: true } },
@@ -304,8 +306,8 @@ export async function runTool(name: string, raw: unknown, user: ToolUser, cfg: T
           totalPendientes: t.total,
           seguimientosDeLeads: t.leadFollowUps.slice(0, take).map((l) => ({ id: l.id, enlace: `/panel/leads/${l.id}`, nombre: l.name ?? "(sin nombre)", interes: l.productInterest, nota: l.nextFollowUpNote, asignado: l.assignedTo?.name ?? "Sin asignar" })),
           seguimientosDePedidos: t.orderFollowUps.slice(0, take).map((o) => ({ id: o.id, enlace: `/panel/pedidos/${o.id}`, cliente: o.name, nota: o.nextFollowUpNote, asignado: o.assignedTo?.name ?? "Sin asignar" })),
-          paraAtender: t.attention.slice(0, take).map((c) => ({ id: c.id, enlace: `/panel/redes?atender=1&c=${c.id}`, persona: c.participantName ?? c.participantUsername ?? "(sin nombre)", motivo: c.attentionReason, ultimoMensaje: clip(c.lastMessagePreview), loTomo: c.claimedBy?.name ?? null })),
-          mensajesSinResponder: t.unanswered.slice(0, take).map((c) => ({ id: c.id, enlace: `/panel/redes?c=${c.id}`, persona: c.participantName ?? c.participantUsername ?? "(sin nombre)", ultimoMensaje: clip(c.lastMessagePreview), dentroDeLas24h: Boolean(c.lastInboundAt && c.lastInboundAt >= t.dayAgo) })),
+          paraAtender: t.attention.slice(0, take).map((c) => ({ id: c.id, enlace: `/panel/redes?atender=1&c=${c.id}`, persona: c.participantName ?? c.participantUsername ?? "(sin nombre)", motivo: c.attentionReason, ultimoMensaje: clip(c.lastMessagePreview), loTomo: c.claimedBy?.name ?? null, tiempoParaResponder: tiempoRestante(c) })),
+          mensajesSinResponder: t.unanswered.slice(0, take).map((c) => ({ id: c.id, enlace: `/panel/redes?c=${c.id}`, persona: c.participantName ?? c.participantUsername ?? "(sin nombre)", ultimoMensaje: clip(c.lastMessagePreview), tiempoParaResponder: tiempoRestante(c) })),
           mensajesSinResponderMasViejos: t.unansweredOlder,
           leadsNuevosSinContactar: t.newLeads.slice(0, take).map((l) => ({ id: l.id, enlace: `/panel/leads/${l.id}`, nombre: l.name ?? "(sin nombre)", interes: l.productInterest, asignado: l.assignedTo?.name ?? "Sin asignar" })),
           pedidosNuevosSinContactar: t.newOrders.slice(0, take).map((o) => ({ id: o.id, enlace: `/panel/pedidos/${o.id}`, cliente: o.name, asignado: o.assignedTo?.name ?? "Sin asignar" })),

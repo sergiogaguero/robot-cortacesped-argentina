@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { ordenar } from "@/lib/attention-core";
 import { plazoRespuesta } from "@/lib/social-parse";
+import { awaitingReply } from "@/lib/panel/social-search";
 import { addDays, arDay, arMidnight } from "@/lib/admin/period";
 
 /**
@@ -33,7 +34,8 @@ export async function getTodayData(userId: string | null) {
       select: { id: true, number: true, name: true, email: true, phone: true, status: true, nextFollowUpAt: true, nextFollowUpNote: true, assignedTo: { select: { name: true } } },
     }),
     db.lead.findMany({
-      where: { AND: [mineLead, { status: "NEW", contactedAt: null }] },
+      // Los que ya están en "Para atender" no se cuentan dos veces.
+      where: { AND: [mineLead, { status: "NEW", contactedAt: null }, { OR: [{ socialConversation: { is: null } }, { socialConversation: { stage: { not: "ATTENTION" } } }] }] },
       orderBy: { createdAt: "asc" },
       take: 30,
       select: { id: true, name: true, email: true, phone: true, source: true, productInterest: true, createdAt: true, assignedTo: { select: { name: true } }, socialConversation: { select: { id: true } } },
@@ -55,7 +57,7 @@ export async function getTodayData(userId: string | null) {
       where: { lastInboundAt: { not: null }, stage: { not: "ATTENTION" } },
       orderBy: { lastInboundAt: "desc" },
       take: 200,
-      select: { id: true, platform: true, participantName: true, participantUsername: true, lastInboundAt: true, adWindowUntil: true, lastMessageAt: true, lastMessagePreview: true, lead: { select: { assignedToId: true } } },
+      select: { id: true, platform: true, participantName: true, participantUsername: true, lastInboundAt: true, adWindowUntil: true, lastMessageAt: true, resolvedAt: true, lastMessagePreview: true, lead: { select: { assignedToId: true } } },
     }),
     db.socialComment.findMany({
       where: { handled: false, isOwn: false, createdAt: { gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } },
@@ -71,8 +73,7 @@ export async function getTodayData(userId: string | null) {
   // Sin responder = el último mensaje de la conversación es de la persona.
   const allUnanswered = conversations.filter(
     (c) =>
-      c.lastInboundAt &&
-      c.lastMessageAt.getTime() <= c.lastInboundAt.getTime() &&
+      awaitingReply(c) &&
       (!userId || !c.lead?.assignedToId || c.lead.assignedToId === userId),
   );
   // En la lista del día solo cuentan los recientes: los viejos ya no se pueden responder desde el panel

@@ -7,7 +7,7 @@ export const HELP: { title: string; keywords: string[]; text: string }[] = [
   {
     title: "Pantalla Hoy: qué hay pendiente",
     keywords: ["hoy", "pendientes", "urgente", "atrasado", "tareas", "inicio"],
-    text: "Panel → Hoy muestra lo que está esperando respuesta, de lo más urgente a lo menos: seguimientos agendados para hoy o atrasados, mensajes de Instagram y Messenger sin responder (con el tiempo que queda de las 24 h de Meta), leads y pedidos nuevos sin contactar, y comentarios pendientes. Un vendedor ve lo suyo y lo sin asignar; un administrador puede ver todo el equipo desde el selector de arriba a la derecha.",
+    text: "Panel → Hoy muestra lo que está esperando respuesta, de lo más urgente a lo menos: charlas para atender, seguimientos agendados para hoy o atrasados, mensajes de Instagram y Messenger sin responder (con el tiempo que queda del plazo de Meta), leads y pedidos nuevos sin contactar, y comentarios pendientes. Un vendedor ve lo suyo y lo sin asignar; un administrador puede ver todo el equipo desde el selector de arriba a la derecha.",
   },
   {
     title: "Agendar un seguimiento o próximo contacto",
@@ -72,7 +72,7 @@ export const HELP: { title: string; keywords: string[]; text: string }[] = [
   {
     title: "Responder mensajes de Instagram y Facebook",
     keywords: ["mensaje", "mensajes", "responder", "instagram", "facebook", "messenger", "redes", "chat", "directo"],
-    text: "Panel → Mensajes de redes. Elegí la conversación a la izquierda, escribí tu respuesta y enviá. Meta solo deja responder dentro de las 24 horas del último mensaje que mandó la persona: pasado ese plazo hay que contestar desde la app de Instagram o Facebook. Con “⚡ Respuesta rápida” insertás un texto ya armado y lo podés editar antes de enviar.",
+    text: "Panel → Mensajes de redes. Elegí la conversación a la izquierda, escribí tu respuesta y enviá. “Para atender” junta las charlas que esperan a una persona: con “Lo tomo yo” el equipo ve quién la tiene, y con “Resuelto” sale de la lista. Meta deja responder hasta 24 horas después del último mensaje de la persona, o hasta 7 días si llegó por un anuncio: pasado ese plazo hay que contestar desde la app de Instagram o Facebook. Con “⚡ Respuesta rápida” insertás un texto ya armado y lo podés editar antes de enviar.",
   },
   {
     title: "Crear un lead desde una conversación de redes",

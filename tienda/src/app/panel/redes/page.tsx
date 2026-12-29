@@ -52,7 +52,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
     db.socialConversation.findMany({ where, orderBy: lista === "atender" ? { attentionAt: "asc" } : { lastMessageAt: "desc" }, take: awaitingOnly ? 3000 : 300, include: { lead: { select: { id: true, status: true } }, claimedBy: { select: { id: true, name: true } } } }),
     db.socialConversation.groupBy({ by: ["platform"], _count: { _all: true } }),
     db.socialConversation.count({ where: { unread: { gt: 0 } } }),
-    db.socialConversation.findMany({ where: { lastInboundAt: { not: null } }, select: { lastInboundAt: true, lastMessageAt: true }, take: 20000 }),
+    db.socialConversation.findMany({ where: { lastInboundAt: { not: null } }, select: { lastInboundAt: true, lastMessageAt: true, resolvedAt: true }, take: 20000 }),
     db.socialConversation.groupBy({ by: ["stage"], _count: { _all: true } }),
   ]);
   const filtered = awaitingOnly ? found.filter(awaitingReply).slice(0, 300) : found;

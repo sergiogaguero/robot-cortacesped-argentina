@@ -43,7 +43,7 @@ export async function PanelShell({ user, children }: { user: CurrentUser; childr
     getSettings(),
     db.order.count({ where: { status: "NEW", contactedAt: null } }).catch(() => 0),
     db.lead.count({ where: { status: "NEW", contactedAt: null } }).catch(() => 0),
-    db.socialConversation.count({ where: { stage: "ATTENTION" } }).catch(() => 0),
+    db.socialConversation.count({ where: { OR: [{ stage: "ATTENTION" }, { unread: { gt: 0 } }] } }).catch(() => 0),
     db.socialComment.count({ where: { handled: false, isOwn: false, createdAt: { gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } } }).catch(() => 0),
   ]);
   const badges: Record<string, number> = {

@@ -35,11 +35,11 @@ export function avisoPendientes(cs: { id: string; nombre: string; motivo: string
 const SALUDO_AUTOMATICO_MS = 20_000;
 
 /**
- * Un mensaje nuestro que no salió del panel, ¿lo escribió una persona? El saludo automático de Meta sale a los pocos
- * segundos y no cuenta como respuesta. Si alguien contesta así de rápido, la charla queda en la lista hasta el próximo mensaje.
+ * Un mensaje nuestro que no salió del panel, ¿qué contesta? Lo recibido hasta 20 segundos antes: el saludo automático
+ * de Meta sale enseguida y no cuenta. Si una persona contesta así de rápido, la charla queda en la lista hasta el próximo mensaje.
  */
-export function contestoUnaPersona(ultimoRecibido: Date | null, enviado: Date): boolean {
-  return Boolean(ultimoRecibido && enviado.getTime() - ultimoRecibido.getTime() >= SALUDO_AUTOMATICO_MS);
+export function contestaHasta(enviado: Date): Date {
+  return new Date(enviado.getTime() - SALUDO_AUTOMATICO_MS);
 }
 
 export function nombreContacto(c: { participantName: string | null; participantUsername: string | null }): string {

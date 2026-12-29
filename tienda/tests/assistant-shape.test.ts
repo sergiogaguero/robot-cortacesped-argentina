@@ -41,6 +41,7 @@ describe("forma de los resultados", () => {
       participantUsername: "ana",
       lastInboundAt: new Date("2026-12-08T10:00:00Z"),
       lastMessageAt: new Date("2026-12-08T10:00:00Z"),
+      adWindowUntil: null,
       lastMessagePreview: "Hola",
       lead: null,
     };

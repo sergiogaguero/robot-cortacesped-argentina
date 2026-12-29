@@ -33,7 +33,7 @@ const PANEL_ACTION: Record<ActionType, PanelAction> = {
   cambiar_estado_pedido: updateOrderStatus,
   asignar_pedido: assignOrder,
   agregar_nota_pedido: addOrderActivity,
-  // Mismo envío que el panel: respeta la ventana de 24 h de Meta y deja el mensaje en la conversación.
+  // Mismo envío que el panel: respeta el plazo de Meta y deja el mensaje en la conversación.
   responder_mensaje: sendSocialReply,
   // Varias respuestas: se envían una por una más abajo.
   responder_comentarios: async () => ({ error: "Sin respuestas" }),

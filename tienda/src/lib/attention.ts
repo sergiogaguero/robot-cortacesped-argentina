@@ -29,18 +29,23 @@ export async function entrarPorMensaje(convId: string, recibido: Date): Promise<
   });
 }
 
-/** Al contestar, sale de la lista la que entró sola por un mensaje. La que marcó una persona sigue hasta "Resuelto". */
-export async function salirPorRespuesta(convId: string): Promise<void> {
-  await db.socialConversation.updateMany({ where: { id: convId, stage: "ATTENTION", attentionAuto: true }, data: FUERA });
+/**
+ * Al contestar, sale de la lista la que entró sola por un mensaje. La que marcó una persona sigue hasta "Resuelto".
+ * `contestado` = último mensaje recibido que cubre la respuesta. Si entró otro después, la charla sigue esperando.
+ */
+export async function salirPorRespuesta(convId: string, contestado: Date | null): Promise<void> {
+  if (!contestado) return;
+  await db.socialConversation.updateMany({ where: { id: convId, stage: "ATTENTION", attentionAuto: true, lastInboundAt: { lte: contestado } }, data: FUERA });
 }
 
 /** Marca una charla para que la atienda una persona y avisa al equipo (menos a quien lo pide). */
 export async function pedirAtencion(convId: string, d: { prioridad: Prioridad; motivo: string }, opts?: { exceptoUserId?: string }): Promise<void> {
   const ahora = new Date();
-  const conv = await db.socialConversation.update({
-    where: { id: convId },
-    data: { ...FUERA, stage: "ATTENTION", attentionPriority: d.prioridad, attentionReason: d.motivo, attentionAt: ahora },
-  });
+  const marca = { attentionPriority: d.prioridad, attentionReason: d.motivo, attentionAuto: false };
+  // Si ya estaba en la lista, conserva desde cuándo espera y quién la tomó.
+  const { count } = await db.socialConversation.updateMany({ where: { id: convId, stage: "ATTENTION" }, data: marca });
+  if (!count) await db.socialConversation.updateMany({ where: { id: convId }, data: { ...FUERA, ...marca, stage: "ATTENTION", attentionAt: ahora } });
+  const conv = await db.socialConversation.findUniqueOrThrow({ where: { id: convId } });
   const cfg = (await getSettings()).notifications.push;
   await pushAlEquipo(
     {
@@ -49,7 +54,7 @@ export async function pedirAtencion(convId: string, d: { prioridad: Prioridad; m
       url: `/panel/redes?atender=1&c=${convId}`,
       tag: `conv-${convId}`,
       silencioso: d.prioridad !== "HIGH" || !enHorario(ahora, cfg.soundFrom, cfg.soundTo),
-      tomarId: convId,
+      tomarId: conv.claimedById ? undefined : convId,
     },
     opts,
   );
@@ -74,16 +79,26 @@ export async function tomar(convId: string, user: { id: string; name: string }):
   return resultadoTomar(count, conv.claimedBy && { id: conv.claimedBy.id, nombre: conv.claimedBy.name }, user.id);
 }
 
-/** La vuelve a dejar libre (se tomó por error, o quien la tenía no puede). Desde ahora corre de nuevo el segundo aviso. */
-export async function soltar(convId: string): Promise<void> {
-  await db.socialConversation.updateMany({
-    where: { id: convId, stage: "ATTENTION", claimedById: { not: null } },
-    data: { claimedById: null, claimedAt: null, attentionAt: new Date(), reminders: 0 },
-  });
+const LIBRE = { claimedById: null, claimedAt: null, reminders: 0 };
+
+/** La vuelve a dejar libre (se tomó por error, o quien la tenía no puede). Conserva la espera y vuelve a correr el segundo aviso. */
+export async function soltar(convId: string, user: { id: string; name: string }): Promise<void> {
+  const { count } = await db.socialConversation.updateMany({ where: { id: convId, stage: "ATTENTION", claimedById: { not: null } }, data: LIBRE });
+  if (!count) return;
+  const conv = await db.socialConversation.findUniqueOrThrow({ where: { id: convId } });
+  await pushAlEquipo(
+    { titulo: nombreContacto(conv), texto: `${user.name} la dejó libre`, url: `/panel/redes?atender=1&c=${convId}`, tag: `conv-${convId}`, silencioso: true, tomarId: convId },
+    { exceptoUserId: user.id },
+  );
+}
+
+/** Al dar de baja a alguien del equipo, sus charlas quedan libres para los demás. */
+export async function soltarLasDe(userId: string): Promise<void> {
+  await db.socialConversation.updateMany({ where: { stage: "ATTENTION", claimedById: userId }, data: LIBRE });
 }
 
 export async function resolver(convId: string): Promise<void> {
-  await db.socialConversation.updateMany({ where: { id: convId, stage: "ATTENTION" }, data: FUERA });
+  await db.socialConversation.updateMany({ where: { id: convId, stage: "ATTENTION" }, data: { ...FUERA, resolvedAt: new Date(), unread: 0 } });
 }
 
 /**

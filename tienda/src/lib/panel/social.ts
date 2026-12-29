@@ -58,9 +58,10 @@ export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise
   } else {
     await db.socialMessage.create({ data: { conversationId, direction: "OUTBOUND", externalId: mid, text: body, sentById: user.id, sentByName: user.name, createdAt: now } });
   }
-  await db.socialConversation.update({ where: { id: conversationId }, data: { lastMessageAt: now, lastMessagePreview: messagePreview(body), unread: 0 } });
+  // Si la persona volvió a escribir mientras se enviaba, ese mensaje sigue sin leer y sin contestar.
+  await db.socialConversation.updateMany({ where: { id: conversationId, lastInboundAt: conv.lastInboundAt }, data: { lastMessageAt: now, lastMessagePreview: messagePreview(body), unread: 0 } });
   // Si entró a "Para atender" por un mensaje, ya está contestada. Si la marcó una persona, la toma quien responde.
-  await salirPorRespuesta(conversationId);
+  await salirPorRespuesta(conversationId, conv.lastInboundAt);
   await db.socialConversation.updateMany({ where: { id: conversationId, stage: "ATTENTION", claimedById: null }, data: { claimedById: user.id, claimedAt: now } });
 
   if (conv.leadId) {
@@ -98,7 +99,7 @@ export async function attentionAction(_prev: ActionState, fd: FormData): Promise
     refresh(conversationId);
     return r.ok ? { ok: true, message: r.mensaje } : { error: r.mensaje };
   }
-  await (accion === "soltar" ? soltar(conversationId) : resolver(conversationId));
+  await (accion === "soltar" ? soltar(conversationId, user) : resolver(conversationId));
   await audit(user.id, accion === "soltar" ? "social.release" : "social.resolve", "SocialConversation", conversationId);
   refresh(conversationId);
   return { ok: true, message: accion === "soltar" ? "Quedó libre" : "Resuelto" };

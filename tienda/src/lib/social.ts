@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { entrarPorMensaje, salirPorRespuesta } from "./attention";
-import { contestoUnaPersona, nombreContacto } from "./attention-core";
+import { contestaHasta, nombreContacto } from "./attention-core";
 import { db } from "./db";
 import { upsertLead } from "./leads";
 import { clavesPush, pushAlEquipo } from "./push";
@@ -106,8 +106,8 @@ export async function handleSocialMessage(m: ParsedMessage) {
   // Para atender: entra con cada mensaje de un cliente y sale cuando alguien contesta desde la app o Business Suite.
   if (inbound && !m.deleted && settings.notifications.push.attentionAll) {
     await entrarPorMensaje(conv.id, m.timestamp).catch((e) => logError("social_attention_error", conv.id, e));
-  } else if (!inbound && contestoUnaPersona(conv.lastInboundAt, m.timestamp)) {
-    await salirPorRespuesta(conv.id).catch((e) => logError("social_attention_error", conv.id, e));
+  } else if (!inbound) {
+    await salirPorRespuesta(conv.id, contestaHasta(m.timestamp)).catch((e) => logError("social_attention_error", conv.id, e));
   }
 
   if (inbound && !m.deleted) await avisarMensajeNuevo(conv.id, preview, settings).catch((e) => logError("social_push_error", conv.id, e));
