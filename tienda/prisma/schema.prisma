@@ -50,6 +50,7 @@ model User {
   cashEntries       CashEntry[]        @relation("CashPartner")
   cashEntriesCreated CashEntry[]       @relation("CashCreator")
   pushDevices        PushDevice[]
+  claimedChats       SocialConversation[]
 }
 
 /// Claves de los avisos push, generadas por la tienda la primera vez (una sola fila, id "vapid"). No se muestran ni se auditan.
@@ -295,6 +296,19 @@ enum SocialDirection {
   OUTBOUND
 }
 
+/// Quién sigue una charla: NONE = nadie en particular, BOT = la IA, ATTENTION = espera a una persona, PRICE_ONLY = llegó hasta el precio.
+enum SocialStage {
+  NONE
+  BOT
+  ATTENTION
+  PRICE_ONLY
+}
+
+enum AttentionPriority {
+  HIGH
+  MEDIUM
+}
+
 /// Conversación de mensajes directos (Instagram Direct o Messenger) con una persona.
 model SocialConversation {
   id                  String          @id @default(cuid())
@@ -310,6 +324,20 @@ model SocialConversation {
   unread              Int             @default(0)
   /// Último aviso push al equipo por esta charla
   lastPushAt          DateTime?
+  stage               SocialStage     @default(NONE)
+  attentionPriority   AttentionPriority?
+  attentionReason     String?
+  /// Desde cuándo espera a una persona
+  attentionAt         DateTime?
+  /// Entró sola por un mensaje nuevo: sale de la lista al contestar (la que marcó una persona, con "Resuelto")
+  attentionAuto       Boolean         @default(false)
+  claimedById         String?
+  claimedBy           User?           @relation(fields: [claimedById], references: [id], onDelete: SetNull)
+  claimedAt           DateTime?
+  /// Avisos extra enviados porque nadie la tomó
+  reminders           Int             @default(0)
+  /// Quien llega por un anuncio: Meta deja responder hasta 7 días desde ese primer mensaje
+  adWindowUntil       DateTime?
   leadId              String?         @unique
   lead                Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
   createdAt           DateTime        @default(now())
@@ -318,6 +346,7 @@ model SocialConversation {
 
   @@unique([platform, participantId])
   @@index([lastMessageAt])
+  @@index([stage, attentionAt])
 }
 
 model SocialMessage {

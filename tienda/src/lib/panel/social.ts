@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { audit } from "@/lib/audit";
+import { pedirAtencion, resolver, salirPorRespuesta, soltar, tomar } from "@/lib/attention";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
@@ -10,7 +11,7 @@ import { createLeadForConversation } from "@/lib/social";
 import { importSocialHistory } from "@/lib/social-history";
 import { syncRecentComments } from "@/lib/social-comments-sync";
 import { replyToComment, sendDirectMessage, sendPrivateReply } from "@/lib/social-graph";
-import { canPrivateReply, canReply, messagePreview } from "@/lib/social-parse";
+import { canPrivateReply, canReply, messagePreview, PLAZO_VENCIDO } from "@/lib/social-parse";
 import { formObject, zodState, type ActionState } from "./common";
 
 const id = z.string().min(1).max(40);
@@ -31,7 +32,7 @@ async function pageIdOrError(): Promise<string | { error: string }> {
 
 const replySchema = z.object({ conversationId: id, text });
 
-/** Responde un mensaje directo desde el panel (Meta lo permite dentro de las 24 h del último mensaje recibido). */
+/** Responde un mensaje directo desde el panel (dentro del plazo de Meta: ver plazoRespuesta). */
 export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireStaff();
   const parsed = replySchema.safeParse(formObject(fd));
@@ -39,7 +40,7 @@ export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise
   const { conversationId, text: body } = parsed.data;
   const conv = await db.socialConversation.findUnique({ where: { id: conversationId } });
   if (!conv) return { error: "La conversación no existe" };
-  if (!canReply(conv.lastInboundAt)) return { error: "Pasaron más de 24 h desde su último mensaje: Meta no deja responder desde acá. Respondé desde Instagram o Business Suite." };
+  if (!canReply(conv)) return { error: PLAZO_VENCIDO };
   const pageId = await pageIdOrError();
   if (typeof pageId !== "string") return pageId;
 
@@ -58,6 +59,9 @@ export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise
     await db.socialMessage.create({ data: { conversationId, direction: "OUTBOUND", externalId: mid, text: body, sentById: user.id, sentByName: user.name, createdAt: now } });
   }
   await db.socialConversation.update({ where: { id: conversationId }, data: { lastMessageAt: now, lastMessagePreview: messagePreview(body), unread: 0 } });
+  // Si entró a "Para atender" por un mensaje, ya está contestada. Si la marcó una persona, la toma quien responde.
+  await salirPorRespuesta(conversationId);
+  await db.socialConversation.updateMany({ where: { id: conversationId, stage: "ATTENTION", claimedById: null }, data: { claimedById: user.id, claimedAt: now } });
 
   if (conv.leadId) {
     const lead = await db.lead.findUnique({ where: { id: conv.leadId }, select: { status: true, contactedAt: true } });
@@ -82,6 +86,36 @@ export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise
 }
 
 const convSchema = z.object({ conversationId: id });
+
+/** "Lo tomo yo", "Soltar" y "Resuelto" en una charla de la lista "Para atender". */
+export async function attentionAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = convSchema.extend({ accion: z.enum(["tomar", "soltar", "resolver"]) }).safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  const { conversationId, accion } = parsed.data;
+  if (accion === "tomar") {
+    const r = await tomar(conversationId, user);
+    refresh(conversationId);
+    return r.ok ? { ok: true, message: r.mensaje } : { error: r.mensaje };
+  }
+  await (accion === "soltar" ? soltar(conversationId) : resolver(conversationId));
+  await audit(user.id, accion === "soltar" ? "social.release" : "social.resolve", "SocialConversation", conversationId);
+  refresh(conversationId);
+  return { ok: true, message: accion === "soltar" ? "Quedó libre" : "Resuelto" };
+}
+
+/** Marca una charla a mano para que la atienda alguien del equipo. */
+export async function requestAttention(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = convSchema.extend({ prioridad: z.enum(["HIGH", "MEDIUM"]), motivo: z.string().trim().max(120, "Máximo 120 caracteres") }).safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  const { conversationId, prioridad, motivo } = parsed.data;
+  if (!(await db.socialConversation.findUnique({ where: { id: conversationId }, select: { id: true } }))) return { error: "La conversación no existe" };
+  await pedirAtencion(conversationId, { prioridad, motivo: motivo || `Lo pidió ${user.name}` }, { exceptoUserId: user.id });
+  await audit(user.id, "social.attention", "SocialConversation", conversationId, { prioridad });
+  refresh(conversationId);
+  return { ok: true, message: "Quedó en Para atender" };
+}
 
 /** Crea el lead de una conversación (si no se creó solo). */
 export async function createSocialLead(_prev: ActionState, fd: FormData): Promise<ActionState> {

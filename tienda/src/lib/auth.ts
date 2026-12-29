@@ -58,6 +58,12 @@ export async function requireRole(roles: SessionRole[], loginPath = "/ingresar")
   return user;
 }
 
+/** Para rutas de API del panel: devuelve null en lugar de redirigir. */
+export async function getStaffUser(): Promise<CurrentUser | null> {
+  const user = await getCurrentUser();
+  return user && user.role !== "CUSTOMER" && !user.mustChangePassword ? user : null;
+}
+
 export const requireStaff = () => requireRole(["ADMIN", "SELLER"]);
 export const requireAdmin = () => requireRole(["ADMIN"]);
 

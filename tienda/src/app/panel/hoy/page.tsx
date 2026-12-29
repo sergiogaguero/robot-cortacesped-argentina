@@ -4,6 +4,7 @@ import { Badge, Card, CardBody, CardHeader, EmptyState, LeadStatusBadge, LinkBut
 import { ContactButtons } from "@/components/panel/contact-buttons";
 import { InstallApp } from "@/components/panel/install-app";
 import { Timeline } from "@/components/panel/timeline";
+import { nombreContacto } from "@/lib/attention-core";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { CLOSED_WON, formatDate, LEAD_SOURCE_LABEL, orderCode, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
@@ -12,7 +13,7 @@ import { listActivities } from "@/lib/panel/queries";
 import { getTodayData, UNANSWERED_RECENT_DAYS } from "@/lib/panel/today";
 import { formatMoney, type Currency } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
-import { REPLY_WINDOW_MS } from "@/lib/social-parse";
+import { REPLY_WINDOW_MS, tiempoRestante, type Plazo } from "@/lib/social-parse";
 
 export const metadata = { title: "Hoy · Panel" };
 export const dynamic = "force-dynamic";
@@ -48,11 +49,9 @@ function Item({ href, title, meta, right, late }: { href: string; title: React.R
   );
 }
 
-function windowLeft(lastInboundAt: Date): string {
-  const ms = REPLY_WINDOW_MS - (Date.now() - lastInboundAt.getTime());
-  if (ms <= 0) return "fuera de las 24 h: responder desde la app";
-  const h = Math.floor(ms / 3600000);
-  return `quedan ${h >= 1 ? `${h} h` : `${Math.max(1, Math.round(ms / 60000))} min`} para responder desde el panel`;
+function windowLeft(c: Plazo): string {
+  const resta = tiempoRestante(c);
+  return resta ? `quedan ${resta} para responder desde el panel` : "plazo de Meta vencido: responder desde la app";
 }
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -116,6 +115,35 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
+        <Section
+          title="Para atender"
+          count={d.attention.length}
+          description="Charlas de Instagram y Messenger que esperan a una persona. Las más urgentes, arriba."
+          action={
+            <LinkButton href="/panel/redes?atender=1" size="sm" variant="outline">
+              Ver la lista
+            </LinkButton>
+          }
+        >
+          {d.attention.length === 0 ? (
+            <EmptyState title="Nadie esperando" />
+          ) : (
+            <ul className="divide-y divide-line">
+              {d.attention.slice(0, 15).map((c) => (
+                <Item
+                  key={c.id}
+                  href={`/panel/redes?atender=1&c=${c.id}`}
+                  late={c.prioridad === "HIGH" && !c.claimedById}
+                  title={nombreContacto(c)}
+                  meta={`${SOCIAL_PLATFORM_LABEL[c.platform]} · ${c.attentionReason ?? "Para atender"} · ${timeAgo(c.desde)} · ${windowLeft(c)}${c.lastMessagePreview ? ` · “${c.lastMessagePreview.slice(0, 60)}”` : ""}`}
+                  right={c.claimedBy ? <Badge tone="info">{c.claimedById === user.id ? "Lo tenés vos" : `Lo tiene ${firstName(c.claimedBy.name)}`}</Badge> : null}
+                />
+              ))}
+              {d.attention.length > 15 && <li className="px-5 py-3 text-xs text-muted">Y {d.attention.length - 15} más en la lista.</li>}
+            </ul>
+          )}
+        </Section>
+
         <Section title="Seguimientos agendados" count={followUps.length} description="Leads y pedidos con próximo contacto para hoy o atrasado.">
           {followUps.length === 0 ? (
             <EmptyState title="Sin seguimientos para hoy" description="Agendá el próximo contacto desde la ficha de cada lead o pedido." />
@@ -157,7 +185,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <Section
           title="Mensajes sin responder"
           count={d.unanswered.length}
-          description={`Instagram y Messenger de los últimos ${UNANSWERED_RECENT_DAYS} días donde el último mensaje es de la persona.`}
+          description={`Instagram y Messenger de los últimos ${UNANSWERED_RECENT_DAYS} días donde el último mensaje es de la persona, fuera de las que están en Para atender.`}
           action={
             <LinkButton href="/panel/redes" size="sm" variant="outline">
               Ir a mensajes
@@ -174,7 +202,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   href={`/panel/redes?c=${c.id}`}
                   late={Date.now() - c.lastInboundAt!.getTime() > REPLY_WINDOW_MS / 2}
                   title={c.participantName ?? (c.participantUsername ? `@${c.participantUsername}` : "Usuario")}
-                  meta={`${SOCIAL_PLATFORM_LABEL[c.platform]} · ${timeAgo(c.lastInboundAt!)} · ${windowLeft(c.lastInboundAt!)}${c.lastMessagePreview ? ` · “${c.lastMessagePreview.slice(0, 60)}”` : ""}`}
+                  meta={`${SOCIAL_PLATFORM_LABEL[c.platform]} · ${timeAgo(c.lastInboundAt!)} · ${windowLeft(c)}${c.lastMessagePreview ? ` · “${c.lastMessagePreview.slice(0, 60)}”` : ""}`}
                 />
               ))}
               {(d.unanswered.length > 15 || d.unansweredOlder > 0) && (

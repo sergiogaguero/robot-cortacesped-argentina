@@ -39,17 +39,17 @@ const ADMIN_NAV: NavItem[] = [
 /** Estructura común del panel de ventas y del de administración. */
 export async function PanelShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
   // Contadores de pendientes en el menú (si alguna consulta falla, el menú se muestra igual, sin números).
-  const [s, newOrders, newLeads, unreadChats, pendingComments] = await Promise.all([
+  const [s, newOrders, newLeads, attentionChats, pendingComments] = await Promise.all([
     getSettings(),
     db.order.count({ where: { status: "NEW", contactedAt: null } }).catch(() => 0),
     db.lead.count({ where: { status: "NEW", contactedAt: null } }).catch(() => 0),
-    db.socialConversation.count({ where: { unread: { gt: 0 } } }).catch(() => 0),
+    db.socialConversation.count({ where: { stage: "ATTENTION" } }).catch(() => 0),
     db.socialComment.count({ where: { handled: false, isOwn: false, createdAt: { gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } } }).catch(() => 0),
   ]);
   const badges: Record<string, number> = {
     "/panel/pedidos": newOrders,
     "/panel/leads": newLeads,
-    "/panel/redes": unreadChats,
+    "/panel/redes": attentionChats,
     "/panel/comentarios": pendingComments,
   };
   // Modo claro u oscuro elegido por la persona. Se aplica solo dentro del panel.

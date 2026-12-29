@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button, Textarea } from "@/components/ui";
-import { createSocialLead, importHistoryNow, pollCommentsNow, privateReplyComment, replySocialComment, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
+import { Button, Input, Select, Textarea } from "@/components/ui";
+import { attentionAction, createSocialLead, importHistoryNow, pollCommentsNow, privateReplyComment, replySocialComment, requestAttention, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
 import { QuickReplyPicker, type QuickReplyData } from "./quick-replies";
 import { ActionForm, SubmitButton, useActionForm } from "./action-form";
 
@@ -67,6 +67,69 @@ export function CreateSocialLeadButton({ conversationId }: { conversationId: str
         Crear lead
       </SubmitButton>
       <LeadLink />
+    </ActionForm>
+  );
+}
+
+/** Barra de "Para atender" arriba de la charla: quién la tiene, tomarla, soltarla, resolverla o pedir atención. */
+export function AttentionBar({
+  conversationId,
+  espera,
+}: {
+  conversationId: string;
+  /** null = no está en la lista */
+  espera: { motivo: string; hace: string; alta: boolean; tomadoPor: string | null; esMia: boolean } | null;
+}) {
+  const [pidiendo, setPidiendo] = useState(false);
+  if (!espera) {
+    return (
+      <div className="border-b border-line px-5 py-2">
+        {pidiendo ? (
+          <ActionForm action={requestAttention} onResult={(r) => r?.ok && setPidiendo(false)} className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="conversationId" value={conversationId} />
+            <Input name="motivo" maxLength={120} placeholder="Motivo (opcional): quiere una demo…" aria-label="Motivo" className="min-w-48 flex-1" />
+            <Select name="prioridad" defaultValue="HIGH" aria-label="Prioridad" className="w-auto">
+              <option value="HIGH">Prioridad alta</option>
+              <option value="MEDIUM">Prioridad media</option>
+            </Select>
+            <SubmitButton size="sm" pendingText="Avisando…">
+              Avisar al equipo
+            </SubmitButton>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setPidiendo(false)}>
+              Cancelar
+            </Button>
+          </ActionForm>
+        ) : (
+          <Button type="button" size="sm" variant="ghost" onClick={() => setPidiendo(true)}>
+            Pedir atención
+          </Button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <ActionForm action={attentionAction} className="border-b border-line bg-warning-soft/40 px-5 py-2">
+      <input type="hidden" name="conversationId" value={conversationId} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-fg">
+          <strong>{espera.alta ? "Prioridad alta" : "Para atender"}</strong> · {espera.motivo} · {espera.hace}
+          {espera.tomadoPor && ` · ${espera.esMia ? "Lo tenés vos" : `Lo tiene ${espera.tomadoPor}`}`}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {espera.tomadoPor ? (
+            <SubmitButton name="accion" value="soltar" size="sm" variant="ghost" pendingText="…">
+              Soltar
+            </SubmitButton>
+          ) : (
+            <SubmitButton name="accion" value="tomar" size="sm" pendingText="…">
+              Lo tomo yo
+            </SubmitButton>
+          )}
+          <SubmitButton name="accion" value="resolver" size="sm" variant="outline" pendingText="…">
+            Resuelto
+          </SubmitButton>
+        </div>
+      </div>
     </ActionForm>
   );
 }

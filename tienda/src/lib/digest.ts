@@ -25,6 +25,7 @@ export async function sendDailyDigest(): Promise<{ sent: number; skipped: number
     }
     const rows: [string, string][] = [
       ["Seguimientos para hoy", String(followUps)],
+      ["Charlas para atender", String(d.attention.length)],
       ["Mensajes sin responder", String(d.unanswered.length)],
       ["Leads nuevos sin contactar", String(d.newLeads.length)],
       ["Pedidos nuevos sin contactar", String(d.newOrders.length)],
@@ -32,7 +33,7 @@ export async function sendDailyDigest(): Promise<{ sent: number; skipped: number
     ];
     const r = await sendMail({
       to: u.email,
-      subject: `☀️ Para hoy: ${followUps ? `${followUps} seguimiento${followUps === 1 ? "" : "s"}, ` : ""}${d.unanswered.length + d.newLeads.length + d.newOrders.length} por responder`,
+      subject: `☀️ Para hoy: ${followUps ? `${followUps} seguimiento${followUps === 1 ? "" : "s"}, ` : ""}${d.attention.length + d.unanswered.length + d.newLeads.length + d.newOrders.length} por responder`,
       html: emailLayout({
         storeName: settings.store.name,
         title: `Buen día, ${u.name.split(" ")[0]}`,

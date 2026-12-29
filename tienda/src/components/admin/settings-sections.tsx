@@ -655,6 +655,13 @@ export function NotificationsTab({ s, provider, adminEmail, notifyEmails }: { s:
                 <Input id="minGapMin" name="minGapMin" type="number" min={0} max={1440} defaultValue={s.push.minGapMin} />
               </Field>
             </div>
+            <Checkbox name="attentionAll" defaultChecked={s.push.attentionAll} label="Poner cada mensaje nuevo en Para atender" hint="Sale de la lista al contestar. Si lo apagás, solo entran las charlas que marque alguien del equipo." />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Segundo aviso (minutos)" htmlFor="escalateMin" hint="Si nadie tomó la charla. 0 = no insistir">
+                <Input id="escalateMin" name="escalateMin" type="number" min={0} max={1440} defaultValue={s.push.escalateMin} />
+              </Field>
+            </div>
+            <Checkbox name="escalateEmail" defaultChecked={s.push.escalateEmail} label="Mandar el segundo aviso también por email" />
           </ActionForm>
         </CardBody>
       </Card>

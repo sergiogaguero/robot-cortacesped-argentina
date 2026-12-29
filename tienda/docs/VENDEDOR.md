@@ -5,7 +5,7 @@
 Una sola pantalla con lo que está esperando respuesta, de lo más urgente a lo menos:
 
 - **Seguimientos agendados**: leads y pedidos con "próximo contacto" para hoy o atrasado.
-- **Mensajes sin responder** de Instagram y Messenger (con el tiempo que queda de las 24 h de Meta).
+- **Mensajes sin responder** de Instagram y Messenger (con el tiempo que queda del plazo de Meta).
 - **Leads y pedidos nuevos sin contactar** (en amarillo los de más de 24 h).
 - **Comentarios pendientes**.
 
@@ -48,12 +48,24 @@ Un chat para preguntarle al panel en lenguaje natural. También se abre con el b
 
 **Límites** (Admin → Configuración → IA → Asistente del vendedor): preguntas por hora por persona, largo de la pregunta, pasos por pregunta, intercambios que recuerda y resultados por búsqueda. El gasto cuenta para el tope mensual de IA. La conversación es privada de cada persona y se borra con "Nueva conversación".
 
+## Para atender
+
+Panel → Mensajes de redes → **Para atender** junta las charlas que esperan a una persona: primero las de prioridad alta y, dentro de cada prioridad, la que más esperó.
+
+- Cada mensaje nuevo entra solo y **sale cuando alguien contesta**, desde el panel, la app o Business Suite. El saludo automático de Meta no cuenta como respuesta. Se apaga en Admin → Configuración → Notificaciones.
+- **Lo tomo yo** muestra al equipo quién la tiene. Si dos personas la toman a la vez, queda para la primera. **Soltar** la deja libre.
+- **Pedir atención** marca una charla a mano, con prioridad y motivo, y avisa a los demás. Esas salen con **Resuelto**.
+
+**Plazo para responder desde el panel:** 24 h desde el último mensaje de la persona. Si llegó por un anuncio, hasta 7 días desde ese primer mensaje; es un máximo de Meta, que igual puede rechazar el envío. En ese caso, respondé desde Business Suite.
+
 ## App y avisos en el celular
 
 1. Entrá al panel desde Chrome en el celular y tocá **Instalar app** (en Hoy o en Mi perfil). En iPhone: Compartir → Agregar a inicio.
 2. Abrí la app, entrá en **Mi perfil → Avisos en este dispositivo** y tocá **Activar avisos acá**. Con **Probar aviso** verificás que llegue.
 
 Cada mensaje nuevo de Instagram o Messenger manda un aviso que abre esa charla. Si la persona escribe varias veces seguidas y nadie contestó, no se repite por 10 minutos. De 9 a 21 suena; fuera de ese horario llega en silencio. Se cambia en Admin → Configuración → Notificaciones.
+
+Tocá **Lo tomo yo** en el aviso para avisarle al resto que la atendés vos (en iPhone, desde la charla). Si nadie toma una charla en 15 minutos, sale un segundo aviso, también por email. Es uno solo por charla, y de noche no insiste: lo que se juntó sale en un único aviso a las 9.
 
 Si cambiás de celular o lo prestás, quitá el dispositivo desde Mi perfil: cerrar la sesión no apaga los avisos. Un administrador puede quitar los de cualquier persona.
 

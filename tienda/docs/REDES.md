@@ -4,7 +4,7 @@ Qué agrega:
 
 | Sección | Qué muestra |
 | --- | --- |
-| **Panel → Mensajes de redes** | Instagram Direct y Messenger: historial, responder (dentro de las 24 h que permite Meta), abrir en Business Suite. La primera consulta de cada persona crea un lead (origen Instagram o Facebook). |
+| **Panel → Mensajes de redes** | Instagram Direct y Messenger: historial, responder (dentro del plazo de Meta: 24 h, o hasta 7 días si la persona llegó por un anuncio), abrir en Business Suite. La primera consulta de cada persona crea un lead (origen Instagram o Facebook). |
 | **Panel → Comentarios** | Comentarios de las publicaciones de Instagram y Facebook: responder en público, marcar atendido / pendiente. Las respuestas hechas desde la app de Instagram también los marcan como atendidos. |
 | **Admin → Métricas de redes** | Seguidores, alcance, visualizaciones, interacciones, visitas al perfil y clics al sitio por día; tabla de publicaciones (alcance, reproducciones, likes, comentarios, guardados, compartidos, % de interacción); conversaciones y leads que vinieron de redes. |
 

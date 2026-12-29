@@ -21,6 +21,8 @@ export type ParsedMessage = {
   text: string | null;
   attachments: ParsedAttachment[];
   deleted: boolean;
+  /** Llegó por un anuncio (clic a mensaje) */
+  fromAd: boolean;
   timestamp: Date;
 };
 
@@ -65,6 +67,7 @@ function parseMessaging(platform: Platform, accountId: string, ev: unknown): Par
   const attachments = arr(m.attachments)
     .filter(isObj)
     .map((a) => ({ type: str(a.type) ?? "file", url: str(isObj(a.payload) ? a.payload.url : null) ?? undefined }));
+  const deAnuncio = (r: unknown) => isObj(r) && r.source === "ADS";
   return {
     platform,
     accountId,
@@ -74,6 +77,7 @@ function parseMessaging(platform: Platform, accountId: string, ev: unknown): Par
     text: str(m.text),
     attachments,
     deleted: m.is_deleted === true,
+    fromAd: deAnuncio(m.referral) || deAnuncio(ev.referral),
     timestamp: toDate(ev.timestamp),
   };
 }
@@ -156,9 +160,36 @@ export function parseSocialWebhook(payload: unknown): ParsedSocialWebhook {
 /** Ventana de 24 h de Meta para responder mensajes. */
 export const REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-export function canReply(lastInboundAt: Date | string | null | undefined, now = Date.now()): boolean {
-  if (!lastInboundAt) return false;
-  return now - new Date(lastInboundAt).getTime() < REPLY_WINDOW_MS;
+/** A quien llega por un anuncio Meta deja responderle hasta 7 días desde ese primer mensaje. */
+const AD_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Nuevo fin del plazo cuando entra un mensaje desde un anuncio. Cuenta desde el primero, no se estira con cada mensaje. */
+export function finPlazoAnuncio(actual: Date | null, recibido: Date): Date {
+  return actual && actual >= recibido ? actual : new Date(recibido.getTime() + AD_WINDOW_MS);
+}
+
+export type Plazo = { lastInboundAt: Date | null; adWindowUntil: Date | null };
+
+/** Hasta cuándo deja responder Meta: lo que venza después entre las 24 h del último mensaje y los 7 días del anuncio. */
+export function plazoRespuesta(c: Plazo): Date | null {
+  if (!c.lastInboundAt) return null;
+  return new Date(Math.max(c.lastInboundAt.getTime() + REPLY_WINDOW_MS, c.adWindowUntil?.getTime() ?? 0));
+}
+
+export function canReply(c: Plazo, now = Date.now()): boolean {
+  const hasta = plazoRespuesta(c);
+  return hasta !== null && now < hasta.getTime();
+}
+
+export const PLAZO_VENCIDO = "Venció el plazo de Meta para responder desde acá (24 h desde su último mensaje, o hasta 7 días si llegó por un anuncio). Respondé desde Instagram o Business Suite.";
+
+/** "5 h", "20 min", "3 días"; null si ya venció. */
+export function tiempoRestante(c: Plazo, now = Date.now()): string | null {
+  const ms = (plazoRespuesta(c)?.getTime() ?? 0) - now;
+  if (ms <= 0) return null;
+  const h = Math.floor(ms / 3600_000);
+  if (h >= 48) return `${Math.floor(h / 24)} días`;
+  return h >= 1 ? `${h} h` : `${Math.max(1, Math.round(ms / 60_000))} min`;
 }
 
 /** Texto corto para listados ("📷 Foto" si no hay texto). */
