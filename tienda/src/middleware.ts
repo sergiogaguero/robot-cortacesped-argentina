@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_ROLES, PANEL_ROLES, SESSION_COOKIE, sessionCookieOptions, shouldRenewSession, signSession, verifySession } from "@/lib/session-token";
+import { ADMIN_ROLES, PANEL_ROLES, SESSION_COOKIE, debeRenovar, sessionCookieOptions, signSession, verifySession } from "@/lib/session-token";
 
 /** Protección por rol de las secciones privadas (se revalida también en cada página). */
 export async function middleware(req: NextRequest) {
@@ -19,10 +19,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL("/cuenta/ingresar", req.url));
   }
   const res = NextResponse.next();
-  // El equipo no tiene que volver a ingresar mientras use el panel (si no, un aviso del celular abriría el login).
-  // Solo en navegaciones (GET, sin precarga), para no pisar una salida que esté en curso.
-  const navigation = req.method === "GET" && !req.headers.has("next-router-prefetch");
-  if (needs && session && navigation && shouldRenewSession(session.issuedAt, Math.floor(Date.now() / 1000))) {
+  if (needs && session && debeRenovar(session, { method: req.method, dest: req.headers.get("sec-fetch-dest") }, Math.floor(Date.now() / 1000))) {
     const { issuedAt: _, ...payload } = session;
     res.cookies.set(SESSION_COOKIE, await signSession(payload), sessionCookieOptions());
   }

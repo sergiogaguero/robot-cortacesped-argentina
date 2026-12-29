@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { hashPassword, requireStaff, verifyPassword } from "@/lib/auth";
+import { hashPassword, requireStaff, verifyPassword, startSession } from "@/lib/auth";
 import { COLOR_MODE_LABEL, parseColorMode } from "./color-mode";
 import type { ActionState } from "./common";
 
@@ -37,7 +37,8 @@ export async function changePassword(_prev: ActionState, fd: FormData): Promise<
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const row = await db.user.findUniqueOrThrow({ where: { id: user.id } });
   if (!(await verifyPassword(parsed.data.current, row.passwordHash))) return { error: "La contraseña actual no es correcta" };
-  await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(parsed.data.next), mustChangePassword: false } });
+  const updated = await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(parsed.data.next), mustChangePassword: false } });
+  await startSession(updated); // las demás sesiones abiertas se cortan; esta sigue
   await audit(user.id, "password_change", "user", user.id);
   return { ok: true, message: "Contraseña actualizada" };
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import webpush from "web-push";
+import { sendNotification, type RequestOptions } from "web-push"; // la versión 4 no tiene export default
 import { audit } from "./audit";
 import { db } from "./db";
 import { env } from "./env";
@@ -16,7 +16,7 @@ type Resultado = { enviados: number; fallidos: number };
 async function enviar(dispositivos: Dispositivo[], a: Aviso): Promise<Resultado> {
   if (!pushConfigurado() || !dispositivos.length) return { enviados: 0, fallidos: 0 };
   const cuerpo = JSON.stringify(a);
-  const opciones: webpush.RequestOptions = {
+  const opciones: RequestOptions = {
     vapidDetails: { subject: env.vapidSubject, publicKey: env.vapidPublicKey, privateKey: env.vapidPrivateKey },
     TTL: 3600,
     urgency: "high",
@@ -28,13 +28,13 @@ async function enviar(dispositivos: Dispositivo[], a: Aviso): Promise<Resultado>
   await Promise.all(
     dispositivos.map(async (d) => {
       try {
-        await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, cuerpo, opciones);
+        await sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, cuerpo, opciones);
         ok.push(d.id);
       } catch (e) {
         const codigo = (e as { statusCode?: number }).statusCode;
         // El navegador dio de baja la suscripción (app desinstalada, permiso quitado): ya no sirve.
         if (codigo === 404 || codigo === 410) vencidos.push(d.id);
-        else errores.push({ id: d.id, codigo: codigo ?? (e as { code?: string }).code ?? "sin respuesta" });
+        else errores.push({ id: d.id, codigo: codigo ?? (e as { code?: string }).code ?? (e as Error).name });
       }
     }),
   );

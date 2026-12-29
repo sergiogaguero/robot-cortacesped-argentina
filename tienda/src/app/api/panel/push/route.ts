@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   const d = parsed.data;
   if (d.accion === "probar") {
     const r = await probarDispositivo(user.id, d.endpoint);
-    return r.enviados ? Response.json({ ok: true }) : error("No se pudo mandar el aviso. Quitá este dispositivo y volvé a activarlo", 502);
+    return r.enviados ? Response.json({ ok: true }) : error("No se pudo mandar el aviso. Activá los avisos de nuevo", 502);
   }
   // Si en este mismo navegador había ingresado otra persona, el dispositivo pasa a quien lo activa ahora.
   const data = { userId: user.id, p256dh: d.p256dh, auth: d.auth, label: d.label };
@@ -44,5 +44,5 @@ export async function DELETE(req: Request) {
   const parsed = z.object({ id: z.string().min(1).max(60) }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return error("Falta el dispositivo", 400);
   const r = await db.pushDevice.deleteMany({ where: { id: parsed.data.id, ...(user.role === "ADMIN" ? {} : { userId: user.id }) } });
-  return r.count ? Response.json({ ok: true }) : error("Ese dispositivo ya no está", 404);
+  return Response.json({ ok: true, quitados: r.count }); // si ya no estaba, el resultado es el mismo
 }

@@ -57,6 +57,8 @@ Cada mensaje nuevo de Instagram o Messenger manda un aviso que abre esa charla. 
 
 Si cambiás de celular o lo prestás, quitá el dispositivo desde Mi perfil: cerrar la sesión no apaga los avisos. Un administrador puede quitar los de cualquier persona.
 
+La sesión del panel no vence mientras se use. Se corta en todos los dispositivos al cambiar la contraseña o el rol, y al desactivar el usuario: es lo que hay que hacer si se pierde un celular.
+
 ## Modo claro u oscuro
 
 Cada persona elige cómo ve el panel: con el botón "☾ Oscuro / ☀ Claro" abajo del menú, o en Mi perfil → Apariencia. Por defecto es claro. La preferencia se guarda en la cuenta (vale en cualquier dispositivo) y no cambia la tienda pública.

@@ -55,11 +55,11 @@ export function PushDevices({ publicKey, devices }: { publicKey: string; devices
       setMsg(null);
       try {
         setMsg({ tone: "success", text: await fn() });
-        router.refresh();
       } catch (e) {
         setMsg({ tone: "danger", text: e instanceof Error ? e.message : "No se pudo completar. Probá de nuevo." });
       } finally {
         setOcupado(false);
+        router.refresh(); // también si falló: el servidor pudo haber dado de baja el dispositivo
       }
     },
     [router],

@@ -120,7 +120,9 @@ async function avisarMensajeNuevo(conversationId: string, preview: string, setti
   const instagram = conv.platform === "INSTAGRAM";
   const nombre = conv.participantName ?? (conv.participantUsername ? `@${conv.participantUsername}` : "Cliente nuevo");
   const aviso = avisoMensaje({ id: conv.id, nombre, red: instagram ? "Instagram" : "Messenger", texto: preview });
-  await pushAlEquipo({ ...aviso, silencioso: !enHorario(ahora, cfg.soundFrom, cfg.soundTo) });
+  const r = await pushAlEquipo({ ...aviso, silencioso: !enHorario(ahora, cfg.soundFrom, cfg.soundTo) });
+  // No le llegó a nadie: se desmarca, así el próximo mensaje vuelve a intentar.
+  if (!r.enviados) await db.socialConversation.updateMany({ where: { id: conversationId, lastPushAt: ahora }, data: { lastPushAt: conv.lastPushAt } });
 }
 
 /** Crea (o reutiliza) el lead de una conversación. Devuelve su ID. */
