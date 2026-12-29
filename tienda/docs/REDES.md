@@ -31,7 +31,7 @@ En la **app de Instagram** (cuenta de la tienda):
 
 ## En la tienda
 
-6. Vercel → Settings → Environment Variables: `CRON_SECRET` = texto aleatorio (activa la actualización diaria de métricas, 7:15 aprox.). Redeploy.
+6. Vercel → Settings → Environment Variables: `CRON_SECRET` = texto aleatorio (activa la actualización diaria de métricas, 7:15 aprox.). Redeploy. El **segundo aviso** de "Para atender" lo dispara GitHub cada 5 minutos (`.github/workflows/tienda-atencion.yml`): cargá el mismo valor en GitHub → Settings → Secrets and variables → Actions, con el nombre `CRON_SECRET`. GitHub puede demorarse unos minutos.
 7. Admin → Configuración → Integraciones → **Redes**: activar (usa el ID de página de Meta Lead Ads), elegir si se crean leads y a quién se asignan.
 8. Admin → Métricas de redes → **Actualizar ahora** (la primera vez trae 28 días).
 
