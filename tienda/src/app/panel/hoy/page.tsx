@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { OrderStatus } from "@prisma/client";
 import { Badge, Card, CardBody, CardHeader, EmptyState, LeadStatusBadge, LinkButton, OrderStatusBadge, PageHeader, StatCard, cn } from "@/components/ui";
 import { ContactButtons } from "@/components/panel/contact-buttons";
+import { InstallApp } from "@/components/panel/install-app";
 import { Timeline } from "@/components/panel/timeline";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -100,6 +101,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           </nav>
         }
       />
+
+      <InstallApp className="mb-6" />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Seguimientos para hoy" value={followUps.length} hint={followUps.length ? "Agendados para hoy o atrasados" : "Nada agendado"} />

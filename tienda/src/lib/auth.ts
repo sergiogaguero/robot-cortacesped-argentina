@@ -6,7 +6,7 @@ import { cache } from "react";
 import { db } from "./db";
 import {
   SESSION_COOKIE,
-  SESSION_DAYS,
+  sessionCookieOptions,
   signSession,
   verifySession,
   type SessionRole,
@@ -23,13 +23,7 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
 export async function startSession(user: { id: string; role: SessionRole; name: string; email: string }) {
   const token = await signSession({ sub: user.id, role: user.role, name: user.name, email: user.email });
   const jar = await cookies();
-  jar.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_DAYS * 24 * 60 * 60,
-  });
+  jar.set(SESSION_COOKIE, token, sessionCookieOptions());
 }
 
 export async function endSession() {
