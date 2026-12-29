@@ -24,7 +24,7 @@ export const env = {
   anthropicVersion: process.env.ANTHROPIC_VERSION || "2023-06-01",
   /** Deploy Hook de Vercel del sitio principal: se llama al cambiar productos para que la web los tome. */
   webDeployHook: process.env.WEB_DEPLOY_HOOK_URL || "",
-  /** Claves de los avisos push del panel. Se generan con `npx web-push generate-vapid-keys`. */
+  /** Claves de los avisos push del panel (opcional): si faltan, la tienda genera las suyas y las guarda en la base. */
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY || "",
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || "",
   /** Contacto que ven Google, Apple y Mozilla: mailto:… o la dirección de la tienda. */

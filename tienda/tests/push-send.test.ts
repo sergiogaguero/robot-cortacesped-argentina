@@ -5,7 +5,7 @@ import { EventEmitter } from "node:events";
 
 // Se prueba con la librería web-push real: lo único simulado es la red y la base.
 const { db, audit, env } = vi.hoisted(() => ({
-  db: { pushDevice: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() } },
+  db: { pushDevice: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() }, pushKey: { findUnique: vi.fn(), create: vi.fn() } },
   audit: vi.fn(),
   env: { vapidPublicKey: "", vapidPrivateKey: "", vapidSubject: "mailto:a@example.com" },
 }));
@@ -14,7 +14,7 @@ vi.mock("@/lib/db", () => ({ db }));
 vi.mock("@/lib/audit", () => ({ audit }));
 vi.mock("@/lib/env", () => ({ env }));
 
-import { pushAlEquipo } from "@/lib/push";
+import { clavesPush, pushAlEquipo } from "@/lib/push";
 
 const ec = createECDH("prime256v1");
 const p256dh = ec.generateKeys().toString("base64url");
@@ -57,4 +57,40 @@ describe("envío de avisos", () => {
     expect(JSON.stringify(audit.mock.calls)).toContain("500");
     expect(JSON.stringify(audit.mock.calls)).not.toContain("Hola");
   });
+});
+
+describe("claves de los avisos", () => {
+  const propias = { publicKey: env.vapidPublicKey, privateKey: env.vapidPrivateKey };
+  const sinVariables = async (fn: () => Promise<void>) => {
+    Object.assign(env, { vapidPublicKey: "", vapidPrivateKey: "" });
+    try {
+      await fn();
+    } finally {
+      Object.assign(env, { vapidPublicKey: propias.publicKey, vapidPrivateKey: propias.privateKey });
+    }
+  };
+  it("si están en las variables de entorno, usa esas y no toca la base", async () => {
+    expect(await clavesPush({ crear: true })).toEqual(propias);
+    expect(db.pushKey.findUnique).not.toHaveBeenCalled();
+  });
+  it("sin variables, las genera una sola vez y las guarda", () =>
+    sinVariables(async () => {
+      db.pushKey.findUnique.mockResolvedValue(null);
+      db.pushKey.create.mockImplementation(async ({ data }: { data: object }) => data);
+      const k = await clavesPush({ crear: true });
+      expect(Buffer.from(k!.publicKey, "base64url")).toHaveLength(65);
+      expect(Buffer.from(k!.privateKey, "base64url")).toHaveLength(32);
+    }));
+  it("si otra persona las generó al mismo tiempo, usa las que quedaron guardadas", () =>
+    sinVariables(async () => {
+      db.pushKey.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(propias);
+      db.pushKey.create.mockRejectedValue(Object.assign(new Error("ya existe"), { code: "P2002" }));
+      expect(await clavesPush({ crear: true })).toEqual(propias);
+    }));
+  it("al recibir un mensaje no genera claves: si nadie activó avisos, no manda nada", () =>
+    sinVariables(async () => {
+      db.pushKey.findUnique.mockResolvedValue(null);
+      expect(await pushAlEquipo(aviso)).toEqual({ enviados: 0, fallidos: 0 });
+      expect(db.pushKey.create).not.toHaveBeenCalled();
+    }));
 });

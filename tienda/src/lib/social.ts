@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { upsertLead } from "./leads";
-import { pushAlEquipo, pushConfigurado } from "./push";
+import { clavesPush, pushAlEquipo } from "./push";
 import { avisoMensaje, debeAvisar, enHorario } from "./push-core";
 import { getSettings } from "./settings";
 import type { Settings } from "./settings-schema";
@@ -107,7 +107,7 @@ export async function handleSocialMessage(m: ParsedMessage) {
 /** Aviso push al equipo por un mensaje entrante. */
 async function avisarMensajeNuevo(conversationId: string, preview: string, settings: Settings) {
   const cfg = settings.notifications.push;
-  if (!cfg.newMessage || !pushConfigurado()) return;
+  if (!cfg.newMessage || !(await clavesPush())) return;
   const conv = await db.socialConversation.findUniqueOrThrow({ where: { id: conversationId } });
   const ahora = new Date();
   const contestado = conv.lastPushAt

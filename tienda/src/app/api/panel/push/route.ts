@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { endpointValido } from "@/lib/push-core";
-import { probarDispositivo, pushConfigurado } from "@/lib/push";
+import { clavesPush, probarDispositivo } from "@/lib/push";
 
 /** Alta, prueba y baja de los dispositivos que reciben avisos push. Solo para el equipo. */
 
@@ -24,7 +24,7 @@ const error = (mensaje: string, status: number) => Response.json({ error: mensaj
 export async function POST(req: Request) {
   const user = await staff();
   if (!user) return error("Volvé a ingresar al panel", 401);
-  if (!pushConfigurado()) return error("Faltan las claves de avisos en el servidor", 503);
+  if (!(await clavesPush())) return error("Recargá la página y volvé a activar los avisos", 503);
   const parsed = postSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return error("Este navegador mandó datos que no se reconocen", 400);
   const d = parsed.data;

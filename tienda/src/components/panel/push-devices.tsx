@@ -104,7 +104,7 @@ export function PushDevices({ publicKey, devices }: { publicKey: string; devices
     <div className="space-y-4">
       <InstallApp />
       {!publicKey ? (
-        <Alert tone="warning">Los avisos todavía no están configurados en el servidor (faltan VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY).</Alert>
+        <Alert tone="warning">No se pudieron preparar los avisos. Recargá la página en un momento.</Alert>
       ) : soporte === "iphone" ? (
         <p className="text-sm text-muted">En iPhone los avisos funcionan con la app instalada: tocá Compartir → Agregar a inicio y abrila desde ahí.</p>
       ) : soporte === "no" ? (

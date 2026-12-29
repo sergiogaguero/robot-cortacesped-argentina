@@ -52,6 +52,14 @@ model User {
   pushDevices        PushDevice[]
 }
 
+/// Claves de los avisos push, generadas por la tienda la primera vez (una sola fila, id "vapid"). No se muestran ni se auditan.
+model PushKey {
+  id         String   @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime @default(now())
+}
+
 /// Celular o computadora del equipo que recibe avisos push (Mi perfil → Avisos).
 model PushDevice {
   id        String    @id @default(cuid())

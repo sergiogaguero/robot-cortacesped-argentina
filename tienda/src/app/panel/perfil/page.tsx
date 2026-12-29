@@ -3,17 +3,17 @@ import { PushDevices } from "@/components/panel/push-devices";
 import { Card, CardBody, CardHeader, Field, Input, PageHeader } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { env } from "@/lib/env";
 import { ROLE_LABEL, timeAgo } from "@/lib/format";
 import { COLOR_MODE_LABEL, parseColorMode, type ColorMode } from "@/lib/panel/color-mode";
 import { changePassword, setColorMode, updateProfile } from "@/lib/panel/profile";
-import { pushConfigurado } from "@/lib/push";
+import { clavesPush } from "@/lib/push";
 
 export const metadata = { title: "Mi perfil" };
 
 export default async function ProfilePage() {
   const user = await requireStaff();
   const mode = parseColorMode(user.colorMode);
+  const claves = await clavesPush({ crear: true }).catch(() => null);
   // Cada persona ve sus dispositivos; un administrador ve (y puede quitar) los de todo el equipo.
   const devices = await db.pushDevice.findMany({
     where: user.role === "ADMIN" ? {} : { userId: user.id },
@@ -59,7 +59,7 @@ export default async function ProfilePage() {
           <CardHeader title="Avisos en este dispositivo" description="Te avisa cuando escribe un cliente, aunque el panel esté cerrado." />
           <CardBody>
             <PushDevices
-              publicKey={pushConfigurado() ? env.vapidPublicKey : ""}
+              publicKey={claves?.publicKey ?? ""}
               devices={devices.map((d) => ({
                 id: d.id,
                 endpoint: d.endpoint,

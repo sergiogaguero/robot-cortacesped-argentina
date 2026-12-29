@@ -1,5 +1,5 @@
 import "server-only";
-import { sendNotification, type RequestOptions } from "web-push"; // la versión 4 no tiene export default
+import { generateVAPIDKeys, sendNotification, type RequestOptions } from "web-push"; // la versión 4 no tiene export default
 import { audit } from "./audit";
 import { db } from "./db";
 import { env } from "./env";
@@ -7,17 +7,39 @@ import type { Aviso } from "./push-core";
 
 /** Envío de avisos push a los celulares y computadoras del equipo (Mi perfil → Avisos en este dispositivo). */
 
-export const pushConfigurado = () => Boolean(env.vapidPublicKey && env.vapidPrivateKey);
+type Claves = { publicKey: string; privateKey: string };
+
+/**
+ * Claves con las que se firman los avisos: las de las variables de entorno o, si no están, las que genera la tienda.
+ * Solo se generan (`crear`) cuando alguien va a activar los avisos. Si se perdieran, cada persona los activa de nuevo.
+ */
+export async function clavesPush({ crear = false } = {}): Promise<Claves | null> {
+  if (env.vapidPublicKey && env.vapidPrivateKey) return { publicKey: env.vapidPublicKey, privateKey: env.vapidPrivateKey };
+  const leer = async (): Promise<Claves | null> => {
+    const k = await db.pushKey.findUnique({ where: { id: "vapid" } });
+    return k && { publicKey: k.publicKey, privateKey: k.privateKey };
+  };
+  const guardadas = await leer();
+  if (guardadas || !crear) return guardadas;
+  const { publicKey, privateKey } = generateVAPIDKeys();
+  try {
+    await db.pushKey.create({ data: { id: "vapid", publicKey, privateKey } });
+    return { publicKey, privateKey };
+  } catch (e) {
+    if ((e as { code?: string }).code === "P2002") return leer(); // otra persona las generó al mismo tiempo
+    throw e;
+  }
+}
 
 type Dispositivo = { id: string; endpoint: string; p256dh: string; auth: string };
 type Resultado = { enviados: number; fallidos: number };
 
 /** Nunca lanza: un aviso que falla no puede frenar el guardado del mensaje. */
-async function enviar(dispositivos: Dispositivo[], a: Aviso): Promise<Resultado> {
-  if (!pushConfigurado() || !dispositivos.length) return { enviados: 0, fallidos: 0 };
+async function enviar(dispositivos: Dispositivo[], a: Aviso, claves: Claves): Promise<Resultado> {
+  if (!dispositivos.length) return { enviados: 0, fallidos: 0 };
   const cuerpo = JSON.stringify(a);
   const opciones: RequestOptions = {
-    vapidDetails: { subject: env.vapidSubject, publicKey: env.vapidPublicKey, privateKey: env.vapidPrivateKey },
+    vapidDetails: { subject: env.vapidSubject, ...claves },
     TTL: 3600,
     urgency: "high",
     timeout: 10_000,
@@ -51,15 +73,16 @@ async function enviar(dispositivos: Dispositivo[], a: Aviso): Promise<Resultado>
 
 /** Avisa a todos los dispositivos de administradores y vendedores activos. */
 export async function pushAlEquipo(a: Aviso, opts?: { exceptoUserId?: string }): Promise<Resultado> {
-  if (!pushConfigurado()) return { enviados: 0, fallidos: 0 };
   try {
+    const claves = await clavesPush();
+    if (!claves) return { enviados: 0, fallidos: 0 };
     const dispositivos = await db.pushDevice.findMany({
       where: {
         user: { active: true, role: { in: ["ADMIN", "SELLER"] } },
         ...(opts?.exceptoUserId ? { userId: { not: opts.exceptoUserId } } : {}),
       },
     });
-    return await enviar(dispositivos, a);
+    return await enviar(dispositivos, a, claves);
   } catch (e) {
     console.error("push", e);
     return { enviados: 0, fallidos: 0 };
@@ -69,6 +92,7 @@ export async function pushAlEquipo(a: Aviso, opts?: { exceptoUserId?: string }):
 /** Aviso de prueba a un solo dispositivo del propio usuario. */
 export async function probarDispositivo(userId: string, endpoint: string): Promise<Resultado> {
   const d = await db.pushDevice.findFirst({ where: { endpoint, userId } });
-  if (!d) return { enviados: 0, fallidos: 0 };
-  return enviar([d], { titulo: "Robots CRM", texto: "Los avisos funcionan en este dispositivo.", url: "/panel/redes", tag: "prueba", silencioso: false });
+  const claves = await clavesPush();
+  if (!d || !claves) return { enviados: 0, fallidos: 0 };
+  return enviar([d], { titulo: "Robots CRM", texto: "Los avisos funcionan en este dispositivo.", url: "/panel/redes", tag: "prueba", silencioso: false }, claves);
 }
