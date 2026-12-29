@@ -72,13 +72,13 @@ async function enviar(dispositivos: Dispositivo[], a: Aviso, claves: Claves): Pr
 }
 
 /** Avisa a todos los dispositivos de administradores y vendedores activos. */
-export async function pushAlEquipo(a: Aviso, opts?: { exceptoUserId?: string }): Promise<Resultado> {
+export async function pushAlEquipo(a: Aviso, opts?: { exceptoUserId?: string; soloAdmins?: boolean }): Promise<Resultado> {
   try {
     const claves = await clavesPush();
     if (!claves) return { enviados: 0, fallidos: 0 };
     const dispositivos = await db.pushDevice.findMany({
       where: {
-        user: { active: true, role: { in: ["ADMIN", "SELLER"] } },
+        user: { active: true, role: { in: opts?.soloAdmins ? ["ADMIN"] : ["ADMIN", "SELLER"] } },
         ...(opts?.exceptoUserId ? { userId: { not: opts.exceptoUserId } } : {}),
       },
     });

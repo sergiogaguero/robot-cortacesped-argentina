@@ -41,7 +41,10 @@ export async function callAi<T>(opts: {
   /** Contenido a procesar (la conversación, los datos del día…) */
   user: string;
   maxTokens: number;
-  schema: z.ZodType<T>;
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>;
+  /** Cuánto piensa antes de contestar. Sin esto, lo que use el modelo por defecto. */
+  effort?: "low" | "medium" | "high";
+  timeoutMs?: number;
 }): Promise<AiResult<T>> {
   const settings = await getSettings();
   const ai = settings.ai;
@@ -54,11 +57,12 @@ export async function callAi<T>(opts: {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       cache: "no-store",
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 20000),
       headers: anthropicHeaders({ key: env.anthropicKey, version: env.anthropicVersion, workspaceId: env.anthropicWorkspaceId }),
       body: JSON.stringify({
         model: ai.model,
         max_tokens: opts.maxTokens,
+        ...(opts.effort ? { output_config: { effort: opts.effort } } : {}),
         system: [
           { type: "text", text: opts.system },
           ...(opts.knowledge ? [{ type: "text", text: opts.knowledge, cache_control: { type: "ephemeral" } }] : []),

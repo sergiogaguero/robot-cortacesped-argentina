@@ -6,6 +6,7 @@ import { audit } from "@/lib/audit";
 import { pedirAtencion, resolver, salirPorRespuesta, soltar, tomar } from "@/lib/attention";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { descartarPropuesta, liberarPropuesta, propuestaVigente, registrarRespuesta, reservarPropuesta } from "@/lib/filter/result";
 import { getSettings } from "@/lib/settings";
 import { createLeadForConversation } from "@/lib/social";
 import { importSocialHistory } from "@/lib/social-history";
@@ -30,24 +31,35 @@ async function pageIdOrError(): Promise<string | { error: string }> {
   return pageId;
 }
 
-const replySchema = z.object({ conversationId: id, text });
+const replySchema = z.object({
+  conversationId: id,
+  text,
+  /** Propuesta de la IA que se está enviando */
+  runId: id.optional(),
+  /** "1" = se envía tal cual, con un toque */
+  directo: z.literal("1").optional(),
+});
 
 /** Responde un mensaje directo desde el panel (dentro del plazo de Meta: ver plazoRespuesta). */
 export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireStaff();
   const parsed = replySchema.safeParse(formObject(fd));
   if (!parsed.success) return zodState(parsed.error);
-  const { conversationId, text: body } = parsed.data;
+  const { conversationId, text: body, runId, directo } = parsed.data;
   const conv = await db.socialConversation.findUnique({ where: { id: conversationId } });
   if (!conv) return { error: "La conversación no existe" };
   if (!canReply(conv)) return { error: PLAZO_VENCIDO };
+  if (directo && !(await propuestaVigente(conversationId, runId))) return { error: "La charla cambió desde que se preparó esta respuesta. Actualizá la página y revisala." };
   const pageId = await pageIdOrError();
   if (typeof pageId !== "string") return pageId;
 
+  const reservada = directo && runId ? runId : null;
+  if (reservada && !(await reservarPropuesta(conversationId, reservada, body))) return { error: "Otra persona ya usó esta propuesta. Actualizá la página." };
   let mid: string | null;
   try {
     mid = await sendDirectMessage(pageId, conv.participantId, body);
   } catch (e) {
+    if (reservada) await liberarPropuesta(conversationId, reservada);
     return { error: `Meta rechazó el mensaje: ${e instanceof Error ? e.message.replace(/^Graph API: /, "") : String(e)}` };
   }
   const now = new Date();
@@ -63,6 +75,9 @@ export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise
   // Si entró a "Para atender" por un mensaje, ya está contestada. Si la marcó una persona, la toma quien responde.
   await salirPorRespuesta(conversationId, conv.lastInboundAt);
   await db.socialConversation.updateMany({ where: { id: conversationId, stage: "ATTENTION", claimedById: null }, data: { claimedById: user.id, claimedAt: now } });
+
+  // Para medir la IA de respuestas. El mensaje ya salió: si esto falla, no se lo cuenta como error.
+  await registrarRespuesta(conversationId, body, { runId }).catch((e) => console.error("filter_result_error", e));
 
   if (conv.leadId) {
     const lead = await db.lead.findUnique({ where: { id: conv.leadId }, select: { status: true, contactedAt: true } });
@@ -103,6 +118,16 @@ export async function attentionAction(_prev: ActionState, fd: FormData): Promise
   await audit(user.id, accion === "soltar" ? "social.release" : "social.resolve", "SocialConversation", conversationId);
   refresh(conversationId);
   return { ok: true, message: accion === "soltar" ? "Quedó libre" : "Resuelto" };
+}
+
+/** Descarta la respuesta que preparó la IA. */
+export async function discardProposal(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireStaff();
+  const parsed = convSchema.extend({ runId: id }).safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  await descartarPropuesta(parsed.data.conversationId, parsed.data.runId);
+  refresh(parsed.data.conversationId);
+  return { ok: true, message: "Propuesta descartada" };
 }
 
 /** Marca una charla a mano para que la atienda alguien del equipo. */
