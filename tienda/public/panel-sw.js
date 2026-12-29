@@ -32,12 +32,10 @@ self.addEventListener("notificationclick", (e) => {
       const abiertas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       const panel = abiertas.find((c) => /^\/(panel|admin)(\/|$)/.test(new URL(c.url).pathname));
       if (panel) {
-        try {
-          await panel.focus();
-          if (await panel.navigate(url.href)) return;
-        } catch {
-          /* esa ventana no se puede mover desde acá: se abre una nueva */
-        }
+        // Primero se mueve y después se enfoca: enfocar gasta el permiso del toque, y si la ventana
+        // no se puede mover (pantallas de administración) hace falta para abrir una nueva.
+        const movida = await panel.navigate(url.href).catch(() => null);
+        if (movida) return void (await movida.focus().catch(() => {}));
       }
       await self.clients.openWindow(url.href);
     })(),
