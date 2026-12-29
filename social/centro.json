@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-29T00:10:37.508Z",
+  "syncedAt": "2026-12-29T15:10:36.181Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1360,13 +1360,21 @@
     "2026-12-28-historia-59-encuesta-2027#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/59-encuesta-2027.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
       "intento": "2026-12-28T21:39:59.679Z"
+    },
+    "2026-12-29-carrusel-17-v1000-preguntas": {
+      "mediaId": "17921726070663956",
+      "publicado": "2026-12-29T14:14:54.384Z"
+    },
+    "2026-12-29-carrusel-17-v1000-preguntas#fb": {
+      "mediaId": "1308202005717410_122138265885481134",
+      "publicado": "2026-12-29T14:15:08.638Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "170 publicaciones salieron en Instagram. Campaña V1000 de diciembre en marcha (el reel del 20/12 salió 2 h tarde por el deploy, ya arreglado)."
+      "detail": "171 publicaciones salieron en Instagram. Campaña V1000 de diciembre en marcha (el reel del 20/12 salió 2 h tarde por el deploy, ya arreglado)."
     },
     {
       "cls": "warn",
