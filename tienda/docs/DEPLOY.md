@@ -130,5 +130,6 @@ Para desarrollo con recarga en vivo, ver el README.
 | `APP_URL` | sí | URL pública, para links en mails y webhooks |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | primer deploy | Admin inicial (solo si la base está vacía) |
 | `RESEND_API_KEY` o `SMTP_URL`, `EMAIL_FROM` | no | Emails |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | no | Avisos push del panel. No hace falta cargarlas: la tienda genera sus claves y las guarda en la base. Para usar propias: `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` es un contacto, ej. `mailto:ventas@…`. Si se cambian, cada persona tiene que activar los avisos de nuevo |
 | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` | no | Mercado Pago |
 | `META_ACCESS_TOKEN`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_CAPI_TOKEN` | no | Leads de Meta y Conversions API (ver `META-LEADS.md`) |

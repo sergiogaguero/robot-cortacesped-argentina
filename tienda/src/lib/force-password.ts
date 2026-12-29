@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { audit } from "@/lib/audit";
-import { getCurrentUser, hashPassword, verifyPassword } from "@/lib/auth";
+import { getCurrentUser, hashPassword, verifyPassword, startSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { ActionState } from "@/lib/panel/common";
 
@@ -24,7 +24,8 @@ export async function forcedPasswordChange(_prev: ActionState, fd: FormData): Pr
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const row = await db.user.findUniqueOrThrow({ where: { id: user.id } });
   if (!(await verifyPassword(parsed.data.current, row.passwordHash))) return { error: "La contraseña actual no es correcta" };
-  await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(parsed.data.next), mustChangePassword: false } });
+  const updated = await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(parsed.data.next), mustChangePassword: false } });
+  await startSession(updated); // las demás sesiones abiertas se cortan; esta sigue
   await audit(user.id, "password_change", "user", user.id, { forced: true });
   redirect(user.role === "CUSTOMER" ? "/" : "/panel/hoy");
 }

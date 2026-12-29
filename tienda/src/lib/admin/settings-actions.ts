@@ -32,6 +32,9 @@ const LABELS: Record<string, string> = {
   maxQuestionsPerHour: "Preguntas por hora",
   maxQuestionChars: "Largo de la pregunta",
   maxAnswerTokens: "Largo de la respuesta",
+  "push.soundFrom": "Con sonido desde",
+  "push.soundTo": "Con sonido hasta",
+  "push.minGapMin": "Minutos entre avisos",
   name: "Nombre de la tienda",
   email: "Email",
   notifyEmails: "Emails para avisos",
@@ -283,7 +286,17 @@ export async function testAi(_prev: ActionState, fd: FormData): Promise<ActionSt
 // ─────────────────────────── Notificaciones ───────────────────────────
 
 export async function saveNotificationSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  return saveSection("notifications", { notifyTeam: checked(fd, "notifyTeam"), confirmToCustomer: checked(fd, "confirmToCustomer"), dailyDigest: checked(fd, "dailyDigest") });
+  // Emails y avisos push se guardan por separado: cada formulario conserva lo del otro.
+  const { push } = (await getSettings()).notifications;
+  return saveSection("notifications", { notifyTeam: checked(fd, "notifyTeam"), confirmToCustomer: checked(fd, "confirmToCustomer"), dailyDigest: checked(fd, "dailyDigest"), push });
+}
+
+export async function savePushSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const current = (await getSettings()).notifications;
+  return saveSection("notifications", {
+    ...current,
+    push: { newMessage: checked(fd, "newMessage"), soundFrom: num(fd, "soundFrom"), soundTo: num(fd, "soundTo"), minGapMin: num(fd, "minGapMin") },
+  });
 }
 
 /** Envía un email de prueba al admin logueado para verificar el proveedor configurado. */
