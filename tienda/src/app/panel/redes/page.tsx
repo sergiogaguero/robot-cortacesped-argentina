@@ -313,7 +313,8 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
                 conversationId={selected.id}
                 quick={quick}
                 name={selected.participantName ?? selected.participantUsername}
-                inboxUrl={inboxUrl}
+                inboxUrl={selected.inboxLink ?? inboxUrl}
+                charlaDirecta={Boolean(selected.inboxLink)}
                 porSuite={porSuite}
                 motivoSuite={replyable ? "Messenger se contesta desde Business Suite: Meta no permite enviar desde el CRM." : PLAZO_VENCIDO}
               />

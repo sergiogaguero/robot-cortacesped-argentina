@@ -41,6 +41,7 @@ En la **app de Instagram** (cuenta de la tienda):
 
 - Solo se puede **responder un mensaje dentro de las 24 h** desde el último mensaje de la persona. Pasado ese plazo, responder desde la app de Instagram o Business Suite.
 - **Enviar por Messenger**: con **acceso estándar** los mensajes llegan, pero Meta rechaza las respuestas a personas sin rol en la app ("Cannot message users who are not admins, developers or testers…"). Hace falta **acceso avanzado** a `pages_messaging` (revisión de la app + verificación del negocio). Mientras tanto el CRM muestra **Copiar y abrir Business Suite**: copia la respuesta y abre la bandeja para pegarla. Cuando Meta lo apruebe, prender Admin → Configuración → Integraciones → **Enviar las respuestas de Messenger desde el CRM**. La respuesta automática en Messenger necesita lo mismo.
+- **Nombres en Messenger**: Meta los da recién con acceso avanzado, o según el caso. Cada 5 minutos la tienda pide el nombre y el enlace de hasta 10 charlas que no los tienen; con el enlace, **Copiar y abrir Business Suite** abre esa charla. Si Meta lo rechaza, el motivo queda en Admin → Auditoría (`social_names_error`) y se vuelve a probar a las 6 horas; una charla sin datos se reintenta a las 24.
 - Las métricas de Facebook cambian seguido: si Meta deja de dar alguna, la sincronización sigue con las demás y el detalle queda en Admin → Auditoría (`social_sync`).
 - Las historias de Instagram no se listan como publicaciones (la API solo las devuelve por 24 h).
 

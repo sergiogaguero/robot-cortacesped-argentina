@@ -29,6 +29,7 @@ async function copiarYAbrir(texto: string, url: string): Promise<boolean> {
 export function SocialReplyForm({
   conversationId,
   inboxUrl,
+  charlaDirecta,
   porSuite,
   motivoSuite,
   quick,
@@ -37,6 +38,8 @@ export function SocialReplyForm({
 }: {
   conversationId: string;
   inboxUrl: string;
+  /** inboxUrl abre esta charla, no la bandeja entera */
+  charlaDirecta: boolean;
   /** No se puede enviar desde acá: se copia y se pega en Business Suite */
   porSuite: boolean;
   motivoSuite: string;
@@ -74,7 +77,7 @@ export function SocialReplyForm({
   const copiar = async () => {
     const ok = await copiarYAbrir(texto.trim(), inboxUrl);
     if (!ok) caja.current?.select();
-    setAviso(ok ? { ok, texto: `Copiado. En Business Suite, abrí la charla${name ? ` de ${name}` : ""}, pegá y enviá.` } : { ok, texto: "El navegador no dejó copiar. El texto quedó seleccionado: copialo a mano." });
+    setAviso(ok ? { ok, texto: charlaDirecta ? "Copiado. Pegá y enviá en la charla que se abrió." : `Copiado. En Business Suite, abrí la charla${name ? ` de ${name}` : ""}, pegá y enviá.` } : { ok, texto: "El navegador no dejó copiar. El texto quedó seleccionado: copialo a mano." });
   };
   const otra = propuesta && base?.runId !== propuesta.runId && !sinTocar;
   const suite = porSuite || rechazado;
