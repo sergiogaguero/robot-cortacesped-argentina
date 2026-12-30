@@ -22,7 +22,7 @@ export type DatosTexto = {
 };
 
 const VARIABLES = ["nombre", "saludo", "m2", "modelo", "m2_max", "precio", "detalle", "link", "chico", "chico_m2", "precio_chico", "respuesta", "whatsapp"];
-const OBLIGATORIAS: Partial<Record<Texto, string[]>> = { precio: ["modelo", "precio"], respuesta: ["respuesta"], mas_chico: ["chico", "precio_chico"] };
+const OBLIGATORIAS: Partial<Record<Texto, string[]>> = { precio: ["modelo", "precio"], respuesta: ["respuesta"] };
 export const MAX_RESPUESTA = 400;
 
 export const miles = (n: number) => new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 }).format(n);

@@ -84,7 +84,7 @@ describe("decisión antes del precio", () => {
     [{}, { vecesPedidoM2: 1 }, null, "SIGUE", null, ["pedir_m2"]],
     [{}, { vecesPedidoM2: 2 }, null, "PASA", "MEDIUM", ["pase"]],
     [{ m2: 350 }, {}, v1000, "SIGUE", null, ["precio", "zona"]],
-    [{ m2: 600, zona: "Tandil" }, {}, v1000, "SIGUE", null, ["precio", "ver"]],
+    [{ m2: 600, zona: "Tandil" }, {}, v1000, "SIGUE", null, ["precio"]],
     [{ m2: 1300, alcance: "total" }, {}, v1000, "SIGUE", null, ["precio", "condicion"]],
     [{ m2: 1500, alcance: "total" }, {}, lpro, "SIGUE", null, ["aclarar"]],
     [{ m2: 1500, alcance: "dudoso" }, {}, lpro, "SIGUE", null, ["aclarar"]],
@@ -140,6 +140,7 @@ describe("textos", () => {
   it("todos los textos iniciales pasan los controles y no usan variables desconocidas", () => {
     for (const t of Object.keys(TEXTOS_INICIALES) as (keyof typeof TEXTOS_INICIALES)[]) expect(controlar(armar([t], { ...d, respuesta: "Va solo" }, TEXTOS_INICIALES), d), t).toEqual({ ok: true });
     expect(errorEnTextos(TEXTOS_INICIALES)).toBeNull();
+    expect(errorEnTextos({ ...TEXTOS_INICIALES, mas_chico: "Por el momento no hay uno más chico." })).toBeNull();
     expect(errorEnTextos({ ...TEXTOS_INICIALES, precio: "Sale {precoi}" })).toContain("{precoi}");
     expect(errorEnTextos({ ...TEXTOS_INICIALES, precio: "Te recomiendo el {modelo}" })).toContain("{precio}");
   });

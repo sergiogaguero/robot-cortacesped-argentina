@@ -261,7 +261,6 @@ export const settingsSchema = z.object({
           aclarar: texto(T.aclarar),
           precio: texto(T.precio),
           zona: texto(T.zona),
-          ver: texto(T.ver),
           condicion: texto(T.condicion),
           respuesta: texto(T.respuesta),
           gracias: texto(T.gracias),
