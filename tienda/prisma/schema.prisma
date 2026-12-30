@@ -317,6 +317,10 @@ model SocialConversation {
   participantId       String
   participantName     String?
   participantUsername String?
+  /// Dirección de esta charla en la bandeja de Meta, si Meta la da
+  inboxLink           String?
+  /// Última vez que se le pidió a Meta el nombre (Messenger)
+  profileTriedAt      DateTime?
   lastMessageAt       DateTime
   lastMessagePreview  String?
   /// Último mensaje recibido: Meta deja responder hasta 24 h después

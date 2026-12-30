@@ -88,8 +88,11 @@ async function importConversation(platform: SocialPlatform, ownId: string, c: Gr
       if ((e as { code?: string }).code !== "P2002") throw e;
       conv = await db.socialConversation.findUniqueOrThrow({ where: { platform_participantId: { platform, participantId: other.id } } });
     }
-  } else if (!conv.participantUsername && other.username) {
-    await db.socialConversation.update({ where: { id: conv.id }, data: { participantUsername: other.username } });
+  } else if ((!conv.participantUsername && other.username) || (!conv.participantName && other.name)) {
+    await db.socialConversation.update({
+      where: { id: conv.id },
+      data: { participantUsername: conv.participantUsername ?? other.username, participantName: conv.participantName ?? other.name },
+    });
   }
 
   const existing = new Set(

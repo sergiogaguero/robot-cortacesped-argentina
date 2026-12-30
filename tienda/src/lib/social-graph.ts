@@ -1,5 +1,6 @@
 import "server-only";
 import { env } from "./env";
+import { datosDeCharla, type GraphThread, type ThreadInfo } from "./messenger-thread";
 import type { Platform } from "./social-parse";
 
 /**
@@ -122,6 +123,18 @@ export async function getParticipantProfile(platform: Platform, pageId: string, 
   }
   const r = await graphGet<{ name?: string; first_name?: string; last_name?: string }>(participantId, { fields: "first_name,last_name,name" }, token);
   return { name: r.name ?? ([r.first_name, r.last_name].filter(Boolean).join(" ") || null), username: null };
+}
+
+/** Nombre y enlace de una charla de Messenger, por la bandeja de la página: a la persona directamente, Meta no siempre la muestra. */
+export async function getMessengerThread(pageId: string, participantId: string): Promise<ThreadInfo> {
+  const token = await getPageToken(pageId);
+  const pedir = (fields: string) => graphGet<{ data?: GraphThread[] }>(`${pageId}/conversations`, { platform: "messenger", user_id: participantId, fields }, token);
+  // "link" no está documentado: si Meta no lo acepta (código 100), alcanza con el nombre.
+  const r = await pedir("participants,link").catch((e) => {
+    if (e instanceof GraphError && e.code === 100) return pedir("participants");
+    throw e;
+  });
+  return datosDeCharla(r.data, participantId);
 }
 
 /** Link y texto de la publicación comentada. */
