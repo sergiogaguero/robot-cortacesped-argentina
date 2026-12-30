@@ -47,7 +47,7 @@ export async function pedirAtencion(convId: string, d: { prioridad: Prioridad; m
   if (!count) await db.socialConversation.updateMany({ where: { id: convId }, data: { ...FUERA, ...marca, stage: "ATTENTION", attentionAt: ahora } });
   const conv = await db.socialConversation.findUniqueOrThrow({ where: { id: convId } });
   const cfg = (await getSettings()).notifications.push;
-  await pushAlEquipo(
+  const { enviados } = await pushAlEquipo(
     {
       titulo: `Para atender: ${nombreContacto(conv)}`,
       texto: d.motivo,
@@ -58,6 +58,8 @@ export async function pedirAtencion(convId: string, d: { prioridad: Prioridad; m
     },
     opts,
   );
+  // La pasó la IA: ya se avisó por este mensaje.
+  if (opts?.auto && enviados) await db.socialConversation.update({ where: { id: convId }, data: { lastPushAt: ahora, aiPendingAt: null } });
 }
 
 /** "Lo tomo yo". La base decide quién ganó: solo marca la charla si seguía libre. */

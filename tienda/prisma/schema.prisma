@@ -345,6 +345,8 @@ model SocialConversation {
   /// Cuándo la IA le pasó el precio, y el único recordatorio
   quotedAt            DateTime?
   remindedAt          DateTime?
+  /// La IA se está ocupando de un mensaje y todavía no se le avisó al equipo
+  aiPendingAt         DateTime?
   /// Quien llega por un anuncio: Meta deja responder hasta 7 días desde ese primer mensaje
   adWindowUntil       DateTime?
   leadId              String?         @unique
@@ -418,6 +420,8 @@ model SocialMessage {
   sentByName     String?
   /// La envió la IA. Sin externalId = Meta todavía no confirmó el envío
   byAi           Boolean            @default(false)
+  /// De la IA: hasta qué mensaje recibido contesta. Uno que llegó después sigue sin contestar
+  answersUntil   DateTime?
   createdAt      DateTime           @default(now())
 
   @@index([conversationId, createdAt])

@@ -55,4 +55,6 @@ Antes de activarla, apagá el saludo automático en Meta Business Suite: si qued
 - Se puede limitar por horario, por cantidad de respuestas en cada charla y pidiendo aprobación para algunos textos.
 - **Recordatorio:** uno solo por charla, si no contesta después del precio, dentro de las 24 horas y en horario. Lo manda la tarea de cada 5 minutos (`tienda-atencion.yml`).
 - **Para frenarla:** Desactivar (vuelve a proponer), Pausar o Apagar. Vale también para lo que esté preparando en ese momento.
+- Si escribe una persona, desde el panel, Instagram o Business Suite, la IA no contesta más en esa charla. Lo que sale en los primeros 5 segundos se toma como saludo automático.
+- Si se corta la conexión y no se sabe si el mensaje salió, la charla queda para que alguien lo revise.
 - Si falla la IA o el envío, la charla queda en "Para atender" con aviso. Con tres fallas seguidas se pausa sola y avisa a los administradores.

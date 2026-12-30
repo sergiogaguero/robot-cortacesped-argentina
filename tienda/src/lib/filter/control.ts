@@ -1,4 +1,5 @@
 import { enHorario } from "@/lib/push-core";
+import type { Settings } from "@/lib/settings-schema";
 import type { Platform } from "@/lib/social-parse";
 
 /** Interruptor general, pausa y modo por canal de la IA de respuestas. Funciones puras. */
@@ -12,6 +13,9 @@ export type Control = { enabled: boolean; /** Fecha ISO, "manual" = hasta que al
 const NOMBRE: Record<Platform, string> = { FACEBOOK: "Messenger", INSTAGRAM: "Instagram" };
 
 export const enPausa = (c: Pick<Control, "pausedUntil">, ahora: Date) => c.pausedUntil === "manual" || (c.pausedUntil != null && Date.parse(c.pausedUntil) > ahora.getTime());
+
+/** Para trabajar tienen que estar prendidas la IA general y la de respuestas. */
+export const controlDe = (s: Settings): Control => ({ ...s.filter, enabled: s.filter.enabled && s.ai.enabled, desde: s.notifications.push.soundFrom, hasta: s.notifications.push.soundTo });
 
 /** Lo configurado, sin mirar pausas, horarios ni topes. */
 export const contestaSola = (c: Control, canal: Platform) => c.enabled && c.auto.enabled && c.auto.channels[canal] && c.channels[canal] !== "off";

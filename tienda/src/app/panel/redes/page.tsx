@@ -6,9 +6,8 @@ import { AiChatBar, AttentionBar, CreateSocialLeadButton, ImportHistoryButton, P
 import { ordenar } from "@/lib/attention-core";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { controlDe } from "@/lib/filter/context";
 import { laAtiendeLaIa } from "@/lib/filter/auto";
-import { contestaSola, modoEfectivo, resumenEstado } from "@/lib/filter/control";
+import { contestaSola, controlDe, modoEfectivo, resumenEstado } from "@/lib/filter/control";
 import { propuestaVigente } from "@/lib/filter/result";
 import { formatMoney } from "@/lib/pricing";
 import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";

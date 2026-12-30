@@ -56,7 +56,7 @@ export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise
 
   // Mientras sale este mensaje la IA no contesta. Después, si la persona escribió por su cuenta, la charla queda para el equipo.
   await db.socialConversation.update({ where: { id: conversationId }, data: { aiOff: true } });
-  const volverIa = () => db.socialConversation.update({ where: { id: conversationId }, data: { aiOff: conv.aiOff } });
+  const volverIa = async () => void (!conv.aiOff && (await db.socialConversation.update({ where: { id: conversationId }, data: { aiOff: false } })));
   if (await enviandoAhora(conversationId)) {
     await volverIa();
     return { error: "La IA está contestando en este momento. Esperá unos segundos y revisá la charla." };
@@ -89,8 +89,9 @@ export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise
   await salirPorRespuesta(conversationId, conv.lastInboundAt);
   await db.socialConversation.updateMany({ where: { id: conversationId, stage: "ATTENTION", claimedById: null }, data: { claimedById: user.id, claimedAt: now } });
 
-  // Si mandó la propuesta de la IA, la IA puede seguir la charla.
+  // Si mandó la propuesta de la IA, la IA puede seguir la charla. Si escribió por su cuenta, deja de figurar en "IA atendiendo".
   if (runId) await volverIa();
+  else await db.socialConversation.updateMany({ where: { id: conversationId, stage: "BOT" }, data: { stage: "NONE" } });
 
   // Para medir la IA de respuestas. El mensaje ya salió: si esto falla, no se lo cuenta como error.
   await registrarRespuesta(conversationId, body, { runId }).catch((e) => console.error("filter_result_error", e));

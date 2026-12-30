@@ -99,6 +99,7 @@ export function AiAuto({ f, desde, hasta, medidas, pct }: { f: Filtro; desde: nu
             </div>
             <fieldset className="space-y-3">
               <legend className="mb-2 text-sm font-medium text-fg">Pedir aprobación antes de enviar</legend>
+              <p className="text-xs text-muted">Quedan propuestas en la charla hasta que alguien las envía. Si aprobás el precio a mano, esa charla no lleva recordatorio.</p>
               {(Object.keys(APROBABLES) as Texto[]).map((t) => (
                 <Checkbox key={t} name={`approve.${t}`} defaultChecked={auto.approve.includes(t)} label={APROBABLES[t]!} />
               ))}

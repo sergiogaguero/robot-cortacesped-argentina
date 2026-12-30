@@ -7,8 +7,8 @@ import { pushAlEquipo } from "@/lib/push";
 import { getSettingsFresh, saveSettings } from "@/lib/settings";
 import { contestar, laAtiendeLaIa } from "./auto";
 import { necesitaAprobacion } from "./auto-core";
-import { contextoDe, controlDe } from "./context";
-import { modoEfectivo } from "./control";
+import { contextoDe } from "./context";
+import { controlDe, modoEfectivo } from "./control";
 import { leer } from "./read";
 import { pensar } from "./think";
 import { aMensajes, puedeActuar } from "./thread";
@@ -67,7 +67,8 @@ export async function correrFiltro(conversationId: string, messageId: string): P
     });
     if (await laAtiendeLaIa(conversationId, despues)) {
       if (!necesitaAprobacion(despues.filter.auto.approve, r.textos)) {
-        const enviado = await contestar(id, conversationId, filas.find((f) => f.id === messageId)!.createdAt, r);
+        const enviado = await contestar(id, conversationId, filas.find((f) => f.id === messageId)!, r);
+        if (enviado === "apagada") return false;
         if (typeof enviado === "string") return true;
         await fallar(id, `No se pudo enviar: ${enviado.error}`.slice(0, 300));
         return false;
@@ -86,6 +87,12 @@ export async function correrFiltro(conversationId: string, messageId: string): P
     await fallar(id, "Hubo un error al preparar la respuesta");
     throw e;
   }
+}
+
+/** ¿El mensaje sigue sin respuesta y es el último? Si no, no hay nada que avisar. */
+export async function sigueEsperando(conversationId: string, messageId: string): Promise<boolean> {
+  const filas = await db.socialMessage.findMany({ where: { conversationId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 30 });
+  return puedeActuar(filas.reverse(), messageId);
 }
 
 /** Tres fallas seguidas: se pausa sola y avisa a los administradores. */

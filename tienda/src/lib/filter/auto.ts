@@ -1,16 +1,15 @@
 import "server-only";
 import type { SocialConversation } from "@prisma/client";
 import { FUERA, pedirAtencion } from "@/lib/attention";
-import { contestaHasta } from "@/lib/attention-core";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { getSettingsFresh } from "@/lib/settings";
 import type { Settings } from "@/lib/settings-schema";
-import { sendDirectMessage } from "@/lib/social-graph";
+import { GraphError, sendDirectMessage } from "@/lib/social-graph";
 import { messagePreview } from "@/lib/social-parse";
-import { contestaSola as canalSolo, modoEfectivo } from "./control";
+import { contestaSola as canalSolo, controlDe, modoEfectivo } from "./control";
 import { esEcoDeLaIa, PLAZO_RECORDATORIO_MS, puedeContestarSola, tocaRecordar, trasContestar } from "./auto-core";
-import { contextoDe, controlDe } from "./context";
+import { contextoDe } from "./context";
 import { armar, controlar, saludoPorHora, type DatosTexto } from "./render";
 import type { Propuesta } from "./think";
 
@@ -39,39 +38,56 @@ export async function laAtiendeLaIa(conversationId: string, s: Settings, usadasH
 /** Meta no devolvió el número del mensaje: se marca igual como enviado. */
 const sinNumero = (id: string) => `ai:${id}`;
 
+type Freno = "superado" | "apagada";
+export type Envio = "enviado" | Freno | /** Se cortó: no se sabe si salió */ "dudoso" | { error: string };
+
+const SIN_CONFIRMAR = "IA (sin confirmar)";
+
 /**
  * Manda un mensaje de la IA. Lo guarda antes de enviarlo, para reconocer la copia que devuelve Meta y para que
- * nadie del equipo conteste a la vez. `vale` se consulta con el mensaje ya guardado: es el último control.
+ * nadie del equipo conteste a la vez. `freno` se consulta con el mensaje ya guardado: es el último control.
  */
-async function enviar(conv: SocialConversation, texto: string, s: Settings, vale: () => Promise<boolean>): Promise<"enviado" | "superado" | { error: string }> {
+async function enviar(conv: SocialConversation, hasta: Date | null, texto: string, s: Settings, freno: () => Promise<Freno | null>): Promise<Envio> {
   const pageId = s.integrations.metaLeads.pageId;
   if (!s.integrations.social.enabled || !pageId) return { error: "La integración de redes está apagada o le falta la página" };
-  const { id } = await db.socialMessage.create({ data: { conversationId: conv.id, direction: "OUTBOUND", text: texto, byAi: true, sentByName: "IA" } });
-  const borrar = async () => (await db.socialMessage.deleteMany({ where: { id, externalId: null } })).count > 0;
+  const { id } = await db.socialMessage.create({ data: { conversationId: conv.id, direction: "OUTBOUND", text: texto, byAi: true, sentByName: "IA", answersUntil: hasta } });
+  const borrar = () => db.socialMessage.deleteMany({ where: { id, externalId: null } });
   try {
-    if (!(await vale())) {
+    const f = await freno();
+    if (f) {
       await borrar();
-      return "superado";
+      return f;
     }
   } catch (e) {
     await borrar();
     throw e;
   }
   try {
-    const mid = await sendDirectMessage(pageId, conv.participantId, texto);
-    await confirmar(id, mid, conv);
+    await confirmar(id, await sendDirectMessage(pageId, conv.participantId, texto), conv);
   } catch (e) {
-    // Si Meta ya devolvió la copia, salió aunque la respuesta se haya cortado.
-    if (await borrar()) return { error: e instanceof Error ? e.message.replace(/^Graph API: /, "") : String(e) };
+    // Meta lo rechazó: seguro que no salió. Con cualquier otro corte puede haber salido, y lo tiene que mirar una persona.
+    if (e instanceof GraphError && e.code !== undefined) {
+      await borrar();
+      return { error: e.message.replace(/^Graph API: /, "") };
+    }
+    console.error("filter_send_unknown", conv.id, e);
+    const { count } = await db.socialMessage.updateMany({ where: { id, externalId: null }, data: { externalId: sinNumero(id), sentByName: SIN_CONFIRMAR } });
+    if (count) return "dudoso";
+    // Si Meta ya devolvió la copia, salió.
   }
-  const ahora = new Date();
-  await db.socialConversation.updateMany({ where: { id: conv.id, lastInboundAt: conv.lastInboundAt }, data: { lastMessageAt: ahora, lastMessagePreview: messagePreview(texto) } });
+  await db.socialConversation.updateMany({ where: { id: conv.id, lastInboundAt: conv.lastInboundAt }, data: { lastMessageAt: new Date(), lastMessagePreview: messagePreview(texto) } });
   if (conv.leadId) {
     await db.activity
       .create({ data: { type: "NOTE", leadId: conv.leadId, message: `Respuesta automática por ${conv.platform === "INSTAGRAM" ? "Instagram" : "Messenger"}: ${texto}` } })
       .catch((e) => console.error("filter_activity_error", e));
   }
   return "enviado";
+}
+
+/** No se sabe si salió el mensaje: la charla queda para una persona. */
+async function queLoMireAlguien(conversationId: string): Promise<void> {
+  await db.socialConversation.update({ where: { id: conversationId }, data: { aiOff: true } });
+  await pedirAtencion(conversationId, { prioridad: "HIGH", motivo: "Revisá si le llegó el último mensaje de la IA" }, { auto: true });
 }
 
 async function confirmar(id: string, mid: string | null, conv: SocialConversation): Promise<void> {
@@ -97,7 +113,7 @@ export async function reconocerEco(conversationId: string, m: { mid: string | nu
   });
   const mio = pendientes.find((p) => esEcoDeLaIa(p, m));
   if (!mio) return false;
-  await db.socialMessage.update({ where: { id: mio.id }, data: { externalId: m.mid ?? sinNumero(mio.id) } });
+  await db.socialMessage.update({ where: { id: mio.id }, data: { externalId: m.mid ?? sinNumero(mio.id), sentByName: "IA" } });
   return true;
 }
 
@@ -107,30 +123,59 @@ const ENVIANDO_MS = 60_000;
 export const enviandoAhora = async (conversationId: string) =>
   (await db.socialMessage.count({ where: { conversationId, byAi: true, externalId: null, createdAt: { gte: new Date(Date.now() - ENVIANDO_MS) } } })) > 0;
 
-/** Escribió una persona desde Instagram o Business Suite: la charla es suya. El saludo automático de Meta no cuenta. */
-export async function escribioUnaPersona(conversationId: string, enviado: Date): Promise<void> {
-  await db.socialConversation.updateMany({ where: { id: conversationId, aiOff: false, lastInboundAt: { lte: contestaHasta(enviado) } }, data: { aiOff: true } });
+/** El saludo automático de Meta sale enseguida. Más tarde que esto, escribió una persona. */
+const SALUDO_MS = 5_000;
+
+/** Escribió una persona desde Instagram o Business Suite: la charla es suya. */
+export async function escribioUnaPersona(conversationId: string, messageId: string, enviado: Date): Promise<void> {
+  // La copia de un mensaje del panel puede llegar antes de que el panel lo guarde a nombre de quien lo mandó.
+  const m = await db.socialMessage.findUnique({ where: { id: messageId }, select: { sentById: true, byAi: true } });
+  if (!m || m.sentById || m.byAi) return;
+  await db.socialConversation.updateMany({
+    where: { id: conversationId, OR: [{ lastInboundAt: null }, { lastInboundAt: { lte: new Date(enviado.getTime() - SALUDO_MS) } }] },
+    data: { aiOff: true },
+  });
+  await db.socialConversation.updateMany({ where: { id: conversationId, aiOff: true, stage: "BOT" }, data: { stage: "NONE" } });
+}
+
+/** Si lo último que salió es de la IA y contesta algo anterior a este mensaje, la charla sigue esperando respuesta. */
+export async function quedoSinContestar(conversationId: string, recibido: Date, preview: string): Promise<void> {
+  const ultimo = await db.socialMessage.findFirst({ where: { conversationId, direction: "OUTBOUND" }, orderBy: { createdAt: "desc" }, select: { byAi: true, answersUntil: true, createdAt: true } });
+  if (!ultimo?.byAi || !ultimo.answersUntil || ultimo.answersUntil >= recibido || ultimo.createdAt < recibido) return;
+  await db.socialConversation.updateMany({ where: { id: conversationId, lastInboundAt: recibido }, data: { lastMessageAt: recibido, lastMessagePreview: preview } });
+}
+
+const ultimoRecibido = (conversationId: string) =>
+  db.socialMessage.findFirst({ where: { conversationId, direction: "INBOUND" }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, text: true } });
+
+/** La IA terminó con este mensaje (contestó, lo pasó o se avisó): ya no hay nada que rescatar, salvo que haya entrado otro. */
+export async function terminoLaIa(conversationId: string, messageId: string): Promise<void> {
+  if ((await ultimoRecibido(conversationId))?.id !== messageId) return;
+  await db.socialConversation.update({ where: { id: conversationId }, data: { aiPendingAt: null } });
 }
 
 /** Envía la propuesta y mueve la charla: sigue la IA, cierra en el precio o pasa a una persona. */
-export async function contestar(runId: string, conversationId: string, recibido: Date, r: Propuesta): Promise<"enviado" | "superado" | { error: string }> {
+export async function contestar(runId: string, conversationId: string, disparador: { id: string; createdAt: Date }, r: Propuesta): Promise<"enviado" | Freno | { error: string }> {
   const conv = await db.socialConversation.findUniqueOrThrow({ where: { id: conversationId } });
   const texto = r.mensajes.join("\n\n");
-  if (texto) {
-    const vale = async () => {
-      const s = await getSettingsFresh();
-      const vigente = await db.socialConversation.count({ where: { id: conversationId, lastInboundAt: recibido } });
-      if (!vigente || !(await laAtiendeLaIa(conversationId, s))) return false;
-      // Si alguien tocó "Enviar así" al mismo tiempo, sale una sola.
-      const { count } = await db.filterRun.updateMany({ where: { id: runId, result: null }, data: { result: "AUTOMATICA", sent: texto, resolvedAt: new Date() } });
-      return count === 1;
-    };
-    const e = await enviar(conv, texto, await getSettingsFresh(), vale);
-    if (e === "superado") return e;
-    if (e !== "enviado") {
-      await db.filterRun.updateMany({ where: { id: runId, result: "AUTOMATICA" }, data: { result: null, sent: null, resolvedAt: null } });
-      if (r.estado !== "PASA") return e;
-    }
+  const frenar = async (): Promise<Freno | null> => {
+    const [ultimo, ahora] = await Promise.all([ultimoRecibido(conversationId), db.socialConversation.findUniqueOrThrow({ where: { id: conversationId }, select: { aiOff: true, claimedById: true } })]);
+    if (ultimo?.id !== disparador.id || ultimo.text === "(mensaje eliminado)" || ahora.aiOff || ahora.claimedById) return "superado";
+    if (!(await laAtiendeLaIa(conversationId, await getSettingsFresh()))) return "apagada";
+    if (!texto) return null;
+    // Si alguien tocó "Enviar así" al mismo tiempo, sale una sola.
+    const { count } = await db.filterRun.updateMany({ where: { id: runId, result: null }, data: { result: "AUTOMATICA", sent: texto, resolvedAt: new Date() } });
+    return count === 1 ? null : "superado";
+  };
+  const e = texto ? await enviar(conv, disparador.createdAt, texto, await getSettingsFresh(), frenar) : ((await frenar()) ?? "enviado");
+  if (e === "superado" || e === "apagada") return e;
+  if (e === "dudoso") {
+    await queLoMireAlguien(conversationId);
+    return "enviado";
+  }
+  if (e !== "enviado") {
+    await db.filterRun.updateMany({ where: { id: runId, result: "AUTOMATICA" }, data: { result: null, sent: null, resolvedAt: null } });
+    if (r.estado !== "PASA") return e;
   }
   if (r.estado === "PASA") {
     // Desde acá la sigue una persona. Sale de la lista cuando alguien le contesta.
@@ -141,11 +186,14 @@ export async function contestar(runId: string, conversationId: string, recibido:
   if (r.textos.includes("precio")) await db.socialConversation.update({ where: { id: conversationId }, data: { quotedAt: new Date() } });
   // Si en el medio volvió a escribir o alguien la tomó, queda en "Para atender".
   await db.socialConversation.updateMany({
-    where: { id: conversationId, lastInboundAt: recibido, claimedById: null, OR: [{ stage: { not: "ATTENTION" } }, { attentionAuto: true }] },
+    where: { id: conversationId, lastInboundAt: disparador.createdAt, claimedById: null, OR: [{ stage: { not: "ATTENTION" } }, { attentionAuto: true }] },
     data: { ...FUERA, stage: trasContestar(r.estado), unread: 0 },
   });
   return "enviado";
 }
+
+/** Los recordatorios paran a los 20 segundos: la tarea tiene un minuto, y lo que falta sale en la próxima. */
+const TIEMPO_RECORDATORIOS_MS = 20_000;
 
 /** Un solo recordatorio a quien recibió el precio y no contestó. La llama la tarea de cada 5 minutos. */
 export async function recordar(s: Settings, ahora: Date): Promise<number> {
@@ -158,26 +206,31 @@ export async function recordar(s: Settings, ahora: Date): Promise<number> {
     orderBy: { lastInboundAt: "asc" },
     take: 200,
   });
+  const empezo = Date.now();
   let enviados = 0;
-  // De a pocos: la tarea tiene un minuto, y lo que falta sale en la próxima.
   for (const conv of charlas.filter((c) => tocaRecordar(c, ahora, cfg) && modoEfectivo(control, c.platform, 0, ahora).modo === "auto").slice(0, 10)) {
-    const texto = await textoRecordatorio(conv, s);
-    const vale = async () => {
-      if (modoEfectivo(controlDe(await getSettingsFresh()), conv.platform, 0, new Date()).modo !== "auto") return false;
-      const { count } = await db.socialConversation.updateMany({
-        where: { id: conv.id, stage: "BOT", aiOff: false, claimedById: null, remindedAt: null, lastInboundAt: conv.lastInboundAt },
-        data: { remindedAt: ahora },
-      });
-      return count === 1;
-    };
-    if (!texto) {
-      // No se pudo armar: no se vuelve a intentar.
-      await db.socialConversation.updateMany({ where: { id: conv.id, remindedAt: null }, data: { remindedAt: ahora } });
-      continue;
+    if (Date.now() - empezo > TIEMPO_RECORDATORIOS_MS) break;
+    try {
+      const texto = await textoRecordatorio(conv, s);
+      const frenar = async (): Promise<Freno | null> => {
+        if (modoEfectivo(controlDe(await getSettingsFresh()), conv.platform, 0, new Date()).modo !== "auto") return "apagada";
+        const { count } = await db.socialConversation.updateMany({
+          where: { id: conv.id, stage: "BOT", aiOff: false, claimedById: null, remindedAt: null, lastInboundAt: conv.lastInboundAt },
+          data: { remindedAt: ahora },
+        });
+        return count === 1 ? null : "superado";
+      };
+      if (!texto) {
+        // No se pudo armar: no se vuelve a intentar.
+        await db.socialConversation.updateMany({ where: { id: conv.id, remindedAt: null }, data: { remindedAt: ahora } });
+        continue;
+      }
+      const r = await enviar(conv, conv.lastInboundAt, texto, s, frenar);
+      if (r === "enviado") enviados++;
+      else if (r === "dudoso" || typeof r === "object") await audit(null, "filter.reminder_error", "SocialConversation", conv.id, { error: r === "dudoso" ? "No se sabe si salió" : r.error });
+    } catch (e) {
+      console.error("filter_reminder_error", conv.id, e);
     }
-    const r = await enviar(conv, texto, s, vale);
-    if (r === "enviado") enviados++;
-    else if (r !== "superado") await audit(null, "filter.reminder_error", "SocialConversation", conv.id, { error: r.error });
   }
   return enviados;
 }
@@ -212,9 +265,8 @@ export async function cerrarViejas(ahora: Date): Promise<number> {
 export async function revisarCortados(ahora: Date): Promise<number> {
   const cortados = await db.socialMessage.findMany({ where: { byAi: true, externalId: null, createdAt: { lt: new Date(ahora.getTime() - 5 * 60_000) } }, take: 20 });
   for (const m of cortados) {
-    await db.socialMessage.updateMany({ where: { id: m.id, externalId: null }, data: { externalId: sinNumero(m.id), sentByName: "IA (sin confirmar)" } });
-    await db.socialConversation.update({ where: { id: m.conversationId }, data: { aiOff: true } });
-    await pedirAtencion(m.conversationId, { prioridad: "HIGH", motivo: "Revisá si le llegó el último mensaje de la IA" }, { auto: true });
+    await db.socialMessage.updateMany({ where: { id: m.id, externalId: null }, data: { externalId: sinNumero(m.id), sentByName: SIN_CONFIRMAR } });
+    await queLoMireAlguien(m.conversationId);
   }
   return cortados.length;
 }

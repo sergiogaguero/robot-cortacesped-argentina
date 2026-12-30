@@ -6,9 +6,8 @@ import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { db } from "@/lib/db";
-import { marcarInicio } from "@/lib/filter/auto-core";
-import { contextoDe, controlDe, ofertasDelCatalogo } from "@/lib/filter/context";
-import { contestaSola } from "@/lib/filter/control";
+import { contextoDe, ofertasDelCatalogo } from "@/lib/filter/context";
+import { contestaSola, controlDe } from "@/lib/filter/control";
 import { TEXTOS } from "@/lib/filter/decide";
 import { ofertaDe, type FilaModelo } from "@/lib/filter/models";
 import { textoDePrueba } from "@/lib/filter/preview";
@@ -33,7 +32,6 @@ async function guardar(userId: string, accion: string, cambio: Partial<Record<ke
   if (!parsed.success) return fail(zodMessage(parsed.error, LABELS));
   const nuevo: Settings = { ...actual, filter: parsed.data };
   const [antes, despues] = [controlDe(actual), controlDe(nuevo)];
-  nuevo.filter.auto.since = marcarInicio(antes, despues, actual.filter.auto.since, new Date());
   await saveSettings(nuevo);
   // Donde deja de contestar sola, sus charlas salen de "IA atendiendo".
   const dejadas = (["FACEBOOK", "INSTAGRAM"] as const).filter((p) => contestaSola(antes, p) && !contestaSola(despues, p));

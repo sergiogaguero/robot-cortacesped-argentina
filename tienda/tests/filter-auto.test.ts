@@ -95,6 +95,13 @@ describe("mensajes de la IA en la charla", () => {
     expect(puedeActuar([f("a", "INBOUND", 0), f("saludo", "OUTBOUND", 3)], "a")).toBe(true);
     expect(aMensajes([f("a", "INBOUND", 0), f("ia", "OUTBOUND", 3, true)])[1]!.porPersona).toBe(true);
   });
+  it("lo que el cliente escribió mientras salía la respuesta queda sin contestar", () => {
+    const a = f("a", "INBOUND", 0);
+    const filas = [a, f("b", "INBOUND", 9), { ...f("ia", "OUTBOUND", 10, true), answersUntil: a.createdAt }];
+    expect(puedeActuar(filas, "b")).toBe(true);
+    expect(aMensajes(filas).map((m) => m.de)).toEqual(["cliente", "nosotros", "cliente"]);
+    expect(puedeActuar(filas, "a")).toBe(false);
+  });
   it("reconoce la copia que devuelve Meta y no la confunde con una persona", () => {
     const enviado = { text: "Hola Laura.\n\nCuántos m²?", createdAt: alas(15) };
     expect(esEcoDeLaIa(enviado, { text: "Hola Laura. Cuántos m²?", timestamp: alas(15, 1) })).toBe(true);
