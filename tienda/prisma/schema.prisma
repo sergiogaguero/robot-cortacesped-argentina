@@ -338,6 +338,15 @@ model SocialConversation {
   claimedAt           DateTime?
   /// Avisos extra enviados porque nadie la tomó
   reminders           Int             @default(0)
+  /// La sigue una persona: la IA no contesta sola hasta que se la devuelvan
+  aiOff               Boolean         @default(false)
+  /// Cuándo se la devolvieron a la IA
+  aiFrom              DateTime?
+  /// Cuándo la IA le pasó el precio, y el único recordatorio
+  quotedAt            DateTime?
+  remindedAt          DateTime?
+  /// La IA se está ocupando de un mensaje y todavía no se le avisó al equipo
+  aiPendingAt         DateTime?
   /// Quien llega por un anuncio: Meta deja responder hasta 7 días desde ese primer mensaje
   adWindowUntil       DateTime?
   leadId              String?         @unique
@@ -367,6 +376,8 @@ enum FilterResult {
   DESCARTADA
   /// El equipo contestó por su cuenta
   OTRA
+  /// La envió la IA (respuesta automática)
+  AUTOMATICA
 }
 
 /// Lo que propuso la IA de respuestas para un mensaje. Nunca se envía sola.
@@ -407,6 +418,10 @@ model SocialMessage {
   /// Quién respondió desde el panel (vacío = desde la app de Instagram / Business Suite)
   sentById       String?
   sentByName     String?
+  /// La envió la IA. Sin externalId = Meta todavía no confirmó el envío
+  byAi           Boolean            @default(false)
+  /// De la IA: hasta qué mensaje recibido contesta. Uno que llegó después sigue sin contestar
+  answersUntil   DateTime?
   createdAt      DateTime           @default(now())
 
   @@index([conversationId, createdAt])

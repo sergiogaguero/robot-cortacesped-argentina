@@ -7,7 +7,7 @@ export const INTENCIONES = ["precio", "pregunta", "compra", "ver", "contacto", "
 export type Intencion = (typeof INTENCIONES)[number];
 export type Lectura = { intencion: Intencion; m2: number | null; alcance: Alcance; zona: string | null; respuesta: string | null };
 
-export const TEXTOS = ["apertura", "pedir_m2", "aclarar", "precio", "zona", "condicion", "respuesta", "gracias", "caro", "cuotas", "mas_chico", "no_mas_chico", "soy_asistente", "pase"] as const;
+export const TEXTOS = ["apertura", "pedir_m2", "aclarar", "precio", "zona", "condicion", "respuesta", "gracias", "caro", "cuotas", "mas_chico", "no_mas_chico", "soy_asistente", "pase", "recordatorio"] as const;
 export type Texto = (typeof TEXTOS)[number];
 
 /** Lo que ya pasó en la charla */

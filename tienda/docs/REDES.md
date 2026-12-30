@@ -43,3 +43,18 @@ En la **app de Instagram** (cuenta de la tienda):
 - Para una app que maneja solo la página y el Instagram del propio negocio alcanza el **acceso estándar**. Si los mensajes de personas que no tienen rol en la app no llegan, hay que pedir **acceso avanzado** a `instagram_manage_messages` / `pages_messaging` (revisión de la app + verificación del negocio).
 - Las métricas de Facebook cambian seguido: si Meta deja de dar alguna, la sincronización sigue con las demás y el detalle queda en Admin → Auditoría (`social_sync`).
 - Las historias de Instagram no se listan como publicaciones (la API solo las devuelve por 24 h).
+
+## Respuesta automática de la IA
+
+Admin → IA de respuestas → **Respuesta automática**. Viene **desactivada**: la IA propone y una persona envía. Activada, contesta sola hasta el precio.
+
+Antes de activarla, apagá el saludo automático en Meta Business Suite: si queda prendido, el cliente recibe dos respuestas. Conviene tener 50 propuestas revisadas o más, 90% enviadas sin cambios, y ningún error de modelo, precio o teléfono.
+
+- Contesta solo en charlas que empezaron después de activarla. En una anterior, hay que tocar **Devolver a la IA**.
+- Messenger e Instagram se eligen por separado. De entrada, solo Messenger.
+- Se puede limitar por horario, por cantidad de respuestas en cada charla y pidiendo aprobación para algunos textos.
+- **Recordatorio:** uno solo por charla, si no contesta después del precio, dentro de las 24 horas y en horario. Lo manda la tarea de cada 5 minutos (`tienda-atencion.yml`).
+- **Para frenarla:** Desactivar (vuelve a proponer), Pausar o Apagar. Vale también para lo que esté preparando en ese momento.
+- Si escribe una persona, desde el panel, Instagram o Business Suite, la IA no contesta más en esa charla. Lo que sale en los primeros 5 segundos se toma como saludo automático.
+- Si se corta la conexión y no se sabe si el mensaje salió, la charla queda para que alguien lo revise.
+- Si falla la IA o el envío, la charla queda en "Para atender" con aviso. Con tres fallas seguidas se pausa sola y avisa a los administradores.

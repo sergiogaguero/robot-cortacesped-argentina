@@ -56,6 +56,13 @@ Panel → Mensajes de redes → **Para atender** junta las charlas que esperan a
 - **Lo tomo yo** muestra al equipo quién la tiene. Si dos personas la toman a la vez, queda para la primera. **Soltar** la deja libre.
 - **Pedir atención** marca una charla a mano, con prioridad y motivo, y avisa a los demás. Esas salen con **Resuelto**.
 
+**Con la respuesta automática activada** (Admin → IA de respuestas), la IA contesta sola hasta el precio:
+
+- **IA atendiendo** junta las charlas que sigue la IA. **Solo precio**, las que se despidieron o no contestaron en 24 h después del precio. Si alguien vuelve a escribir, la charla se retoma sola.
+- El aviso al celular llega cuando la charla necesita a una persona: quiere comprar, verlo, pregunta algo después del precio, manda un audio, o la IA no pudo contestar.
+- Si escribís en una charla, la IA no contesta más ahí. **Devolver a la IA** la retoma desde el próximo mensaje, y **Que no conteste la IA** la frena. Enviar la propuesta de la IA no la frena.
+- Los mensajes que mandó la IA dicen "IA" abajo.
+
 **Plazo para responder desde el panel:** 24 h desde el último mensaje de la persona. Si llegó por un anuncio, hasta 7 días desde ese primer mensaje; es un máximo de Meta, que igual puede rechazar el envío. En ese caso, respondé desde Business Suite.
 
 ## App y avisos en el celular

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AiModels, AiModeration, AiSwitch, AiTexts, AiTry, AiWarnings } from "@/components/admin/ai-control";
+import { AiAuto, AiModels, AiModeration, AiSwitch, AiTexts, AiTry, AiWarnings } from "@/components/admin/ai-control";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, StatCard } from "@/components/ui";
 import type { Tone } from "@/components/ui/badge";
 import { capReached } from "@/lib/ai/cost";
@@ -8,8 +8,8 @@ import { nombreContacto } from "@/lib/attention-core";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { controlDe, ofertasDelCatalogo } from "@/lib/filter/context";
-import { enPausa, resumenEstado } from "@/lib/filter/control";
+import { ofertasDelCatalogo } from "@/lib/filter/context";
+import { contestaSola, controlDe, enPausa, resumenEstado } from "@/lib/filter/control";
 import { resumen, type ResultadoPropuesta } from "@/lib/filter/metrics";
 import { usadasHoy } from "@/lib/filter/run";
 import { timeAgo } from "@/lib/format";
@@ -22,7 +22,7 @@ export const maxDuration = 60;
 
 const DIAS = 30;
 const ESTADO = { SIGUE: { label: "Sigue", tone: "info" }, PASA: { label: "Para una persona", tone: "warning" }, CIERRA: { label: "Solo precio", tone: "neutral" } } satisfies Record<string, { label: string; tone: Tone }>;
-const RESULTADO: Record<ResultadoPropuesta, string> = { SIN_CAMBIOS: "Enviada sin cambios", EDITADA: "Enviada con cambios", DESCARTADA: "Descartada", OTRA: "Contestaron otra cosa" };
+const RESULTADO: Record<ResultadoPropuesta, string> = { SIN_CAMBIOS: "Enviada sin cambios", EDITADA: "Enviada con cambios", DESCARTADA: "Descartada", OTRA: "Contestaron otra cosa", AUTOMATICA: "Enviada por la IA" };
 
 export default async function AiControlPage() {
   await requireAdmin();
@@ -43,13 +43,16 @@ export default async function AiControlPage() {
   const r = resumen(runs.map((x) => ({ estado: x.state, resultado: x.result })));
   const cuantas = (e: keyof typeof ESTADO) => runs.filter((x) => x.state === e).length;
   const control = controlDe(s);
+  const automatica = contestaSola(control, "FACEBOOK") || contestaSola(control, "INSTAGRAM");
+  const solas = runs.filter((x) => x.result === "AUTOMATICA").length;
 
   return (
     <>
-      <PageHeader title="IA de respuestas" description="Modo prueba: la IA propone y una persona decide." />
+      <PageHeader title="IA de respuestas" description={automatica ? "Contesta sola hasta el precio y le pasa al equipo a quien sigue interesado." : "La IA propone y una persona decide."} />
       <div className="space-y-6">
         <AiWarnings s={s} hayClave={Boolean(env.anthropicKey)} topeAlcanzado={capReached(gastoTotal, s.ai.monthlyCapUsd)} />
-        <AiSwitch prendida={s.filter.enabled} pausada={enPausa(s.filter, ahora)} estado={resumenEstado(control, ahora)} />
+        <AiSwitch prendida={s.filter.enabled} pausada={enPausa(s.filter, ahora)} automatica={automatica} estado={resumenEstado(control, ahora)} />
+        <AiAuto f={s.filter} desde={control.desde} hasta={control.hasta} medidas={r.medidas} pct={r.pctSinCambios} />
 
         <AiTry />
 
@@ -57,7 +60,7 @@ export default async function AiControlPage() {
           <StatCard label="Enviadas sin cambios" value={r.medidas ? `${r.pctSinCambios}%` : "—"} hint={r.medidas ? `${r.sinCambios} de ${r.medidas} en ${DIAS} días` : "Todavía no hay datos"} />
           <StatCard label="Para una persona" value={cuantas("PASA")} hint={`En ${DIAS} días`} />
           <StatCard label="Quedaron en el precio" value={cuantas("CIERRA")} hint={`En ${DIAS} días`} />
-          <StatCard label="Gasto del mes" value={`US$ ${Number(gasto._sum.costUsd ?? 0).toFixed(2)}`} hint={`Hoy preparó ${hoy} de ${s.filter.maxPerDay}`} />
+          <StatCard label="Gasto del mes" value={`US$ ${Number(gasto._sum.costUsd ?? 0).toFixed(2)}`} hint={`Hoy preparó ${hoy} de ${s.filter.maxPerDay}${solas ? ` · ${solas} salieron solas en ${DIAS} días` : ""}`} />
         </div>
 
         <Card>
@@ -75,7 +78,7 @@ export default async function AiControlPage() {
                     <span className="mt-1 block text-muted">
                       {x.reason}
                       {x.model && ` · ${x.model}`}
-                      {x.state !== "PASA" && x.result && ` · ${RESULTADO[x.result]}`}
+                      {(x.state !== "PASA" || x.result === "AUTOMATICA") && x.result && ` · ${RESULTADO[x.result]}`}
                     </span>
                   </Link>
                 </li>

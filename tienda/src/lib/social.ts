@@ -3,12 +3,14 @@ import type { Prisma } from "@prisma/client";
 import { entrarPorMensaje, salirPorRespuesta } from "./attention";
 import { contestaHasta, nombreContacto } from "./attention-core";
 import { db } from "./db";
+import { cerrarViejas, escribioUnaPersona, laAtiendeLaIa, quedoSinContestar, reconocerEco, recordar, revisarCortados, terminoLaIa } from "./filter/auto";
+import { contestaSola, controlDe } from "./filter/control";
 import { registrarRespuesta } from "./filter/result";
-import { correrFiltro } from "./filter/run";
+import { correrFiltro, sigueEsperando, usadasHoy } from "./filter/run";
 import { upsertLead } from "./leads";
 import { clavesPush, pushAlEquipo } from "./push";
 import { avisoMensaje, debeAvisar, enHorario } from "./push-core";
-import { getSettings } from "./settings";
+import { getSettings, getSettingsFresh } from "./settings";
 import type { Settings } from "./settings-schema";
 import { getInstagramAccountId, getMediaInfo, getParticipantProfile } from "./social-graph";
 import { finPlazoAnuncio, messagePreview, type ParsedComment, type ParsedMessage, type Platform } from "./social-parse";
@@ -35,8 +37,10 @@ async function isOurAccount(settings: Settings, platform: Platform, accountId: s
   }
 }
 
+type ParaLaIa = { conversationId: string; messageId: string; /** El aviso al equipo espera: se manda solo si la IA no contesta */ avisar: string | null };
+
 /** Guarda un mensaje. Devuelve el que la IA tiene que mirar: uno nuevo, de un cliente. */
-export async function handleSocialMessage(m: ParsedMessage): Promise<{ conversationId: string; messageId: string } | void> {
+export async function handleSocialMessage(m: ParsedMessage): Promise<ParaLaIa | void> {
   const settings = await getSettings();
   const cfg = settings.integrations.social;
   if (!cfg.enabled) return;
@@ -75,6 +79,7 @@ export async function handleSocialMessage(m: ParsedMessage): Promise<{ conversat
 
   const preview = messagePreview(m.text, m.attachments, m.deleted);
   const inbound = m.direction === "INBOUND";
+  if (!inbound && (await reconocerEco(conv.id, m))) return;
   // Mismo caso para el mensaje: si el mid ya se guardó en otro request, no se duplica.
   let messageId: string;
   try {
@@ -93,9 +98,11 @@ export async function handleSocialMessage(m: ParsedMessage): Promise<{ conversat
         where: { id: conv.id },
         data: {
           ...(m.timestamp >= conv.lastMessageAt ? { lastMessageAt: m.timestamp, lastMessagePreview: preview } : {}),
-          ...(inbound ? { lastInboundAt: m.timestamp, unread: { increment: 1 }, ...(m.fromAd ? { adWindowUntil: finPlazoAnuncio(conv.adWindowUntil, m.timestamp) } : {}) } : {}),
+          ...(inbound ? { unread: { increment: 1 }, ...(m.fromAd ? { adWindowUntil: finPlazoAnuncio(conv.adWindowUntil, m.timestamp) } : {}) } : {}),
         },
       }),
+      // Meta puede entregar los mensajes desordenados: la fecha del último recibido solo avanza.
+      ...(inbound ? [db.socialConversation.updateMany({ where: { id: conv.id, OR: [{ lastInboundAt: null }, { lastInboundAt: { lt: m.timestamp } }] }, data: { lastInboundAt: m.timestamp } })] : []),
     ]);
     messageId = guardado.id;
   } catch (e) {
@@ -103,22 +110,30 @@ export async function handleSocialMessage(m: ParsedMessage): Promise<{ conversat
     throw e;
   }
 
+  // Escribió mientras salía una respuesta de la IA: ese mensaje es lo último de la charla y espera respuesta.
+  if (inbound) await quedoSinContestar(conv.id, m.timestamp, preview).catch((e) => logError("social_message_error", conv.id, e));
+
   // La primera consulta de una persona entra como lead al CRM.
   if (inbound && cfg.createLeads && !conv.leadId) {
     await createLeadForConversation(conv.id, settings).catch((e) => logError("social_lead_error", conv.id, e));
   }
 
+  // Si la va a contestar la IA, no se avisa al equipo, pero entra igual en la lista: si algo falla, nadie queda sin respuesta.
+  const contestaLaIa = inbound && !m.deleted && contestaSola(controlDe(settings), conv.platform) && (await laAtiendeLaIa(conv.id, settings, await usadasHoy()).catch(() => false));
+
   // Para atender: entra con cada mensaje de un cliente y sale cuando alguien contesta desde la app o Business Suite.
-  if (inbound && !m.deleted && settings.notifications.push.attentionAll) {
+  if (inbound && !m.deleted && (contestaLaIa || settings.notifications.push.attentionAll)) {
     await entrarPorMensaje(conv.id, m.timestamp).catch((e) => logError("social_attention_error", conv.id, e));
   } else if (!inbound) {
     await salirPorRespuesta(conv.id, contestaHasta(m.timestamp)).catch((e) => logError("social_attention_error", conv.id, e));
     await registrarRespuesta(conv.id, m.text ?? "", { hasta: contestaHasta(m.timestamp) }).catch((e) => logError("filter_result_error", conv.id, e));
+    await escribioUnaPersona(conv.id, messageId, m.timestamp).catch((e) => logError("filter_result_error", conv.id, e));
   }
 
   if (!inbound || m.deleted) return;
-  await avisarMensajeNuevo(conv.id, preview, settings).catch((e) => logError("social_push_error", conv.id, e));
-  return { conversationId: conv.id, messageId };
+  if (contestaLaIa) await db.socialConversation.update({ where: { id: conv.id }, data: { aiPendingAt: new Date() } });
+  else await avisarMensajeNuevo(conv.id, preview, settings).catch((e) => logError("social_push_error", conv.id, e));
+  return { conversationId: conv.id, messageId, avisar: contestaLaIa ? preview : null };
 }
 
 /** Aviso push al equipo por un mensaje entrante. */
@@ -222,12 +237,45 @@ export async function handleSocialComment(c: ParsedComment) {
 
 /** Procesa todos los eventos de un webhook; los errores quedan en Auditoría. */
 export async function processSocialEvents(messages: ParsedMessage[], comments: ParsedComment[]) {
-  const paraLaIa: { conversationId: string; messageId: string }[] = [];
+  const paraLaIa: ParaLaIa[] = [];
   for (const m of messages) {
     const nuevo = await handleSocialMessage(m).catch((e) => logError("social_message_error", m.mid, e));
     if (nuevo) paraLaIa.push(nuevo);
   }
   for (const c of comments) await handleSocialComment(c).catch((e) => logError("social_comment_error", c.commentId, e));
   // Al final y a la vez: cada una espera unos segundos y no puede demorar el guardado.
-  await Promise.all(paraLaIa.map((x) => correrFiltro(x.conversationId, x.messageId).catch((e) => logError("filter_error", x.conversationId, e))));
+  await Promise.all(
+    paraLaIa.map(async (x) => {
+      const listo = await correrFiltro(x.conversationId, x.messageId).catch((e) => logError("filter_error", x.conversationId, e));
+      if (x.avisar == null) return;
+      // Si en el medio contestó alguien o llegó otro mensaje, no hay nada que avisar por este.
+      if (!listo && (await sigueEsperando(x.conversationId, x.messageId).catch(() => true))) {
+        await avisarMensajeNuevo(x.conversationId, x.avisar, await getSettingsFresh()).catch((e) => logError("social_push_error", x.conversationId, e));
+      }
+      await terminoLaIa(x.conversationId, x.messageId).catch((e) => logError("filter_error", x.conversationId, e));
+    }),
+  );
+}
+
+const MINUTO = 60_000;
+
+/** Cada 5 minutos. Primero lo que espera a una persona; los recordatorios, al final. Si falla una parte, siguen las demás. */
+export async function mantenerIa(ahora = new Date()): Promise<{ rescatadas: number; cerradas: number; recordatorios: number }> {
+  const s = await getSettingsFresh();
+  const parte = (f: Promise<number>) => f.catch(async (e) => (await logError("filter_cron_error", null, e), 0));
+  const cortadas = await parte(revisarCortados(ahora));
+  const colgadas = await parte(avisarColgadas(s, ahora));
+  const cerradas = await parte(cerrarViejas(ahora));
+  const recordatorios = await parte(recordar(s, ahora));
+  return { rescatadas: cortadas + colgadas, cerradas, recordatorios };
+}
+
+/** Mensajes que iba a contestar la IA y se cortó en el medio: el equipo todavía no recibió el aviso. */
+async function avisarColgadas(s: Settings, ahora: Date): Promise<number> {
+  const colgadas = await db.socialConversation.findMany({ where: { aiPendingAt: { lt: new Date(ahora.getTime() - 5 * MINUTO) } }, take: 50 });
+  for (const c of colgadas) {
+    if (c.stage === "ATTENTION" && !c.claimedById) await avisarMensajeNuevo(c.id, c.lastMessagePreview ?? "", s).catch((e) => logError("social_push_error", c.id, e));
+    await db.socialConversation.updateMany({ where: { id: c.id, aiPendingAt: c.aiPendingAt }, data: { aiPendingAt: null } });
+  }
+  return colgadas.length;
 }

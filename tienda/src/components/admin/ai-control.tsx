@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/admin/action-form";
 import { Alert, Card, CardBody, CardHeader, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
-import { controlarIa, guardarModelos, guardarModeracion, guardarTextos, probarFiltro } from "@/lib/admin/ai-control-actions";
-import { TEXTOS } from "@/lib/filter/decide";
+import { activarAutomatica, controlarIa, guardarAutomatica, guardarModelos, guardarModeracion, guardarTextos, probarFiltro } from "@/lib/admin/ai-control-actions";
+import { TEXTOS, type Texto } from "@/lib/filter/decide";
 import { TEXTO_AYUDA } from "@/lib/filter/defaults";
 import { ofertaDe, type FilaModelo, type Oferta } from "@/lib/filter/models";
 import type { Settings } from "@/lib/settings-schema";
@@ -18,11 +18,18 @@ const BOTONES = {
 } as const;
 
 /** Interruptor y pausa: arriba de todo, con un toque desde el celular. */
-export function AiSwitch({ prendida, pausada, estado }: { prendida: boolean; pausada: boolean; estado: string }) {
+export function AiSwitch({ prendida, pausada, automatica, estado }: { prendida: boolean; pausada: boolean; automatica: boolean; estado: string }) {
   const acciones: (keyof typeof BOTONES)[] = !prendida ? ["prender"] : pausada ? ["reanudar", "apagar"] : ["apagar", "pausar_1h", "pausar_maniana", "pausar_manual"];
   return (
     <Card>
-      <CardHeader title={estado} description="Prepara la respuesta de cada mensaje y la muestra en la charla. Al cliente no le llega nada hasta que alguien del equipo toque Enviar." />
+      <CardHeader
+        title={estado}
+        description={
+          automatica
+            ? "Prepara la respuesta de cada mensaje. Donde contesta sola, la envía sin que nadie la revise."
+            : "Prepara la respuesta de cada mensaje y la muestra en la charla. Al cliente no le llega nada hasta que alguien del equipo toque Enviar."
+        }
+      />
       <CardBody>
         <div className="flex flex-wrap items-start gap-2">
           {acciones.map((a) => (
@@ -30,6 +37,74 @@ export function AiSwitch({ prendida, pausada, estado }: { prendida: boolean; pau
               <input type="hidden" name="accion" value={a} />
             </ActionForm>
           ))}
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+const APROBABLES: Partial<Record<Texto, string>> = { precio: "Modelo y precio", respuesta: "Dudas del robot", caro: "“Es caro”", cuotas: "Cuotas", mas_chico: "Uno más chico" };
+
+/** Respuesta automática: el interruptor y hasta dónde llega. */
+export function AiAuto({ f, desde, hasta, medidas, pct }: { f: Filtro; desde: number; hasta: number; medidas: number; pct: number }) {
+  const { auto } = f;
+  return (
+    <Card>
+      <CardHeader
+        title={auto.enabled ? "Respuesta automática: activada" : "Respuesta automática: desactivada"}
+        description={
+          auto.enabled
+            ? "La IA contesta sola hasta el precio. Cuando alguien quiere comprar, verlo o pregunta algo más, le avisa al equipo y no escribe más en esa charla."
+            : "La IA solo propone y una persona envía. Al activarla, contesta sola hasta el precio en las charlas nuevas."
+        }
+      />
+      <CardBody>
+        <div className="space-y-5">
+          <ActionForm
+            action={activarAutomatica}
+            inline
+            submitLabel={auto.enabled ? "Desactivar" : "Activar"}
+            pendingLabel="…"
+            submitVariant={auto.enabled ? "danger" : "primary"}
+            confirm={auto.enabled ? undefined : "La IA va a escribirles a los clientes sin que nadie revise el mensaje. ¿La activás?"}
+          >
+            <input type="hidden" name="activar" value={auto.enabled ? "0" : "1"} />
+          </ActionForm>
+          {!auto.enabled && (
+            <p className="text-sm text-muted">
+              Conviene activarla con 50 propuestas revisadas o más, y 90% enviadas sin cambios. Vas {medidas}
+              {medidas ? `, con ${pct}%` : ""}. Antes, apagá el saludo automático en Business Suite para que nadie reciba dos respuestas.
+            </p>
+          )}
+          <ActionForm action={guardarAutomatica}>
+            <div className="space-y-3">
+              <Checkbox name="auto.FACEBOOK" defaultChecked={auto.channels.FACEBOOK} label="Contestar sola en Messenger" />
+              <Checkbox name="auto.INSTAGRAM" defaultChecked={auto.channels.INSTAGRAM} label="Contestar sola en Instagram" />
+              <Checkbox name="reminder" defaultChecked={auto.reminder} label="Mandar un recordatorio" hint={`Uno solo, si no contesta después del precio. Sale entre las ${desde} y las ${hasta}, y solo si a esa hora contesta sola.`} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Cuándo contesta sola" htmlFor="schedule" hint={`El horario de atención es de ${desde} a ${hasta}. Se cambia en Configuración → Notificaciones.`}>
+                <Select id="schedule" name="schedule" defaultValue={auto.schedule}>
+                  <option value="siempre">Siempre</option>
+                  <option value="fuera">Solo fuera de horario</option>
+                  <option value="dentro">Solo en horario de atención</option>
+                </Select>
+              </Field>
+              <Field label="Máximo por charla" htmlFor="maxPerChat" hint="Después sigue proponiendo y envía una persona. De 1 a 10.">
+                <Input id="maxPerChat" name="maxPerChat" type="number" min={1} max={10} defaultValue={auto.maxPerChat} />
+              </Field>
+              <Field label="Horas para el recordatorio" htmlFor="reminderHours" hint="Desde el último mensaje. De 1 a 23.">
+                <Input id="reminderHours" name="reminderHours" type="number" min={1} max={23} defaultValue={auto.reminderHours} />
+              </Field>
+            </div>
+            <fieldset className="space-y-3">
+              <legend className="mb-2 text-sm font-medium text-fg">Pedir aprobación antes de enviar</legend>
+              <p className="text-xs text-muted">Quedan propuestas en la charla hasta que alguien las envía. Si aprobás el precio a mano, esa charla no lleva recordatorio.</p>
+              {(Object.keys(APROBABLES) as Texto[]).map((t) => (
+                <Checkbox key={t} name={`approve.${t}`} defaultChecked={auto.approve.includes(t)} label={APROBABLES[t]!} />
+              ))}
+            </fieldset>
+          </ActionForm>
         </div>
       </CardBody>
     </Card>

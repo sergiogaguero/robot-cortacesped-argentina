@@ -4,7 +4,6 @@ import { env } from "@/lib/env";
 import { getExchangeRate } from "@/lib/exchange";
 import { formatMoney, toARS } from "@/lib/pricing";
 import type { Settings } from "@/lib/settings-schema";
-import type { Control } from "./control";
 import { nombreVersion, type Oferta } from "./models";
 import type { Contexto } from "./think";
 
@@ -39,6 +38,3 @@ export async function contextoDe(s: Settings, nombre: string | null): Promise<Co
     ahora: new Date(),
   };
 }
-
-/** Para trabajar tienen que estar prendidas la IA general y la de respuestas. */
-export const controlDe = (s: Settings): Control => ({ ...s.filter, enabled: s.filter.enabled && s.ai.enabled });

@@ -6,7 +6,7 @@ import { armar, controlar, saludoPorHora, type DatosTexto } from "./render";
 
 /** De la charla a la propuesta: arma lo que ya pasó, le pide la lectura a la IA, decide, escribe y controla. No guarda ni envía nada. */
 
-export type Mensaje = { de: "cliente" | "nosotros"; texto: string | null; adjuntos: string[]; fecha: Date; /** Lo mandó alguien del equipo (no el saludo automático de Meta) */ porPersona: boolean };
+export type Mensaje = { de: "cliente" | "nosotros"; texto: string | null; adjuntos: string[]; fecha: Date; /** Lo mandó el equipo o la IA (no el saludo automático de Meta) */ porPersona: boolean };
 
 export type Contexto = {
   nombre: string | null;
@@ -38,10 +38,25 @@ export function sinContestar(ms: Mensaje[]): Mensaje[] {
 export async function pensar(ms: Mensaje[], ctx: Contexto, leer: Lector): Promise<Propuesta | { ok: false; falla: AiFailure }> {
   const pendientes = sinContestar(ms);
   const pendiente = pendientes.map((m) => m.texto?.trim()).filter(Boolean).join("\n");
-  const base = { ok: true as const, mensajes: [], m2: null, zona: null, modelo: null, precio: null };
-  if (!pendiente) return { ...base, estado: "PASA", prioridad: "HIGH", motivo: ADJUNTO[pendientes.at(-1)?.adjuntos[0] ?? ""] ?? "Mandó algo que la IA no puede leer", textos: ["pase"] };
-
   const nuestros = ms.filter((m) => m.de === "nosotros" && m.texto);
+  const sinDatos: DatosTexto = {
+    nombre: ctx.nombre,
+    saludo: saludoPorHora(ctx.ahora),
+    m2: null,
+    oferta: null,
+    chico: null,
+    pesos: { oferta: null, chico: null },
+    respuesta: null,
+    whatsapp: ctx.whatsapp,
+    sitios: ctx.sitios,
+    anterior: nuestros.at(-1)?.texto ?? null,
+  };
+  if (!pendiente) {
+    const pase = armar(["pase"], sinDatos, ctx.plantillas);
+    const motivo = ADJUNTO[pendientes.at(-1)?.adjuntos[0] ?? ""] ?? "Mandó algo que la IA no puede leer";
+    return { ok: true, estado: "PASA", prioridad: "HIGH", motivo, textos: ["pase"], mensajes: controlar(pase, sinDatos).ok ? pase : [], m2: null, zona: null, modelo: null, precio: null };
+  }
+
   const conPrecio = ms.findLastIndex((m) => m.de === "nosotros" && PRECIO.test(m.texto ?? ""));
   const medida = (hasta: Mensaje[]) => hasta.filter((m) => m.de === "cliente").reduce<number | null>((n, m) => leerM2(m.texto ?? "") ?? n, null);
   // Mensaje por mensaje: "300" y "m2 de cesped" en dos envíos no se mezclan con otros números.
@@ -69,16 +84,12 @@ export async function pensar(ms: Mensaje[], ctx: Contexto, leer: Lector): Promis
   );
 
   const datos: DatosTexto = {
-    nombre: ctx.nombre,
-    saludo: saludoPorHora(ctx.ahora),
+    ...sinDatos,
     m2,
     oferta,
     chico: d.textos.includes("mas_chico") ? chico : null,
     pesos: { oferta: oferta && ctx.pesos(oferta.precio), chico: chico && ctx.pesos(chico.precio) },
     respuesta: d.textos.includes("respuesta") ? lectura.respuesta : null,
-    whatsapp: ctx.whatsapp,
-    sitios: ctx.sitios,
-    anterior: nuestros.at(-1)?.texto ?? null,
   };
   const ficha = { m2, zona: lectura.zona, modelo: oferta?.nombre ?? null, precio: oferta?.precio ?? null };
   const mensajes = armar(d.textos, datos, ctx.plantillas);
