@@ -139,7 +139,7 @@ export const settingsSchema = z.object({
        * Redes: mensajes directos (Instagram / Messenger), comentarios y métricas.
        * Usa la misma página de Facebook que metaLeads.pageId (y su Instagram vinculado).
        */
-      social: z.object({ enabled: bool(), /** Si está apagado (por defecto), el lead lo crea la persona desde la conversación */ createLeads: bool(false), autoAssignToId: str("") }).default({}),
+      social: z.object({ enabled: bool(), /** Si está apagado (por defecto), el lead lo crea la persona desde la conversación */ createLeads: bool(false), /** Meta tiene que habilitar pages_messaging (docs/REDES.md). Mientras tanto, Messenger se contesta desde Business Suite */ messengerDirect: bool(false), autoAssignToId: str("") }).default({}),
       /** Píxel de Meta en la tienda + Conversions API para pedidos */
       metaPixel: z.object({ enabled: bool(), pixelId: str(""), capiEnabled: bool() }).default({}),
       /** Google Analytics 4 */

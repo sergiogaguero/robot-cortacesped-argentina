@@ -100,6 +100,8 @@ export async function soltarLasDe(userId: string): Promise<void> {
 }
 
 export async function resolver(convId: string): Promise<void> {
+  // Las que no están en la lista solo dejan de figurar "Sin responder".
+  await db.socialConversation.updateMany({ where: { id: convId, stage: { not: "ATTENTION" } }, data: { resolvedAt: new Date(), unread: 0 } });
   await db.socialConversation.updateMany({ where: { id: convId, stage: "ATTENTION" }, data: { ...FUERA, resolvedAt: new Date(), unread: 0 } });
 }
 

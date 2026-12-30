@@ -367,6 +367,12 @@ export function IntegrationsTab({
             label="Crear un lead automáticamente con la primera consulta de cada persona"
             hint="Apagado (recomendado): el lead lo crea el vendedor desde la conversación, con el botón “Crear lead”. Prendido: cada persona que escribe por primera vez entra sola como lead."
           />
+          <Checkbox
+            name="social.messengerDirect"
+            defaultChecked={s.social.messengerDirect}
+            label="Enviar las respuestas de Messenger desde el CRM"
+            hint="Prendelo solo si Meta aprobó el permiso de mensajes para la app. Apagado: el CRM copia la respuesta y abre Business Suite para pegarla."
+          />
           <Field label="Asignar los leads de redes a" htmlFor="social.autoAssignToId">
             <Select id="social.autoAssignToId" name="social.autoAssignToId" defaultValue={s.social.autoAssignToId} className="sm:max-w-sm">
               <option value="">Nadie (quedan sin asignar)</option>
