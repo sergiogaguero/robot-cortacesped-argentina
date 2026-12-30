@@ -7,7 +7,7 @@ export const INTENCIONES = ["precio", "pregunta", "compra", "ver", "contacto", "
 export type Intencion = (typeof INTENCIONES)[number];
 export type Lectura = { intencion: Intencion; m2: number | null; alcance: Alcance; zona: string | null; respuesta: string | null };
 
-export const TEXTOS = ["apertura", "pedir_m2", "aclarar", "precio", "zona", "ver", "condicion", "respuesta", "gracias", "caro", "cuotas", "mas_chico", "no_mas_chico", "soy_asistente", "pase"] as const;
+export const TEXTOS = ["apertura", "pedir_m2", "aclarar", "precio", "zona", "condicion", "respuesta", "gracias", "caro", "cuotas", "mas_chico", "no_mas_chico", "soy_asistente", "pase"] as const;
 export type Texto = (typeof TEXTOS)[number];
 
 /** Lo que ya pasó en la charla */
@@ -42,7 +42,7 @@ export function decidir(l: Lectura, c: Charla, modelo: Elegida | "grande" | "sin
     if (l.m2! > 1200 && l.alcance !== "cesped") {
       return c.vecesAclarado ? pasa("No queda claro cuánto es césped") : sigue("Falta saber si es todo césped", ...extra, "aclarar");
     }
-    return sigue("Le pasa el precio", "precio", ...extra, ...(conZona ? [l.zona ? ("ver" as const) : ("zona" as const)] : []));
+    return sigue("Le pasa el precio", "precio", ...extra, ...(conZona && !l.zona ? (["zona"] as const) : []));
   };
 
   if (c.precioEnviado) {
