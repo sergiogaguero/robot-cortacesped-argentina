@@ -1,6 +1,6 @@
 import { ActionForm } from "@/components/admin/action-form";
 import { Alert, Card, CardBody, CardHeader, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
-import { controlarIa, guardarModelos, guardarModeracion, guardarTextos } from "@/lib/admin/ai-control-actions";
+import { controlarIa, guardarModelos, guardarModeracion, guardarTextos, probarFiltro } from "@/lib/admin/ai-control-actions";
 import { TEXTOS } from "@/lib/filter/decide";
 import { TEXTO_AYUDA } from "@/lib/filter/defaults";
 import { ofertaDe, type FilaModelo, type Oferta } from "@/lib/filter/models";
@@ -31,6 +31,22 @@ export function AiSwitch({ prendida, pausada, estado }: { prendida: boolean; pau
             </ActionForm>
           ))}
         </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+/** Un mensaje de ejemplo, con lo que está guardado. No le llega a nadie. */
+export function AiTry() {
+  return (
+    <Card>
+      <CardHeader title="Probar" description="Escribí un mensaje como si fueras un cliente y mirá qué contestaría. Funciona aunque la IA de respuestas esté apagada y no le llega a nadie. Gasta un poco de crédito." />
+      <CardBody>
+        <ActionForm action={probarFiltro} submitLabel="Probar" pendingLabel="Pensando…" submitVariant="outline">
+          <Field label="Mensaje del cliente" htmlFor="probar-mensaje" hint="Cada prueba es una charla nueva, con Laura como nombre de ejemplo. Usa los textos y modelos guardados.">
+            <Textarea id="probar-mensaje" name="mensaje" rows={2} maxLength={1000} required className="min-h-16" placeholder="Hola, precio para 350 m2" />
+          </Field>
+        </ActionForm>
       </CardBody>
     </Card>
   );

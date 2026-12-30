@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AiModels, AiModeration, AiSwitch, AiTexts, AiWarnings } from "@/components/admin/ai-control";
+import { AiModels, AiModeration, AiSwitch, AiTexts, AiTry, AiWarnings } from "@/components/admin/ai-control";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, StatCard } from "@/components/ui";
 import type { Tone } from "@/components/ui/badge";
 import { capReached } from "@/lib/ai/cost";
@@ -17,6 +17,8 @@ import { monthStartAR } from "@/lib/panel/common";
 import { getSettings } from "@/lib/settings";
 
 export const metadata = { title: "IA de respuestas" };
+/** "Probar" espera a la IA. */
+export const maxDuration = 60;
 
 const DIAS = 30;
 const ESTADO = { SIGUE: { label: "Sigue", tone: "info" }, PASA: { label: "Para una persona", tone: "warning" }, CIERRA: { label: "Solo precio", tone: "neutral" } } satisfies Record<string, { label: string; tone: Tone }>;
@@ -48,6 +50,8 @@ export default async function AiControlPage() {
       <div className="space-y-6">
         <AiWarnings s={s} hayClave={Boolean(env.anthropicKey)} topeAlcanzado={capReached(gastoTotal, s.ai.monthlyCapUsd)} />
         <AiSwitch prendida={s.filter.enabled} pausada={enPausa(s.filter, ahora)} estado={resumenEstado(control, ahora)} />
+
+        <AiTry />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Enviadas sin cambios" value={r.medidas ? `${r.pctSinCambios}%` : "—"} hint={r.medidas ? `${r.sinCambios} de ${r.medidas} en ${DIAS} días` : "Todavía no hay datos"} />

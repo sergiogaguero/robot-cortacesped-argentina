@@ -5,10 +5,13 @@ import { AI_FAILURE_MESSAGE } from "@/lib/ai/failure";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { ofertasDelCatalogo } from "@/lib/filter/context";
+import { contextoDe, ofertasDelCatalogo } from "@/lib/filter/context";
 import { TEXTOS } from "@/lib/filter/decide";
 import { ofertaDe, type FilaModelo } from "@/lib/filter/models";
+import { textoDePrueba } from "@/lib/filter/preview";
+import { leer } from "@/lib/filter/read";
 import { errorEnTextos } from "@/lib/filter/render";
+import { pensar } from "@/lib/filter/think";
 import { dayBoundAR, todayYmdAR } from "@/lib/panel/common";
 import { getSettingsFresh, saveSettings } from "@/lib/settings";
 import { settingsSchema, type Settings } from "@/lib/settings-schema";
@@ -32,6 +35,16 @@ async function guardar(userId: string, accion: string, cambio: Partial<Record<ke
   revalidatePath("/admin/ia");
   revalidatePath("/panel/redes");
   return ok(mensaje);
+}
+
+/** Un mensaje suelto, como si empezara la charla. Anda con la IA de respuestas apagada: no guarda propuestas ni envía nada. */
+export async function probarFiltro(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const mensaje = text(fd, "mensaje").slice(0, 1000);
+  if (!mensaje) return fail("Escribí un mensaje para probar");
+  const contexto = await contextoDe(await getSettingsFresh(), "Laura");
+  const r = await pensar([{ de: "cliente", texto: mensaje, adjuntos: [], fecha: contexto.ahora, porPersona: false }], contexto, leer);
+  return r.ok ? ok(textoDePrueba(r)) : fail(AI_FAILURE_MESSAGE[r.falla]);
 }
 
 const HORA = 60 * 60 * 1000;
