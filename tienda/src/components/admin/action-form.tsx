@@ -58,7 +58,7 @@ export function ActionForm({
       {state.error}
     </Alert>
   ) : state?.ok && state.message ? (
-    <Alert tone="success" className={inline ? "mt-2 px-2 py-1 text-xs" : undefined}>
+    <Alert tone="success" className={inline ? "mt-2 px-2 py-1 text-xs" : "whitespace-pre-line [overflow-wrap:anywhere]"}>
       {state.message}
     </Alert>
   ) : null;
