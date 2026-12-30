@@ -40,7 +40,7 @@ En la **app de Instagram** (cuenta de la tienda):
 - **Comentarios de Instagram**: Meta solo manda su webhook a apps con **acceso avanzado** (revisión de la app). Mientras tanto la tienda los busca por API al abrir Panel → Comentarios (cada 10 min como máximo), con el botón "Buscar comentarios nuevos" y en la sincronización diaria. Los mensajes directos sí llegan al instante.
 
 - Solo se puede **responder un mensaje dentro de las 24 h** desde el último mensaje de la persona. Pasado ese plazo, responder desde la app de Instagram o Business Suite.
-- Para una app que maneja solo la página y el Instagram del propio negocio alcanza el **acceso estándar**. Si los mensajes de personas que no tienen rol en la app no llegan, hay que pedir **acceso avanzado** a `instagram_manage_messages` / `pages_messaging` (revisión de la app + verificación del negocio).
+- **Enviar por Messenger**: con **acceso estándar** los mensajes llegan, pero Meta rechaza las respuestas a personas sin rol en la app ("Cannot message users who are not admins, developers or testers…"). Hace falta **acceso avanzado** a `pages_messaging` (revisión de la app + verificación del negocio). Mientras tanto el CRM muestra **Copiar y abrir Business Suite**: copia la respuesta y abre la bandeja para pegarla. Cuando Meta lo apruebe, prender Admin → Configuración → Integraciones → **Enviar las respuestas de Messenger desde el CRM**. La respuesta automática en Messenger necesita lo mismo.
 - Las métricas de Facebook cambian seguido: si Meta deja de dar alguna, la sincronización sigue con las demás y el detalle queda en Admin → Auditoría (`social_sync`).
 - Las historias de Instagram no se listan como publicaciones (la API solo las devuelve por 24 h).
 

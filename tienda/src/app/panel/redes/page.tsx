@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { Prisma, SocialPlatform, SocialStage } from "@prisma/client";
-import { Alert, Badge, Button, Card, CardHeader, EmptyState, ExternalButton, Input, LeadStatusBadge, LinkButton, PageHeader, cn } from "@/components/ui";
+import { Alert, Card, EmptyState, Input, LinkButton, cn } from "@/components/ui";
 import { FilterTabs } from "@/components/panel/pagination";
-import { AiChatBar, AttentionBar, CreateSocialLeadButton, ImportHistoryButton, ProposalWait, SocialReplyForm } from "@/components/panel/social-forms";
+import { AttentionBar, ChatMenu, CreateSocialLeadButton, ImportHistoryButton, MarkAllReadButton, ProposalWait, ScrollToEnd, SocialReplyForm } from "@/components/panel/social-forms";
+import { menuItem } from "@/components/panel/menu-item";
+import { MoreMenu } from "@/components/panel/more-menu";
 import { ordenar } from "@/lib/attention-core";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -10,9 +12,10 @@ import { laAtiendeLaIa } from "@/lib/filter/auto";
 import { contestaSola, controlDe, modoEfectivo, resumenEstado } from "@/lib/filter/control";
 import { propuestaVigente } from "@/lib/filter/result";
 import { formatMoney } from "@/lib/pricing";
-import { formatDate, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
+import { formatDate, LEAD_STATUS_LABEL, SOCIAL_PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { sp } from "@/lib/panel/common";
 import { awaitingReply, cleanQuery, conversationSearchWhere } from "@/lib/panel/social-search";
+import { enlace, parametros, porBusinessSuite, redDe, vistaDe, type FiltroCharlas, type Vista } from "@/lib/panel/social-view";
 import { getSettings } from "@/lib/settings";
 import { canReply, PLAZO_VENCIDO, tiempoRestante } from "@/lib/social-parse";
 import { getQuickReplyData } from "@/lib/quick-replies-server";
@@ -20,26 +23,31 @@ import { getQuickReplyData } from "@/lib/quick-replies-server";
 export const metadata = { title: "Redes · Panel" };
 export const maxDuration = 60;
 
-const PLATFORMS = ["INSTAGRAM", "FACEBOOK"];
-
 type Attachment = { type: string; url?: string };
 
 function displayName(c: { participantName: string | null; participantUsername: string | null; platform: string }) {
   return c.participantName ?? (c.participantUsername ? `@${c.participantUsername}` : c.platform === "INSTAGRAM" ? "Usuario de Instagram" : "Usuario de Messenger");
 }
 
-/** Listas según quién sigue la charla. "Para atender" abre con ?atender=1 (así la abren la app y los avisos). */
-type Lista = "atender" | "ia" | "precio";
-const STAGE_OF: Record<Lista, SocialStage> = { atender: "ATTENTION", ia: "BOT", precio: "PRICE_ONLY" };
+const STAGE_OF: Partial<Record<Vista, SocialStage>> = { atender: "ATTENTION", ia: "BOT", precio: "PRICE_ONLY" };
+
+/** Entró por un mensaje, sin otro motivo: lo que importa es que falta contestar. */
+const motivoDe = (m: string | null) => (!m || m === "Mensaje nuevo" ? "Sin responder" : m);
+
+/** Lo único que hay que saber de cada charla en la lista. */
+function estadoDe(c: { stage: SocialStage; attentionReason: string | null; claimedBy: { id: string; name: string } | null; lastInboundAt: Date | null; lastMessageAt: Date; resolvedAt: Date | null }, yo: string): string | null {
+  if (c.stage === "ATTENTION") {
+    if (c.claimedBy) return c.claimedBy.id === yo ? "Lo tenés vos" : `Lo tiene ${c.claimedBy.name}`;
+    return motivoDe(c.attentionReason);
+  }
+  return awaitingReply(c) ? "Sin responder" : null;
+}
 
 export default async function SocialInboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireStaff();
   const params = await searchParams;
-  const platform = PLATFORMS.includes(sp(params, "red").toUpperCase()) ? sp(params, "red").toUpperCase() : "";
-  const unreadOnly = sp(params, "sinleer") === "1";
-  /** Solo las que esperan respuesta nuestra (lo último es un mensaje de la persona) */
-  const awaitingOnly = sp(params, "esperan") === "1";
-  const lista: Lista | null = sp(params, "atender") === "1" ? "atender" : sp(params, "ver") === "ia" ? "ia" : sp(params, "ver") === "precio" ? "precio" : null;
+  const vista = vistaDe((k) => sp(params, k));
+  const platform = redDe(sp(params, "red"));
   const selectedId = sp(params, "c");
   const q = cleanQuery(sp(params, "q"));
   const settings = await getSettings();
@@ -47,26 +55,27 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
 
   const where: Prisma.SocialConversationWhereInput = {
     ...(platform ? { platform: platform as SocialPlatform } : {}),
-    ...(unreadOnly ? { unread: { gt: 0 } } : {}),
-    ...(lista ? { stage: STAGE_OF[lista] } : {}),
+    ...(vista === "sinleer" ? { unread: { gt: 0 } } : {}),
+    ...(STAGE_OF[vista] ? { stage: STAGE_OF[vista] } : {}),
     ...conversationSearchWhere(q),
   };
-  // "Esperan respuesta" compara dos columnas: se filtra acá, sobre una tanda más grande.
-  const [found, counts, unreadTotal, replyState, stages] = await Promise.all([
-    db.socialConversation.findMany({ where, orderBy: lista === "atender" ? { attentionAt: "asc" } : { lastMessageAt: "desc" }, take: awaitingOnly ? 3000 : 300, include: { lead: { select: { id: true, status: true } }, claimedBy: { select: { id: true, name: true } } } }),
-    db.socialConversation.groupBy({ by: ["platform"], _count: { _all: true } }),
+  const abierta = Date.now();
+  // "Sin responder" compara dos columnas: se filtra acá, sobre una tanda más grande.
+  const [found, unreadTotal, replyState, stages] = await Promise.all([
+    db.socialConversation.findMany({ where, orderBy: vista === "atender" ? { attentionAt: "asc" } : { lastMessageAt: "desc" }, take: vista === "esperan" ? 3000 : 300, include: { lead: { select: { id: true, status: true } }, claimedBy: { select: { id: true, name: true } } } }),
     db.socialConversation.count({ where: { unread: { gt: 0 } } }),
     db.socialConversation.findMany({ where: { lastInboundAt: { not: null } }, select: { lastInboundAt: true, lastMessageAt: true, resolvedAt: true }, take: 20000 }),
     db.socialConversation.groupBy({ by: ["stage"], _count: { _all: true } }),
   ]);
-  const filtered = awaitingOnly ? found.filter(awaitingReply).slice(0, 300) : found;
-  const conversations = lista === "atender" ? ordenar(filtered.map((c) => ({ ...c, prioridad: c.attentionPriority ?? ("MEDIUM" as const), desde: c.attentionAt ?? c.lastMessageAt, tomadoPor: c.claimedById }))) : filtered;
+  const filtered = vista === "esperan" ? found.filter(awaitingReply).slice(0, 300) : found;
+  const porLeer = unreadTotal - (selectedId && found.some((c) => c.id === selectedId && c.unread > 0) ? 1 : 0);
+  const conversations = vista === "atender" ? ordenar(filtered.map((c) => ({ ...c, prioridad: c.attentionPriority ?? ("MEDIUM" as const), desde: c.attentionAt ?? c.lastMessageAt, tomadoPor: c.claimedById }))) : filtered;
   const awaitingTotal = replyState.filter(awaitingReply).length;
 
   let selected = selectedId
     ? await db.socialConversation.findUnique({
         where: { id: selectedId },
-        include: { messages: { orderBy: { createdAt: "asc" }, take: 300 }, lead: { select: { id: true, status: true, name: true } }, claimedBy: { select: { id: true, name: true } } },
+        include: { messages: { orderBy: { createdAt: "asc" }, take: -300 }, lead: { select: { id: true, status: true, name: true } }, claimedBy: { select: { id: true, name: true } } },
       })
     : null;
   if (selected && selected.unread > 0) {
@@ -88,146 +97,130 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
       modoEfectivo(control, selected.platform, 0, ahora).modo !== "off" &&
       (!run || run.createdAt < llegado || (!run.state && !run.failed)),
   );
-  const ficha = run?.state ? [run.m2 && `${run.m2.toLocaleString("es-AR")} m²`, run.zone, run.model, run.price && formatMoney(Number(run.price), "USD")].filter(Boolean).join(" · ") : "";
+  const ficha = run?.state ? [run.m2 && `${run.m2.toLocaleString("es-AR")} m²`, run.zone, run.model, run.price && formatMoney(Number(run.price), "USD")].filter(Boolean) : [];
 
-  const qs = (o: { red?: string; sinleer?: boolean; esperan?: boolean; lista?: Lista | null; c?: string }) => {
-    const u = new URLSearchParams();
-    const r = o.red ?? platform;
-    if (r) u.set("red", r.toLowerCase());
-    if (o.sinleer ?? unreadOnly) u.set("sinleer", "1");
-    if (o.esperan ?? awaitingOnly) u.set("esperan", "1");
-    const l = o.lista === undefined ? lista : o.lista;
-    if (l === "atender") u.set("atender", "1");
-    else if (l) u.set("ver", l);
-    if (q) u.set("q", q);
-    if (o.c) u.set("c", o.c);
-    const s = u.toString();
-    return `/panel/redes${s ? `?${s}` : ""}`;
-  };
-  const countOf = (p: string) => counts.find((c) => c.platform === p)?._count._all ?? 0;
+  const filtro: FiltroCharlas = { vista, red: platform, q };
+  const ir = (cambio: Partial<FiltroCharlas>) => enlace({ ...filtro, ...cambio });
+  const stageCount = (v: Vista) => stages.find((x) => x.stage === STAGE_OF[v])?._count._all ?? 0;
   const tabs = [
-    { key: "", label: "Todas las redes", count: counts.reduce((s, c) => s + c._count._all, 0), href: qs({ red: "" }), active: !platform },
-    ...PLATFORMS.map((p) => ({ key: p, label: SOCIAL_PLATFORM_LABEL[p]!, count: countOf(p), href: qs({ red: p }), active: platform === p })),
+    { key: "atender", label: "Para atender", count: stageCount("atender"), href: ir({ vista: "atender" }), active: vista === "atender" },
+    { key: "sinleer", label: "Sin leer", count: porLeer, href: ir({ vista: "sinleer" }), active: vista === "sinleer" },
+    { key: "todas", label: "Todas", href: ir({ vista: "todas" }), active: vista === "todas" },
   ];
-  const stageCount = (l: Lista) => stages.find((x) => x.stage === STAGE_OF[l])?._count._all ?? 0;
-  const listTabs = [
-    { key: "atender", label: "Para atender", count: stageCount("atender"), href: qs({ lista: "atender" }), active: lista === "atender" },
-    // Las dos de la IA aparecen cuando hay charlas en ese estado.
-    ...(stageCount("ia") || lista === "ia" ? [{ key: "ia", label: "IA atendiendo", count: stageCount("ia"), href: qs({ lista: "ia" }), active: lista === "ia" }] : []),
-    ...(stageCount("precio") || lista === "precio" ? [{ key: "precio", label: "Solo precio", count: stageCount("precio"), href: qs({ lista: "precio" }), active: lista === "precio" }] : []),
-    { key: "todas", label: "Todas las charlas", href: qs({ lista: null }), active: !lista },
+  const otras: { vista: Vista; label: string; count: number }[] = [
+    { vista: "esperan", label: "Sin responder", count: awaitingTotal },
+    { vista: "precio", label: "Solo preguntaron el precio", count: stageCount("precio") },
+    { vista: "ia", label: "Las atiende la IA", count: stageCount("ia") },
   ];
+  /** Lo elegido en "Filtrar" o buscado, para que se vea y se pueda sacar */
+  const activos = [
+    ...otras.filter((o) => o.vista === vista).map((o) => ({ label: o.label, href: ir({ vista: "todas" }) })),
+    ...(platform ? [{ label: SOCIAL_PLATFORM_LABEL[platform]!, href: ir({ red: "" }) }] : []),
+    ...(q ? [{ label: `“${q}”`, href: ir({ q: "" }) }] : []),
+  ];
+  // La que se acaba de abrir ya está leída.
+  const sinLeer = (c: { id: string; unread: number }) => (c.id === selected?.id ? 0 : c.unread);
   const inboxUrl = pageId ? `https://business.facebook.com/latest/inbox/all?asset_id=${pageId}` : "https://business.facebook.com/latest/inbox/all";
   const replyable = selected ? canReply(selected) : false;
+  const porSuite = selected ? porBusinessSuite(selected.platform, settings.integrations.social.messengerDirect, replyable) : false;
   const quick = selected ? { ...(await getQuickReplyData()), seller: user.name } : undefined;
 
   return (
     <>
-      <PageHeader
-        title="Mensajes de redes"
-        description={
-          settings.integrations.social.createLeads
-            ? "Mensajes directos de Instagram y Messenger. La primera consulta de cada persona entra también como lead (se cambia en Admin → Configuración → Integraciones)."
-            : "Mensajes directos de Instagram y Messenger. Para pasar una conversación a lead, abrila y usá “Crear lead”."
-        }
-        actions={
-          <>
-            <LinkButton href={qs({ esperan: !awaitingOnly })} variant={awaitingOnly ? "primary" : "outline"} size="sm">
-              {awaitingOnly ? "Mostrando las que esperan respuesta" : `⚠ Esperan respuesta (${awaitingTotal})`}
-            </LinkButton>
-            <LinkButton href={qs({ sinleer: !unreadOnly })} variant={unreadOnly ? "primary" : "outline"} size="sm">
-              {unreadOnly ? "Mostrando sin leer" : `Sin leer (${unreadTotal})`}
-            </LinkButton>
-            <LinkButton href="/panel/comentarios" variant="outline" size="sm">
-              Comentarios
-            </LinkButton>
-            <ExternalButton href={inboxUrl} variant="outline" size="sm">
+      {/* En el celular, con una charla abierta, la charla ocupa toda la pantalla. */}
+      <div className={cn("mb-3 flex flex-wrap items-center justify-between gap-2", selected && "hidden lg:flex")}>
+        <h1 className="text-2xl font-bold text-fg">Mensajes</h1>
+        <div className="flex items-center gap-2">
+          {porLeer > 0 && <MarkAllReadButton hasta={abierta} />}
+          <MoreMenu label="Filtrar">
+            {otras.map((o) => (
+              <Link key={o.vista} href={ir({ vista: o.vista })} aria-current={o.vista === vista ? "page" : undefined} className={cn(menuItem, o.vista === vista && "text-primary")}>
+                {o.label} <span className="ml-auto pl-3 text-xs text-muted tabular-nums">{o.count}</span>
+              </Link>
+            ))}
+            <div className="my-1 border-t border-line" />
+            {(["", "INSTAGRAM", "FACEBOOK"] as const).map((r) => (
+              <Link key={r} href={ir({ red: r })} aria-current={r === platform ? "page" : undefined} className={cn(menuItem, r === platform && "text-primary")}>
+                {r ? `Solo ${SOCIAL_PLATFORM_LABEL[r]}` : "Las dos redes"}
+              </Link>
+            ))}
+          </MoreMenu>
+          <MoreMenu label="Más" ariaLabel="Más opciones de Mensajes">
+            <a href={inboxUrl} target="_blank" rel="noopener noreferrer" className={menuItem}>
               Abrir Business Suite ↗
-            </ExternalButton>
+            </a>
+            <ImportHistoryButton />
             {user.role === "ADMIN" && (
-              <a href="/panel/redes/export" className="text-sm text-primary underline" title="Descargar todas las conversaciones con sus mensajes en una planilla">
-                Exportar
+              <a href="/panel/redes/export" className={menuItem}>
+                Descargar todo en una planilla
               </a>
             )}
-            <ImportHistoryButton />
-          </>
-        }
-      />
-      {settings.filter.enabled && (
-        <p className="-mt-3 mb-5 text-sm text-muted">
-          {user.role === "ADMIN" ? (
-            <Link href="/admin/ia" className="font-semibold text-primary underline">
-              {resumenEstado(control, ahora)}
-            </Link>
-          ) : (
-            resumenEstado(control, ahora)
-          )}
-        </p>
-      )}
+            {user.role === "ADMIN" && (
+              <Link href="/admin/ia" className={menuItem}>
+                IA de respuestas
+              </Link>
+            )}
+            {settings.filter.enabled && <p className="border-t border-line px-3 pt-2 pb-1 text-xs text-muted">{resumenEstado(control, ahora)}</p>}
+          </MoreMenu>
+        </div>
+      </div>
       {!settings.integrations.social.enabled && (
         <Alert tone="warning" className="mb-4">
           La integración de redes está apagada: no entran mensajes nuevos. Se activa en Admin → Configuración → Integraciones.
         </Alert>
       )}
-      <FilterTabs tabs={listTabs} />
-      <FilterTabs tabs={tabs} />
-      <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
-        {platform && <input type="hidden" name="red" value={platform.toLowerCase()} />}
-        {unreadOnly && <input type="hidden" name="sinleer" value="1" />}
-        {awaitingOnly && <input type="hidden" name="esperan" value="1" />}
-        {lista === "atender" && <input type="hidden" name="atender" value="1" />}
-        {lista && lista !== "atender" && <input type="hidden" name="ver" value={lista} />}
-        <div className="min-w-56 flex-1 sm:max-w-md">
-          <label htmlFor="q" className="mb-1 block text-xs font-medium text-muted">
-            Buscar
-          </label>
-          <Input id="q" name="q" type="search" defaultValue={q} placeholder="Nombre, usuario o texto de un mensaje" />
-        </div>
-        <Button type="submit" variant="outline">
-          Buscar
-        </Button>
-        {q && (
-          <LinkButton href={`/panel/redes${platform || unreadOnly || awaitingOnly ? `?${new URLSearchParams({ ...(platform ? { red: platform.toLowerCase() } : {}), ...(unreadOnly ? { sinleer: "1" } : {}), ...(awaitingOnly ? { esperan: "1" } : {}) })}` : ""}`} variant="ghost">
-            Limpiar
-          </LinkButton>
-        )}
-      </form>
-      <div className="grid gap-4 lg:grid-cols-[minmax(260px,340px)_1fr]">
-        <Card className={cn("overflow-hidden", selected && "hidden lg:block")}>
+      <div className={cn(selected && "hidden lg:block")}>
+        <FilterTabs tabs={tabs} />
+      </div>
+      <div className="grid gap-4 lg:h-[calc(100dvh-10.5rem)] lg:min-h-[30rem] lg:grid-cols-[minmax(260px,340px)_1fr]">
+        <Card className={cn("flex min-h-0 flex-col overflow-hidden", selected && "hidden lg:flex")}>
+          <form method="get" role="search" className="border-b border-line p-3">
+            {Object.entries(parametros({ ...filtro, q: "" })).map(([k, v]) => (
+              <input key={k} type="hidden" name={k} value={v} />
+            ))}
+            <Input name="q" type="search" defaultValue={q} aria-label="Buscar en los mensajes" placeholder="Buscar nombre o mensaje…" />
+            <button type="submit" className="sr-only">
+              Buscar
+            </button>
+            {activos.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {activos.map((a) => (
+                  <Link key={a.label} href={a.href} aria-label={`Quitar filtro ${a.label}`} className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">
+                    {a.label} ✕
+                  </Link>
+                ))}
+              </div>
+            )}
+          </form>
           {conversations.length === 0 ? (
-            <EmptyState title={lista === "atender" ? "Nadie esperando" : "No hay conversaciones"} description={q ? `Nada coincide con “${q}”.` : platform || unreadOnly || awaitingOnly ? "Probá con otros filtros." : "Cuando alguien escriba por Instagram o Messenger aparece acá."} />
+            <EmptyState title={vista === "atender" ? "Nadie esperando" : vista === "sinleer" ? "Todo leído" : "No hay conversaciones"} description={q ? `Nada coincide con “${q}”.` : vista !== "todas" || platform ? "Mirá en “Todas” o cambiá el filtro." : "Cuando alguien escriba por Instagram o Messenger aparece acá."} />
           ) : (
-            <ul className="max-h-[70vh] divide-y divide-line overflow-y-auto">
+            <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
               {conversations.map((c) => (
                 <li key={c.id}>
                   <Link
-                    href={qs({ c: c.id })}
-                    className={cn("block border-l-4 px-4 py-3 hover:bg-surface-2", awaitingReply(c) ? "border-l-warning" : "border-l-transparent", c.id === selected?.id && "bg-primary-soft")}
+                    href={enlace(filtro, c.id)}
+                    aria-current={c.id === selected?.id ? "page" : undefined}
+                    className={cn("block px-4 py-3 hover:bg-surface-2", c.id === selected?.id && "bg-primary-soft")}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={cn("truncate text-sm", c.unread > 0 ? "font-bold text-fg" : "font-medium text-fg")}>{displayName(c)}</span>
+                      <span className={cn("truncate text-sm text-fg", sinLeer(c) > 0 ? "font-bold" : "font-medium")}>{displayName(c)}</span>
                       <span className="shrink-0 text-xs text-muted" title={formatDate(c.lastMessageAt, true)}>
                         {timeAgo(c.lastMessageAt)}
                       </span>
                     </div>
                     <div className="mt-0.5 flex items-center gap-2">
-                      <Badge tone={c.platform === "INSTAGRAM" ? "accent" : "info"}>{SOCIAL_PLATFORM_LABEL[c.platform]}</Badge>
-                      <span className={cn("truncate text-xs", c.unread > 0 ? "text-fg" : "text-muted")}>{c.lastMessagePreview ?? ""}</span>
-                      {c.unread > 0 && <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-fg">{c.unread}</span>}
+                      <span className={cn("truncate text-sm", sinLeer(c) > 0 ? "text-fg" : "text-muted")}>{c.lastMessagePreview ?? ""}</span>
+                      {sinLeer(c) > 0 && (
+                        <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-fg" aria-label={`${sinLeer(c)} sin leer`}>
+                          {sinLeer(c)}
+                        </span>
+                      )}
                     </div>
-                    {c.stage === "ATTENTION" ? (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                        <Badge tone={c.attentionPriority === "HIGH" ? "danger" : "warning"}>{c.attentionReason ?? "Para atender"}</Badge>
-                        {c.attentionAt && <span>{timeAgo(c.attentionAt)}</span>}
-                        {c.claimedBy && <Badge tone="info">{c.claimedBy.id === user.id ? "Lo tenés vos" : `Lo tiene ${c.claimedBy.name}`}</Badge>}
-                      </div>
-                    ) : (
-                      awaitingReply(c) && (
-                        <div className="mt-1.5">
-                          <Badge tone="warning">⚠ Esperando respuesta</Badge>
-                        </div>
-                      )
-                    )}
+                    <p className="mt-0.5 truncate text-xs text-muted">
+                      {SOCIAL_PLATFORM_LABEL[c.platform]}
+                      {estadoDe(c, user.id) && <span className={cn("font-semibold", c.stage === "ATTENTION" && c.attentionPriority === "HIGH" ? "text-danger" : "text-fg")}> · {estadoDe(c, user.id)}</span>}
+                    </p>
                   </Link>
                 </li>
               ))}
@@ -236,61 +229,47 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
         </Card>
 
         {selected ? (
-          <Card className="flex min-h-[60vh] flex-col">
-            <CardHeader
-              title={
-                <span className="flex flex-wrap items-center gap-2">
-                  <Link href={qs({})} className="text-sm font-normal text-muted lg:hidden">
-                    ← Volver
+          <Card className="flex h-[calc(100dvh-9rem)] min-h-[28rem] flex-col lg:h-auto lg:min-h-0">
+            <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
+              <div className="min-w-0">
+                <h2 className="flex items-baseline gap-2 text-base font-semibold text-fg">
+                  <Link href={ir({})} aria-label="Volver a la lista" className="px-1 text-lg text-muted lg:hidden">
+                    ←
                   </Link>
-                  {displayName(selected)}
-                  {selected.participantUsername && selected.participantName && <span className="text-sm font-normal text-muted">@{selected.participantUsername}</span>}
-                </span>
-              }
-              description={`${SOCIAL_PLATFORM_LABEL[selected.platform]} · desde ${formatDate(selected.createdAt)}`}
-              actions={
-                <>
-                  {selected.lead ? (
-                    <span className="flex items-center gap-2">
-                      <LeadStatusBadge status={selected.lead.status} />
-                      <LinkButton href={`/panel/leads/${selected.lead.id}`} size="sm" variant="outline">
-                        Ver lead
-                      </LinkButton>
-                    </span>
-                  ) : (
-                    <CreateSocialLeadButton conversationId={selected.id} />
-                  )}
-                  {selected.platform === "INSTAGRAM" && selected.participantUsername && (
-                    <ExternalButton href={`https://www.instagram.com/${selected.participantUsername}/`} size="sm" variant="ghost">
-                      Perfil ↗
-                    </ExternalButton>
-                  )}
-                </>
-              }
-            />
-            <AttentionBar
-              key={`${selected.id}-${selected.stage}`}
-              conversationId={selected.id}
-              espera={
-                selected.stage === "ATTENTION"
-                  ? {
-                      motivo: selected.attentionReason ?? "Espera a una persona",
-                      hace: timeAgo(selected.attentionAt ?? selected.lastMessageAt),
-                      alta: selected.attentionPriority === "HIGH",
-                      tomadoPor: selected.claimedBy?.name ?? null,
-                      esMia: selected.claimedById === user.id,
-                    }
-                  : null
-              }
-            />
-            {sola !== null && <AiChatBar key={`ia-${selected.id}-${sola}`} conversationId={selected.id} contesta={sola} apagada={selected.aiOff} />}
-            {run?.state && (
-              <p className="border-b border-line px-5 py-2 text-sm text-muted">
-                <strong className="text-fg">Según la IA</strong> · {ficha && `${ficha} · `}
-                {run.reason}
-              </p>
+                  <span className="truncate">{displayName(selected)}</span>
+                </h2>
+                <p className="mt-0.5 text-sm text-muted">{[SOCIAL_PLATFORM_LABEL[selected.platform], ...ficha, sola && "La IA contesta sola"].filter(Boolean).join(" · ")}</p>
+              </div>
+              <div className="flex shrink-0 gap-1">
+                {selected.lead ? (
+                  <LinkButton href={`/panel/leads/${selected.lead.id}`} size="sm" variant="outline" title={`Estado: ${LEAD_STATUS_LABEL[selected.lead.status]}`}>
+                    Ver lead
+                  </LinkButton>
+                ) : (
+                  <CreateSocialLeadButton conversationId={selected.id} />
+                )}
+                <ChatMenu
+                  key={`${selected.id}-${selected.stage}-${sola}`}
+                  conversationId={selected.id}
+                  enLista={selected.stage === "ATTENTION"}
+                  tomada={Boolean(selected.claimedById)}
+                  sinResponder={awaitingReply(selected)}
+                  ia={sola}
+                  perfil={selected.platform === "INSTAGRAM" && selected.participantUsername ? `https://www.instagram.com/${selected.participantUsername}/` : undefined}
+                />
+              </div>
+            </div>
+            {selected.stage === "ATTENTION" && (
+              <AttentionBar
+                key={`${selected.id}-${selected.claimedById}`}
+                conversationId={selected.id}
+                motivo={motivoDe(selected.attentionReason)}
+                hace={timeAgo(selected.attentionAt ?? selected.lastMessageAt)}
+                alta={selected.attentionPriority === "HIGH"}
+                tomadoPor={selected.claimedBy ? (selected.claimedById === user.id ? "Lo tenés vos" : `Lo tiene ${selected.claimedBy.name}`) : null}
+              />
             )}
-            <ol className="flex max-h-[55vh] flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
+            <ol className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-4">
               {selected.messages.map((m) => {
                 const out = m.direction === "OUTBOUND";
                 const atts = (Array.isArray(m.attachments) ? m.attachments : []) as unknown as Attachment[];
@@ -323,6 +302,7 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
                   </li>
                 );
               })}
+              <ScrollToEnd ultimo={selected.messages.at(-1)?.id} />
             </ol>
             <div className="border-t border-line p-4">
               {preparando && <ProposalWait key={selected.lastInboundAt?.getTime()} />}
@@ -333,15 +313,16 @@ export default async function SocialInboxPage({ searchParams }: { searchParams: 
                 conversationId={selected.id}
                 quick={quick}
                 name={selected.participantName ?? selected.participantUsername}
-                disabled={!replyable}
-                disabledReason={PLAZO_VENCIDO}
+                inboxUrl={inboxUrl}
+                porSuite={porSuite}
+                motivoSuite={replyable ? "Messenger se contesta desde Business Suite: Meta no permite enviar desde el CRM." : PLAZO_VENCIDO}
               />
-              {replyable && <p className="mt-1 text-xs text-muted">Podés responder desde acá por {tiempoRestante(selected)} más.</p>}
+              {replyable && !porSuite && <p className="text-xs text-muted">Podés responder desde acá por {tiempoRestante(selected)} más.</p>}
             </div>
           </Card>
         ) : (
           <Card className="hidden lg:block">
-            <EmptyState title="Elegí una conversación" description="Vas a ver el historial y podés responder mientras dure el plazo de Meta (24 h desde su último mensaje, o hasta 7 días si llegó por un anuncio)." />
+            <EmptyState title="Elegí una conversación" description="Acá vas a ver los mensajes y la respuesta que propone la IA." />
           </Card>
         )}
       </div>

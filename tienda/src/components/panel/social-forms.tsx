@@ -4,102 +4,192 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button, Input, Select, Textarea } from "@/components/ui";
-import { attentionAction, createSocialLead, discardProposal, iaEnCharla, importHistoryNow, pollCommentsNow, privateReplyComment, replySocialComment, requestAttention, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
+import { attentionAction, createSocialLead, discardProposal, iaEnCharla, importHistoryNow, marcarTodosLeidos, pollCommentsNow, privateReplyComment, replySocialComment, requestAttention, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
 import { QuickReplyPicker, type QuickReplyData } from "./quick-replies";
 import { ActionForm, SubmitButton, useActionForm } from "./action-form";
+import { menuItem } from "./menu-item";
+import { MoreMenu } from "./more-menu";
 
-/** Respuesta a un mensaje directo. */
+export type Propuesta = { runId: string; texto: string; motivo: string };
+
+/** Copia el texto y abre la bandeja de Meta. Devuelve false si el navegador no dejó copiar. */
+async function copiarYAbrir(texto: string, url: string): Promise<boolean> {
+  let copiado = true;
+  try {
+    // Primero copiar: con la pestaña nueva adelante, el navegador ya no lo permite.
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    copiado = false;
+  }
+  if (copiado) window.open(url, "_blank", "noopener,noreferrer");
+  return copiado;
+}
+
+/** Un solo cuadro para responder. Si la IA preparó una respuesta, ya viene escrita: se envía así, se cambia o se descarta. */
 export function SocialReplyForm({
   conversationId,
-  disabled,
-  disabledReason,
+  inboxUrl,
+  porSuite,
+  motivoSuite,
   quick,
   name,
   propuesta,
 }: {
   conversationId: string;
-  disabled?: boolean;
-  disabledReason?: string;
+  inboxUrl: string;
+  /** No se puede enviar desde acá: se copia y se pega en Business Suite */
+  porSuite: boolean;
+  motivoSuite: string;
   quick?: QuickReplyData;
   name?: string | null;
   /** Respuesta que preparó la IA para el último mensaje */
   propuesta?: Propuesta | null;
 }) {
   const caja = useRef<HTMLTextAreaElement>(null);
-  const [editando, setEditando] = useState<string | null>(null);
-  const editar = (p: Propuesta) => {
-    const ta = caja.current;
-    if (!ta || (ta.value.trim() && !window.confirm("¿Reemplazar lo que escribiste por la propuesta de la IA?"))) return;
-    ta.value = p.texto;
-    ta.focus();
-    setEditando(p.runId);
+  const [texto, setTexto] = useState(propuesta?.texto ?? "");
+  /** La propuesta de la que salió lo escrito */
+  const [base, setBase] = useState<Propuesta | null>(propuesta ?? null);
+  const [vista, setVista] = useState(propuesta?.runId);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [rechazado, setRechazado] = useState(false);
+
+  const sinTocar = !texto.trim() || (base != null && texto === base.texto);
+  // Llegó otra propuesta, o la que había ya no sirve: se cambia solo si la persona no escribió nada.
+  if (vista !== propuesta?.runId) {
+    setVista(propuesta?.runId);
+    if (sinTocar) {
+      setTexto(propuesta?.texto ?? "");
+      setBase(propuesta ?? null);
+    }
+  }
+  const usar = (p: Propuesta) => {
+    setTexto(p.texto);
+    setBase(p);
+    caja.current?.focus();
   };
+  const vaciar = () => {
+    setTexto("");
+    setBase(null);
+  };
+  const copiar = async () => {
+    const ok = await copiarYAbrir(texto.trim(), inboxUrl);
+    if (!ok) caja.current?.select();
+    setAviso(ok ? { ok, texto: `Copiado. En Business Suite, abrí la charla${name ? ` de ${name}` : ""}, pegá y enviá.` } : { ok, texto: "El navegador no dejó copiar. El texto quedó seleccionado: copialo a mano." });
+  };
+  const otra = propuesta && base?.runId !== propuesta.runId && !sinTocar;
+  const suite = porSuite || rechazado;
+
   return (
-    <div className="space-y-3">
-      {propuesta && !disabled && propuesta.runId !== editando && <ProposalCard conversationId={conversationId} propuesta={propuesta} onEditar={() => editar(propuesta)} />}
-      <ActionForm action={sendSocialReply} resetOnSuccess className="space-y-2" onResult={(r) => r?.ok && setEditando(null)}>
+    <div className="space-y-2">
+      {base && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-xs text-muted">
+            <strong className="text-fg">Propuesta de la IA</strong> · {base.motivo}
+          </p>
+          <ActionForm action={discardProposal} hideMessage onResult={(r) => r?.ok && vaciar()}>
+            <input type="hidden" name="conversationId" value={conversationId} />
+            <input type="hidden" name="runId" value={base.runId} />
+            <SubmitButton size="sm" variant="ghost" pendingText="…">
+              Descartar
+            </SubmitButton>
+          </ActionForm>
+        </div>
+      )}
+      {otra && (
+        <Button type="button" size="sm" variant="ghost" onClick={() => usar(propuesta)}>
+          Usar la propuesta de la IA
+        </Button>
+      )}
+      <ActionForm
+        action={sendSocialReply}
+        className="space-y-2"
+        onResult={(r) => {
+          if (r?.ok) vaciar();
+          else setRechazado(Boolean(r?.error?.startsWith("Meta rechazó")));
+        }}
+      >
         <input type="hidden" name="conversationId" value={conversationId} />
-        {editando && <input type="hidden" name="runId" value={editando} />}
+        {base && <input type="hidden" name="runId" value={base.runId} />}
+        {base && texto === base.texto && <input type="hidden" name="directo" value="1" />}
         <Textarea
           ref={caja}
           name="text"
           required
           maxLength={1000}
-          rows={3}
-          disabled={disabled}
-          placeholder={disabled ? disabledReason : "Escribí tu respuesta…"}
+          rows={Math.min(8, Math.max(3, texto.split("\n").length + Math.floor(texto.length / 90)))}
+          value={texto}
+          aria-label="Tu respuesta"
+          placeholder="Escribí tu respuesta…"
+          onChange={(e) => {
+            // Una respuesta rápida reemplaza todo: ya no es la propuesta de la IA.
+            const tecleado = Boolean((e.nativeEvent as InputEvent).inputType);
+            setTexto(e.target.value);
+            setAviso(null);
+            if (!e.target.value.trim() || !tecleado) setBase(null);
+          }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
+            if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey) || !texto.trim()) return;
+            if (porSuite) void copiar();
+            else e.currentTarget.form?.requestSubmit();
           }}
         />
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-muted">{disabled ? disabledReason : "Ctrl + Enter para enviar. Se envía desde la cuenta de la tienda."}</p>
-          <div className="flex shrink-0 items-center gap-2">
-            {quick && !disabled && <QuickReplyPicker data={quick} name={name} />}
-            <SubmitButton size="sm" pendingText="Enviando…" disabled={disabled}>
-              Enviar
-            </SubmitButton>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {quick ? <QuickReplyPicker data={quick} name={name} /> : <span />}
+          <div className="flex flex-wrap gap-2">
+            {suite && (
+              <Button type="button" size="sm" variant={porSuite ? "primary" : "outline"} disabled={!texto.trim()} onClick={copiar}>
+                Copiar y abrir Business Suite
+              </Button>
+            )}
+            {!porSuite && (
+              <SubmitButton size="sm" pendingText="Enviando…" disabled={!texto.trim()}>
+                Enviar
+              </SubmitButton>
+            )}
           </div>
         </div>
       </ActionForm>
+      <p role="status" className={aviso ? "text-sm font-medium text-fg" : "text-xs text-muted"}>
+        {aviso?.texto ?? (porSuite ? motivoSuite : "")}
+      </p>
     </div>
   );
 }
 
-export type Propuesta = { runId: string; texto: string; motivo: string };
+/** Deja a la vista el último mensaje al abrir la charla o cuando entra otro. */
+export function ScrollToEnd({ ultimo }: { ultimo?: string }) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const lista = ref.current?.parentElement;
+    if (!lista) return;
+    let alFinal = true;
+    const bajar = () => {
+      if (alFinal) lista.scrollTop = lista.scrollHeight;
+    };
+    const mirar = () => {
+      alFinal = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
+    };
+    // Si el cuadro para responder crece, el último mensaje sigue a la vista.
+    const tamano = new ResizeObserver(bajar);
+    tamano.observe(lista);
+    lista.addEventListener("scroll", mirar, { passive: true });
+    return () => {
+      tamano.disconnect();
+      lista.removeEventListener("scroll", mirar);
+    };
+  }, [ultimo]);
+  return <li ref={ref} aria-hidden className="h-0" />;
+}
 
-/** Respuesta que preparó la IA: se envía con un toque, se edita o se descarta. Sin eso, el cliente no la recibe. */
-function ProposalCard({ conversationId, propuesta, onEditar }: { conversationId: string; propuesta: Propuesta; onEditar: () => void }) {
-  const ids = (
-    <>
-      <input type="hidden" name="conversationId" value={conversationId} />
-      <input type="hidden" name="runId" value={propuesta.runId} />
-    </>
-  );
+export function MarkAllReadButton({ hasta }: { hasta: number }) {
   return (
-    <section aria-label="Respuesta propuesta por la IA" className="rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3">
-      <p className="text-xs font-semibold text-muted">La IA propone · {propuesta.motivo}</p>
-      <p className="mt-2 text-sm break-words whitespace-pre-wrap text-fg">{propuesta.texto}</p>
-      <div className="mt-3 flex flex-wrap items-start gap-2">
-        <ActionForm action={sendSocialReply}>
-          {ids}
-          <input type="hidden" name="text" value={propuesta.texto} />
-          <input type="hidden" name="directo" value="1" />
-          <SubmitButton size="sm" pendingText="Enviando…">
-            Enviar así
-          </SubmitButton>
-        </ActionForm>
-        <Button type="button" size="sm" variant="outline" onClick={onEditar}>
-          Editar
-        </Button>
-        <ActionForm action={discardProposal}>
-          {ids}
-          <SubmitButton size="sm" variant="ghost" pendingText="…">
-            Descartar
-          </SubmitButton>
-        </ActionForm>
-      </div>
-    </section>
+    <ActionForm action={marcarTodosLeidos} hideMessage>
+      <input type="hidden" name="hasta" value={hasta} />
+      <SubmitButton size="sm" variant="outline" pendingText="Marcando…">
+        <span className="sm:hidden">Marcar leídos</span>
+        <span className="hidden sm:inline">Marcar todos como leídos</span>
+      </SubmitButton>
+    </ActionForm>
   );
 }
 
@@ -141,71 +231,85 @@ export function CreateSocialLeadButton({ conversationId }: { conversationId: str
   );
 }
 
-/** Con la respuesta automática activada: si la IA contesta en esta charla, y el botón para cambiarlo. */
-export function AiChatBar({ conversationId, contesta, apagada }: { conversationId: string; contesta: boolean; apagada: boolean }) {
-  return (
-    <ActionForm action={iaEnCharla} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-2">
+/** Lo que no se usa en cada mensaje: pedir ayuda, soltar, resolver y frenar la IA. */
+export function ChatMenu({
+  conversationId,
+  enLista,
+  tomada,
+  sinResponder,
+  ia,
+  perfil,
+}: {
+  conversationId: string;
+  enLista: boolean;
+  tomada: boolean;
+  sinResponder: boolean;
+  /** null = la respuesta automática no corre en esta red */
+  ia: boolean | null;
+  perfil?: string;
+}) {
+  if (enLista && !tomada && ia === null && !perfil) return null;
+  const accion = (valor: string, texto: string) => (
+    <ActionForm action={attentionAction}>
       <input type="hidden" name="conversationId" value={conversationId} />
-      <input type="hidden" name="contesta" value={contesta ? "0" : "1"} />
-      <p className="text-sm text-muted">{contesta ? "La IA contesta sola en esta charla." : apagada ? "Esta charla la sigue el equipo: la IA no contesta sola." : "La IA no contesta sola en esta charla en este momento."}</p>
-      <SubmitButton size="sm" variant="outline" pendingText="…">
-        {contesta ? "Que no conteste la IA" : "Devolver a la IA"}
+      <SubmitButton name="accion" value={valor} size="sm" variant="ghost" className={menuItem} pendingText="…">
+        {texto}
       </SubmitButton>
     </ActionForm>
   );
+  return (
+    <MoreMenu label="Más" ariaLabel="Más opciones de la charla" variant="ghost">
+      {perfil && (
+        <a href={perfil} target="_blank" rel="noopener noreferrer" className={menuItem}>
+          Ver perfil de Instagram ↗
+        </a>
+      )}
+      {enLista && tomada && accion("soltar", "Soltar para que la tome otro")}
+      {!enLista && sinResponder && accion("resolver", "No hace falta responder")}
+      {ia !== null && (
+        <ActionForm action={iaEnCharla}>
+          <input type="hidden" name="conversationId" value={conversationId} />
+          <input type="hidden" name="contesta" value={ia ? "0" : "1"} />
+          <SubmitButton size="sm" variant="ghost" className={menuItem} pendingText="…">
+            {ia ? "Que no conteste la IA" : "Devolver a la IA"}
+          </SubmitButton>
+        </ActionForm>
+      )}
+      {!enLista && (
+        <ActionForm action={requestAttention} className="space-y-2 border-t border-line p-3 first:border-t-0">
+          <input type="hidden" name="conversationId" value={conversationId} />
+          <p className="text-sm font-medium text-fg">Pedir ayuda al equipo</p>
+          <Input name="motivo" maxLength={120} placeholder="Motivo (opcional)" aria-label="Motivo" />
+          <Select name="prioridad" defaultValue="HIGH" aria-label="Prioridad">
+            <option value="HIGH">Prioridad alta</option>
+            <option value="MEDIUM">Prioridad media</option>
+          </Select>
+          <SubmitButton size="sm" pendingText="Avisando…">
+            Avisar
+          </SubmitButton>
+        </ActionForm>
+      )}
+    </MoreMenu>
+  );
 }
 
-/** Barra de "Para atender" arriba de la charla: quién la tiene, tomarla, soltarla, resolverla o pedir atención. */
-export function AttentionBar({
-  conversationId,
-  espera,
-}: {
-  conversationId: string;
-  /** null = no está en la lista */
-  espera: { motivo: string; hace: string; alta: boolean; tomadoPor: string | null; esMia: boolean } | null;
-}) {
-  const [pidiendo, setPidiendo] = useState(false);
-  if (!espera) {
-    return (
-      <div className="border-b border-line px-5 py-2">
-        {pidiendo ? (
-          <ActionForm action={requestAttention} onResult={(r) => r?.ok && setPidiendo(false)} className="flex flex-wrap items-center gap-2">
-            <input type="hidden" name="conversationId" value={conversationId} />
-            <Input name="motivo" maxLength={120} placeholder="Motivo (opcional): quiere una demo…" aria-label="Motivo" className="min-w-48 flex-1" />
-            <Select name="prioridad" defaultValue="HIGH" aria-label="Prioridad" className="w-auto">
-              <option value="HIGH">Prioridad alta</option>
-              <option value="MEDIUM">Prioridad media</option>
-            </Select>
-            <SubmitButton size="sm" pendingText="Avisando…">
-              Avisar al equipo
-            </SubmitButton>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setPidiendo(false)}>
-              Cancelar
-            </Button>
-          </ActionForm>
-        ) : (
-          <Button type="button" size="sm" variant="ghost" onClick={() => setPidiendo(true)}>
-            Pedir atención
-          </Button>
-        )}
-      </div>
-    );
-  }
+/** Franja de una charla que espera a una persona: quién la tiene, tomarla o darla por resuelta. */
+export function AttentionBar({ conversationId, motivo, hace, alta, tomadoPor }: { conversationId: string; motivo: string; hace: string; alta: boolean; tomadoPor: string | null }) {
   return (
-    <ActionForm action={attentionAction} className="border-b border-line bg-warning-soft/40 px-5 py-2">
+    <ActionForm action={attentionAction} className="border-b border-line bg-warning-soft/40 px-4 py-2">
       <input type="hidden" name="conversationId" value={conversationId} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-fg">
-          <strong>{espera.alta ? "Prioridad alta" : "Para atender"}</strong> · {espera.motivo} · {espera.hace}
-          {espera.tomadoPor && ` · ${espera.esMia ? "Lo tenés vos" : `Lo tiene ${espera.tomadoPor}`}`}
+          <strong>
+            {alta && "Prioridad alta · "}
+            {motivo}
+          </strong>{" "}
+          · {hace}
+          {tomadoPor && ` · ${tomadoPor}`}
         </p>
-        <div className="flex flex-wrap gap-2">
-          {espera.tomadoPor ? (
-            <SubmitButton name="accion" value="soltar" size="sm" variant="ghost" pendingText="…">
-              Soltar
-            </SubmitButton>
-          ) : (
-            <SubmitButton name="accion" value="tomar" size="sm" pendingText="…">
+        <div className="flex gap-2">
+          {!tomadoPor && (
+            <SubmitButton name="accion" value="tomar" size="sm" variant="outline" pendingText="…">
               Lo tomo yo
             </SubmitButton>
           )}
@@ -294,8 +398,8 @@ export function PollCommentsButton() {
 
 export function ImportHistoryButton() {
   return (
-    <ActionForm action={importHistoryNow} className="inline-flex flex-col items-end">
-      <SubmitButton size="sm" variant="outline" pendingText="Trayendo… (puede tardar)">
+    <ActionForm action={importHistoryNow}>
+      <SubmitButton size="sm" variant="ghost" className={menuItem} pendingText="Trayendo… (puede tardar)">
         Traer conversaciones anteriores
       </SubmitButton>
     </ActionForm>

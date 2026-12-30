@@ -137,6 +137,20 @@ export async function attentionAction(_prev: ActionState, fd: FormData): Promise
   return { ok: true, message: accion === "soltar" ? "Quedó libre" : "Resuelto" };
 }
 
+/** Marca como leídas todas las charlas. Lo que entró después de abrir la página sigue sin leer. */
+export async function marcarTodosLeidos(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = z.object({ hasta: z.coerce.number().int().positive().max(8.64e15) }).safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  const { count } = await db.socialConversation.updateMany({
+    where: { unread: { gt: 0 }, OR: [{ lastInboundAt: null }, { lastInboundAt: { lte: new Date(parsed.data.hasta) } }] },
+    data: { unread: 0 },
+  });
+  await audit(user.id, "social.read_all", "SocialConversation", undefined, { count });
+  revalidatePath("/panel", "layout");
+  return { ok: true, message: count === 1 ? "1 charla marcada como leída" : `${count} charlas marcadas como leídas` };
+}
+
 /** "Que no conteste la IA" y "Devolver a la IA" en una charla. */
 export async function iaEnCharla(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireStaff();

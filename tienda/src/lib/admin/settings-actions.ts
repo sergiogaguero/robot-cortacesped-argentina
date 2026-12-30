@@ -190,7 +190,7 @@ export async function saveIntegrationSettings(_prev: ActionState, fd: FormData):
     metaLeads: { enabled: checked(fd, "metaLeads.enabled"), pageId, autoAssignToId: text(fd, "metaLeads.autoAssignToId") },
     metaPixel: { enabled: checked(fd, "metaPixel.enabled"), pixelId, capiEnabled: checked(fd, "metaPixel.capiEnabled") },
     ga4: { enabled: checked(fd, "ga4.enabled"), measurementId },
-    social: { enabled: checked(fd, "social.enabled"), createLeads: checked(fd, "social.createLeads"), autoAssignToId: text(fd, "social.autoAssignToId") },
+    social: { enabled: checked(fd, "social.enabled"), createLeads: checked(fd, "social.createLeads"), messengerDirect: checked(fd, "social.messengerDirect"), autoAssignToId: text(fd, "social.autoAssignToId") },
   };
   if (value.social.enabled && !pageId) return fail("Para activar Redes cargá el ID de la página de Facebook (en Meta Lead Ads)");
   if (value.social.autoAssignToId) {
