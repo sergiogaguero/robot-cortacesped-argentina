@@ -10,7 +10,7 @@ import { getSettings } from "./settings";
 
 /** Lista "Para atender" de Mensajes de redes: qué charlas esperan a una persona del equipo y quién las tomó. */
 
-const FUERA: Prisma.SocialConversationUncheckedUpdateManyInput = {
+export const FUERA: Prisma.SocialConversationUncheckedUpdateManyInput = {
   stage: "NONE",
   attentionPriority: null,
   attentionReason: null,
@@ -38,10 +38,10 @@ export async function salirPorRespuesta(convId: string, contestado: Date | null)
   await db.socialConversation.updateMany({ where: { id: convId, stage: "ATTENTION", attentionAuto: true, lastInboundAt: { lte: contestado } }, data: FUERA });
 }
 
-/** Marca una charla para que la atienda una persona y avisa al equipo (menos a quien lo pide). */
-export async function pedirAtencion(convId: string, d: { prioridad: Prioridad; motivo: string }, opts?: { exceptoUserId?: string }): Promise<void> {
+/** Marca una charla para que la atienda una persona y avisa al equipo (menos a quien lo pide). `auto`: sale de la lista al contestar. */
+export async function pedirAtencion(convId: string, d: { prioridad: Prioridad; motivo: string }, opts?: { exceptoUserId?: string; auto?: boolean }): Promise<void> {
   const ahora = new Date();
-  const marca = { attentionPriority: d.prioridad, attentionReason: d.motivo, attentionAuto: false };
+  const marca = { attentionPriority: d.prioridad, attentionReason: d.motivo, attentionAuto: opts?.auto ?? false };
   // Si ya estaba en la lista, conserva desde cuándo espera y quién la tomó.
   const { count } = await db.socialConversation.updateMany({ where: { id: convId, stage: "ATTENTION" }, data: marca });
   if (!count) await db.socialConversation.updateMany({ where: { id: convId }, data: { ...FUERA, ...marca, stage: "ATTENTION", attentionAt: ahora } });

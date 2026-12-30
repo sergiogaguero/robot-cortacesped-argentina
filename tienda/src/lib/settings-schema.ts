@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TEXTOS } from "./filter/decide";
 import { CHICO_INICIAL, FILAS_INICIALES, TEXTOS_INICIALES } from "./filter/defaults";
 
 /**
@@ -238,7 +239,7 @@ export const settingsSchema = z.object({
 
   /**
    * IA de respuestas (Admin → IA de respuestas): prepara la respuesta de cada mensaje de redes y una persona la envía.
-   * Necesita además que la IA esté activada. No hay modo automático: nada sale sin que alguien toque Enviar.
+   * Necesita además que la IA esté activada. Con `auto` apagado nada sale sin que alguien toque Enviar.
    */
   filter: z
     .object({
@@ -251,6 +252,21 @@ export const settingsSchema = z.object({
       waitSec: z.number().int().min(0).max(25).default(20),
       /** Contestar dudas del robot antes de pasar el precio */
       answerQuestions: bool(true),
+      /** Respuesta automática: contesta sola hasta el precio. Viene apagada. */
+      auto: z
+        .object({
+          enabled: bool(false),
+          channels: z.object({ FACEBOOK: bool(true), INSTAGRAM: bool(false) }).default({}),
+          /** Desde cuándo contesta sola en cada canal: no escribe en charlas anteriores */
+          since: z.object({ FACEBOOK: z.string().nullable().default(null), INSTAGRAM: z.string().nullable().default(null) }).default({}),
+          schedule: z.enum(["siempre", "fuera", "dentro"]).default("siempre"),
+          maxPerChat: z.number().int().min(1).max(10).default(4),
+          /** Textos que esperan a que los apruebe una persona */
+          approve: z.array(z.enum(TEXTOS)).max(TEXTOS.length).default([]),
+          reminder: bool(true),
+          reminderHours: z.number().int().min(1).max(23).default(12),
+        })
+        .default({}),
       models: z.array(filaModelo).max(20).default(FILAS_INICIALES),
       /** El que se ofrece a quien pide uno más chico */
       smaller: filaModelo.nullable().default(CHICO_INICIAL),
@@ -270,6 +286,7 @@ export const settingsSchema = z.object({
           no_mas_chico: texto(T.no_mas_chico),
           soy_asistente: texto(T.soy_asistente),
           pase: texto(T.pase),
+          recordatorio: texto(T.recordatorio),
         })
         .default({}),
     })

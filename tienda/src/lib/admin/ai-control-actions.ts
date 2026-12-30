@@ -5,7 +5,10 @@ import { AI_FAILURE_MESSAGE } from "@/lib/ai/failure";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { contextoDe, ofertasDelCatalogo } from "@/lib/filter/context";
+import { db } from "@/lib/db";
+import { marcarInicio } from "@/lib/filter/auto-core";
+import { contextoDe, controlDe, ofertasDelCatalogo } from "@/lib/filter/context";
+import { contestaSola } from "@/lib/filter/control";
 import { TEXTOS } from "@/lib/filter/decide";
 import { ofertaDe, type FilaModelo } from "@/lib/filter/models";
 import { textoDePrueba } from "@/lib/filter/preview";
@@ -21,14 +24,20 @@ import { checked, fail, num, ok, text, zodMessage, type ActionState } from "./fo
 
 type Filtro = Settings["filter"];
 
-const LABELS: Record<string, string> = { maxPerDay: "Máximo por día", waitSec: "Segundos de espera", hastaM2: "Hasta m²", detalle: "Ventajas", models: "Modelos" };
+const LABELS: Record<string, string> = { maxPerDay: "Máximo por día", waitSec: "Segundos de espera", maxPerChat: "Máximo por charla", reminderHours: "Horas para el recordatorio", hastaM2: "Hasta m²", detalle: "Ventajas", models: "Modelos" };
 
 async function guardar(userId: string, accion: string, cambio: Partial<Record<keyof Filtro, unknown>>, mensaje: string): Promise<ActionState> {
   // Lectura nueva: no pisa un cambio que otra persona acaba de guardar.
   const actual = await getSettingsFresh();
   const parsed = settingsSchema.shape.filter.safeParse({ ...actual.filter, ...cambio });
   if (!parsed.success) return fail(zodMessage(parsed.error, LABELS));
-  await saveSettings({ ...actual, filter: parsed.data });
+  const nuevo: Settings = { ...actual, filter: parsed.data };
+  const [antes, despues] = [controlDe(actual), controlDe(nuevo)];
+  nuevo.filter.auto.since = marcarInicio(antes, despues, actual.filter.auto.since, new Date());
+  await saveSettings(nuevo);
+  // Donde deja de contestar sola, sus charlas salen de "IA atendiendo".
+  const dejadas = (["FACEBOOK", "INSTAGRAM"] as const).filter((p) => contestaSola(antes, p) && !contestaSola(despues, p));
+  if (dejadas.length) await db.socialConversation.updateMany({ where: { platform: { in: dejadas }, stage: "BOT" }, data: { stage: "NONE" } });
   const claves = Object.keys(cambio) as (keyof Filtro)[];
   const solo = (f: Filtro) => Object.fromEntries(claves.map((k) => [k, f[k]]));
   await audit(userId, accion, "settings", "filter", { before: solo(actual.filter), after: solo(parsed.data) } as never);
@@ -75,6 +84,29 @@ export async function controlarIa(_prev: ActionState, fd: FormData): Promise<Act
     default:
       return fail("Acción desconocida");
   }
+}
+
+/** Interruptor "Respuesta automática". */
+export async function activarAutomatica(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireAdmin();
+  const enabled = text(fd, "activar") === "1";
+  const { auto } = (await getSettingsFresh()).filter;
+  return guardar(user.id, enabled ? "filter.auto_on" : "filter.auto_off", { auto: { ...auto, enabled } }, enabled ? "Respuesta automática activada" : "Respuesta automática desactivada: vuelve a proponer");
+}
+
+export async function guardarAutomatica(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireAdmin();
+  const { auto } = (await getSettingsFresh()).filter;
+  const cambio = {
+    ...auto,
+    channels: { FACEBOOK: checked(fd, "auto.FACEBOOK"), INSTAGRAM: checked(fd, "auto.INSTAGRAM") },
+    schedule: text(fd, "schedule"),
+    maxPerChat: num(fd, "maxPerChat"),
+    approve: TEXTOS.filter((t) => checked(fd, `approve.${t}`)),
+    reminder: checked(fd, "reminder"),
+    reminderHours: num(fd, "reminderHours"),
+  };
+  return guardar(user.id, "filter.auto", { auto: cambio }, "Cambios guardados");
 }
 
 export async function guardarModeracion(_prev: ActionState, fd: FormData): Promise<ActionState> {

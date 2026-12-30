@@ -6,6 +6,7 @@ import { audit } from "@/lib/audit";
 import { pedirAtencion, resolver, salirPorRespuesta, soltar, tomar } from "@/lib/attention";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { enviandoAhora, ponerIa } from "@/lib/filter/auto";
 import { descartarPropuesta, liberarPropuesta, propuestaVigente, registrarRespuesta, reservarPropuesta } from "@/lib/filter/result";
 import { getSettings } from "@/lib/settings";
 import { createLeadForConversation } from "@/lib/social";
@@ -53,13 +54,25 @@ export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise
   const pageId = await pageIdOrError();
   if (typeof pageId !== "string") return pageId;
 
+  // Mientras sale este mensaje la IA no contesta. Después, si la persona escribió por su cuenta, la charla queda para el equipo.
+  await db.socialConversation.update({ where: { id: conversationId }, data: { aiOff: true } });
+  const volverIa = () => db.socialConversation.update({ where: { id: conversationId }, data: { aiOff: conv.aiOff } });
+  if (await enviandoAhora(conversationId)) {
+    await volverIa();
+    return { error: "La IA está contestando en este momento. Esperá unos segundos y revisá la charla." };
+  }
+
   const reservada = directo && runId ? runId : null;
-  if (reservada && !(await reservarPropuesta(conversationId, reservada, body))) return { error: "Otra persona ya usó esta propuesta. Actualizá la página." };
+  if (reservada && !(await reservarPropuesta(conversationId, reservada, body))) {
+    await volverIa();
+    return { error: "Esta propuesta ya se usó. Actualizá la página." };
+  }
   let mid: string | null;
   try {
     mid = await sendDirectMessage(pageId, conv.participantId, body);
   } catch (e) {
     if (reservada) await liberarPropuesta(conversationId, reservada);
+    await volverIa();
     return { error: `Meta rechazó el mensaje: ${e instanceof Error ? e.message.replace(/^Graph API: /, "") : String(e)}` };
   }
   const now = new Date();
@@ -75,6 +88,9 @@ export async function sendSocialReply(_prev: ActionState, fd: FormData): Promise
   // Si entró a "Para atender" por un mensaje, ya está contestada. Si la marcó una persona, la toma quien responde.
   await salirPorRespuesta(conversationId, conv.lastInboundAt);
   await db.socialConversation.updateMany({ where: { id: conversationId, stage: "ATTENTION", claimedById: null }, data: { claimedById: user.id, claimedAt: now } });
+
+  // Si mandó la propuesta de la IA, la IA puede seguir la charla.
+  if (runId) await volverIa();
 
   // Para medir la IA de respuestas. El mensaje ya salió: si esto falla, no se lo cuenta como error.
   await registrarRespuesta(conversationId, body, { runId }).catch((e) => console.error("filter_result_error", e));
@@ -118,6 +134,19 @@ export async function attentionAction(_prev: ActionState, fd: FormData): Promise
   await audit(user.id, accion === "soltar" ? "social.release" : "social.resolve", "SocialConversation", conversationId);
   refresh(conversationId);
   return { ok: true, message: accion === "soltar" ? "Quedó libre" : "Resuelto" };
+}
+
+/** "Que no conteste la IA" y "Devolver a la IA" en una charla. */
+export async function iaEnCharla(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireStaff();
+  const parsed = convSchema.extend({ contesta: z.enum(["1", "0"]) }).safeParse(formObject(fd));
+  if (!parsed.success) return zodState(parsed.error);
+  const { conversationId } = parsed.data;
+  const contesta = parsed.data.contesta === "1";
+  await ponerIa(conversationId, contesta);
+  await audit(user.id, contesta ? "social.ai_on" : "social.ai_off", "SocialConversation", conversationId);
+  refresh(conversationId);
+  return { ok: true, message: contesta ? "La IA contesta desde el próximo mensaje" : "La IA no contesta más en esta charla" };
 }
 
 /** Descarta la respuesta que preparó la IA. */

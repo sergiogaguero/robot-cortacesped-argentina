@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button, Input, Select, Textarea } from "@/components/ui";
-import { attentionAction, createSocialLead, discardProposal, importHistoryNow, pollCommentsNow, privateReplyComment, replySocialComment, requestAttention, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
+import { attentionAction, createSocialLead, discardProposal, iaEnCharla, importHistoryNow, pollCommentsNow, privateReplyComment, replySocialComment, requestAttention, sendSocialReply, setCommentHandled } from "@/lib/panel/social";
 import { QuickReplyPicker, type QuickReplyData } from "./quick-replies";
 import { ActionForm, SubmitButton, useActionForm } from "./action-form";
 
@@ -137,6 +137,20 @@ export function CreateSocialLeadButton({ conversationId }: { conversationId: str
         Crear lead
       </SubmitButton>
       <LeadLink />
+    </ActionForm>
+  );
+}
+
+/** Con la respuesta automática activada: si la IA contesta en esta charla, y el botón para cambiarlo. */
+export function AiChatBar({ conversationId, contesta, apagada }: { conversationId: string; contesta: boolean; apagada: boolean }) {
+  return (
+    <ActionForm action={iaEnCharla} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-2">
+      <input type="hidden" name="conversationId" value={conversationId} />
+      <input type="hidden" name="contesta" value={contesta ? "0" : "1"} />
+      <p className="text-sm text-muted">{contesta ? "La IA contesta sola en esta charla." : apagada ? "Esta charla la sigue el equipo: la IA no contesta sola." : "La IA no contesta sola en esta charla en este momento."}</p>
+      <SubmitButton size="sm" variant="outline" pendingText="…">
+        {contesta ? "Que no conteste la IA" : "Devolver a la IA"}
+      </SubmitButton>
     </ActionForm>
   );
 }

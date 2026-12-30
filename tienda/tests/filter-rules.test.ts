@@ -160,7 +160,7 @@ describe("textos", () => {
 });
 
 describe("interruptor y moderación", () => {
-  const base: Control = { enabled: true, pausedUntil: null, channels: { FACEBOOK: "prueba", INSTAGRAM: "off" }, maxPerDay: 150 };
+  const base: Control = { enabled: true, pausedUntil: null, channels: { FACEBOOK: "prueba", INSTAGRAM: "off" }, maxPerDay: 150, desde: 9, hasta: 21, auto: { enabled: false, channels: { FACEBOOK: true, INSTAGRAM: false }, schedule: "siempre", maxPerChat: 4 } };
   const ahora = new Date("2026-12-30T15:00:00Z");
   it("solo trabaja si está todo prendido", () => {
     const m = (o: Partial<Control>, hoy = 0) => modoEfectivo({ ...base, ...o }, "FACEBOOK", hoy, ahora).modo;
@@ -198,6 +198,10 @@ describe("charla completa", () => {
     const r = await pensar([m("cliente", "Hola", 0), m("nosotros", "Hola! Cuantos m2 tenes?", 2, { porPersona: false }), m("cliente", "precio", 10), m("cliente", "300 m2", 15)], ctx, ia({ m2: 300 }));
     expect(r).toMatchObject({ estado: "SIGUE", m2: 300, textos: ["precio", "zona"], modelo: "v1000", precio: 2400 });
   });
+  it("un audio pasa a una persona, con la línea de pase", async () => {
+    const r = await pensar([m("cliente", null, 0, { adjuntos: ["audio"] })], ctx, ia({}));
+    expect(r).toMatchObject({ estado: "PASA", motivo: "Mandó un audio", mensajes: [TEXTOS_INICIALES.pase] });
+  });
   it("si no dio la medida y el saludo automático ya la pidió, no repite la apertura", async () => {
     expect(await pensar([m("cliente", "Hola", 0), m("nosotros", "Hola! Cuantos m2 tenes?", 2, { porPersona: false }), m("cliente", "precio", 10)], ctx, ia({}))).toMatchObject({ textos: ["pedir_m2"] });
   });
@@ -219,8 +223,14 @@ describe("charla completa", () => {
   });
 });
 
-it("en modo prueba el filtro no puede enviar: ningún archivo suyo llama a Meta", () => {
-  for (const f of readdirSync("src/lib/filter")) expect(readFileSync(`src/lib/filter/${f}`, "utf8"), f).not.toMatch(/social-graph|sendDirectMessage|social-send/);
+it("un solo archivo le puede escribir al cliente, y solo con la respuesta automática activada", () => {
+  const lee = (f: string) => readFileSync(`src/lib/filter/${f}`, "utf8");
+  for (const f of readdirSync("src/lib/filter").filter((x) => x !== "auto.ts")) expect(lee(f)).not.toMatch(/sendDirectMessage|social-graph/);
+  const auto = lee("auto.ts");
+  expect(auto.match(/sendDirectMessage\(/g)).toHaveLength(1);
+  // Los dos envíos (respuesta y recordatorio) vuelven a leer la configuración justo antes de salir.
+  expect(auto.match(/getSettingsFresh\(\)/g)!.length).toBeGreaterThanOrEqual(2);
+  expect(auto.match(/modo (?:===|!==) "auto"/g)!.length).toBeGreaterThanOrEqual(3);
 });
 
 describe("qué mensajes contesta", () => {

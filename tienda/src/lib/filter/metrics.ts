@@ -1,7 +1,7 @@
 import type { Estado } from "./decide";
 
-/** Qué hizo el equipo con cada propuesta. OTRA: contestó por su cuenta. */
-export type ResultadoPropuesta = "SIN_CAMBIOS" | "EDITADA" | "DESCARTADA" | "OTRA";
+/** Qué pasó con cada propuesta. OTRA: el equipo contestó por su cuenta. AUTOMATICA: la envió la IA, no se mide. */
+export type ResultadoPropuesta = "SIN_CAMBIOS" | "EDITADA" | "DESCARTADA" | "OTRA" | "AUTOMATICA";
 
 /** Solo cuentan las propuestas con respuesta del equipo. Las de PASA no se miden: no hay nada para enviar. */
 export function resumen(runs: { estado: Estado | null; resultado: ResultadoPropuesta | null }[]) {

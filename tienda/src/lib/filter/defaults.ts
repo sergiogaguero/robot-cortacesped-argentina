@@ -27,6 +27,7 @@ export const TEXTOS_INICIALES: Record<Texto, string> = {
   no_mas_chico: "Para tu medida ese es el que corresponde. Uno más chico no te cubre todo el terreno.",
   soy_asistente: "Soy el asistente de la tienda. Si preferís, te paso con alguien del equipo.",
   pase: "Dale, ahí te contesta alguien del equipo.",
+  recordatorio: "Hola {nombre}. Pudiste ver el {modelo}? Cualquier duda, acá estamos.",
 };
 
 /** Para qué se usa cada texto (Admin → IA de respuestas). */
@@ -45,4 +46,5 @@ export const TEXTO_AYUDA: Record<Texto, string> = {
   no_mas_chico: "Pide uno más chico y no le alcanza",
   soy_asistente: "Pregunta si habla con un bot",
   pase: "Lo pasa a una persona",
+  recordatorio: "Recordatorio, si no contesta después del precio (solo con respuesta automática)",
 };

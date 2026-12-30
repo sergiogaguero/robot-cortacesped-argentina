@@ -3,7 +3,7 @@ import type { Mensaje } from "./think";
 
 /** De los mensajes guardados a lo que lee el filtro. Función pura. */
 
-export type FilaMensaje = { id: string; direction: "INBOUND" | "OUTBOUND"; text: string | null; attachments: unknown; sentById: string | null; createdAt: Date };
+export type FilaMensaje = { id: string; direction: "INBOUND" | "OUTBOUND"; text: string | null; attachments: unknown; sentById: string | null; byAi?: boolean; createdAt: Date };
 
 export function aMensajes(filas: FilaMensaje[]): Mensaje[] {
   let ultimoEntrante: Date | null = null;
@@ -12,7 +12,7 @@ export function aMensajes(filas: FilaMensaje[]): Mensaje[] {
     .map((f) => {
       const cliente = f.direction === "INBOUND";
       // El saludo automático de Meta sale enseguida y no es una respuesta del equipo.
-      const automatico = !cliente && !f.sentById && ultimoEntrante != null && ultimoEntrante > contestaHasta(f.createdAt);
+      const automatico = !cliente && !f.sentById && !f.byAi && ultimoEntrante != null && ultimoEntrante > contestaHasta(f.createdAt);
       if (cliente) ultimoEntrante = f.createdAt;
       return {
         de: cliente ? ("cliente" as const) : ("nosotros" as const),

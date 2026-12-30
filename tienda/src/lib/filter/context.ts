@@ -41,4 +41,4 @@ export async function contextoDe(s: Settings, nombre: string | null): Promise<Co
 }
 
 /** Para trabajar tienen que estar prendidas la IA general y la de respuestas. */
-export const controlDe = (s: Settings): Control => ({ ...s.filter, enabled: s.filter.enabled && s.ai.enabled });
+export const controlDe = (s: Settings): Control => ({ ...s.filter, enabled: s.filter.enabled && s.ai.enabled, desde: s.notifications.push.soundFrom, hasta: s.notifications.push.soundTo });
