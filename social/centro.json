@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-31T00:10:46.453Z",
+  "syncedAt": "2026-12-31T15:10:49.605Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1375,7 +1375,7 @@
     },
     "2026-12-30-reel-50-v1000-ano-nuevo#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/50-v1000-ano-nuevo.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-30T23:39:23.706Z"
+      "intento": "2026-12-31T04:16:50.433Z"
     },
     "2026-12-30-historia-reel-50-v1000-ano-nuevo": {
       "mediaId": "18120665912176172",
@@ -1383,14 +1383,22 @@
     },
     "2026-12-30-historia-reel-50-v1000-ano-nuevo#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/reels/50-v1000-ano-nuevo.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-30T23:40:49.499Z"
+      "intento": "2026-12-31T05:14:42.134Z"
+    },
+    "2026-12-31-historia-60-feliz-2027": {
+      "mediaId": "18040904774667365",
+      "publicado": "2026-12-31T14:15:28.411Z"
+    },
+    "2026-12-31-historia-60-feliz-2027#fb": {
+      "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/60-feliz-2027.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
+      "intento": "2026-12-31T14:39:35.441Z"
     }
   },
   "health": [
     {
       "cls": "ok",
       "label": "Instagram publicando",
-      "detail": "173 publicaciones salieron en Instagram. Campaña V1000 de diciembre casi terminada (el reel del 20/12 salió 2 h tarde por el deploy, ya arreglado)."
+      "detail": "174 publicaciones salieron en Instagram. Terminó la campaña V1000 de diciembre; no hay nada programado para enero todavía."
     },
     {
       "cls": "warn",
@@ -1398,9 +1406,9 @@
       "detail": "Desde el 20/12 el error cambió: Facebook ya intenta bajar el video pero Cloudflare lo frena con el robots.txt administrado (bloquea meta-externalagent). Se arregla en Cloudflare → AI Crawl Control / Bots: desactivar el robots.txt administrado o permitir meta-externalagent."
     },
     {
-      "cls": "ok",
-      "label": "Campaña V1000 de diciembre programada",
-      "detail": "Desde el 11/12 hasta el 31/12, solo TerraMow V1000: 28 publicaciones (reels, historias y carruseles) con Navidad y Año Nuevo."
+      "cls": "warn",
+      "label": "Calendario terminado",
+      "detail": "La campaña V1000 de diciembre terminó el 31/12. No hay publicaciones programadas para enero."
     }
   ],
   "changelog": [
