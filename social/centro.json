@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-31T15:10:49.605Z",
+  "syncedAt": "2027-01-01T00:10:41.759Z",
   "estado": {
     "2026-09-27-reel-07-domingo": {
       "mediaId": "18223962325330618",
@@ -1391,7 +1391,7 @@
     },
     "2026-12-31-historia-60-feliz-2027#fb": {
       "error": "subida de https://www.robotscortacesped.com.ar/redes/historias/60-feliz-2027.mp4: Unable to fetch media from URL, got status code: 403 Restricted by robots.txt",
-      "intento": "2026-12-31T14:39:35.441Z"
+      "intento": "2026-12-31T19:39:45.866Z"
     }
   },
   "health": [
